@@ -9,7 +9,10 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from data import SPLITS, check_splits, make_synthetic, only_subject  # noqa: E402
+from data import SPLITS, check_splits, make_synthetic, only_subject, select_inputs, zscore_images  # noqa: E402
+from generate import to_clip_space  # noqa: E402
+from score import bootstrap_ci, score  # noqa: E402
+from occlusion import other_image_trials, regions, windows  # noqa: E402
 from losses import ClipLoss, CosineMSE  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
 from models import build_model  # noqa: E402
@@ -66,6 +69,57 @@ def test_only_subject():
     for s in SPLITS:
         assert (data["subject"][s] == 1).all()
         assert len(data["X"][s]) == len(data["stim"][s]) > 0
+
+
+def test_to_clip_space():
+    data = make_synthetic(n_images=50)
+    ids = data["stim"]["test"].unique()
+    raw = data["image_emb"][ids]
+    train_norm = data["image_emb"][data["stim"]["train"]].norm(dim=1).mean()
+    # a perfect prediction, at any scale, in z-scored or raw space, comes back as the true embedding
+    for pred, zscored in ((7 * zscore_images(data)[ids], True), (0.1 * raw, False)):
+        out = to_clip_space(pred, data, zscored)
+        assert torch.nn.functional.cosine_similarity(out, raw).min() > 0.99
+        assert torch.allclose(out.norm(dim=1), train_norm.expand(len(ids)))
+
+
+def test_score_two_way():
+    gen, seen = torch.randn(20, 16), torch.randn(20, 16)
+    sim = torch.nn.functional.normalize(gen, dim=-1) @ torch.nn.functional.normalize(seen, dim=-1).T
+    pairs = [float(sim[i, i] > sim[i, j]) for i in range(20) for j in range(20) if i != j]
+    assert score(gen, seen)["two_way"] == pytest.approx(sum(pairs) / len(pairs))
+    assert score(seen, seen)["two_way"] == 1.0 and score(seen, seen)["top1"] == 1.0
+
+
+def test_bootstrap_ci():
+    assert bootstrap_ci(torch.full((50,), 0.7)) == pytest.approx([0.7, 0.7])
+    lo, hi = bootstrap_ci(torch.rand(200))
+    assert lo < 0.5 < hi and hi - lo < 0.15
+
+
+def test_occlusion_masks():
+    r = regions(["Fp1", "AFz", "Fz", "FC1", "FT9", "T7", "TP10", "Cz", "CP2", "Pz", "PO7", "Oz", "Iz", "M1"])
+    assert r["prefrontal"] == [0, 1] and r["temporal"] == [4, 5, 6] and r["occipital"] == [11, 12]
+    assert r["other"] == [13]
+    w = windows(120, 120.0)
+    assert len(w) == 10 and w["0-100 ms"] == slice(0, 12) and w["900-1000 ms"] == slice(108, 120)
+    stim = torch.tensor([0, 0, 0, 1, 2, 2])
+    donor = other_image_trials(stim, torch.Generator().manual_seed(0))
+    assert (stim[donor] != stim).all()
+
+
+def test_select_inputs():
+    data = make_synthetic(n_images=50, n_chans=4, n_times=120)
+    data["channels"] = ["O1", "Oz", "O2", "Fz"]
+    out = select_inputs(data, ["oz", "Fz"], (0.1, 0.5))
+    assert out["channels"] == ["Oz", "Fz"]
+    assert out["X"]["train"].shape[1:] == (2, 48)
+    assert torch.equal(out["X"]["test"], data["X"]["test"][:, [1, 3], 12:60])
+    assert select_inputs(data) is data
+    with pytest.raises(ValueError):
+        select_inputs(data, ["Cz"])
+    with pytest.raises(ValueError):  # 48 samples: shorter than the CNN's kernel + pooling
+        build_model("cnn", 2, 48, 16)
 
 
 @pytest.mark.parametrize("encoder,loss", [("cnn", "clip"), ("transformer", "mse")])

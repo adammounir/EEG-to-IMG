@@ -63,9 +63,10 @@ THINGS-EEG2 with CLIP ViT-H/14 targets, the image embedding IP-Adapter takes (`-
 ```bash
 mkdir -p data/neuralbench/data/THINGS-images    # skips the full THINGS database: it needs a license password and isn't used here
 uv run neuralbench eeg image --dataset gifford2022 --download   # 117 GB from Figshare, more while unzipping
-uv run neuralbench eeg image --dataset gifford2022 --prepare
-uv run python prepare_data.py --dataset gifford2022 --clip --out data/things-eeg2_clip-vit-h.pt
+docker compose run -d --name prep-things job python prepare_data.py --dataset gifford2022 --clip --out data/things-eeg2_clip-vit-h.pt
 ```
+
+No `neuralbench --prepare` here: `prepare_data.py` extracts in its own process. `--prepare` hands the work to background workers and returns at once, so chained with `&&` both extractions ran together and filled the 61 GB of RAM. In Docker, jobs are capped at 50 GB and 20 cores; `--workers 6` processes 6 recordings at once within that cap (`compose.yaml`).
 
 Reference score from the same cache: `neuralbench eeg image --dataset xu2024alljoined -m eegnet`.
 
@@ -89,7 +90,40 @@ From the true CLIP embeddings of the seen images, the best case (needs a file ma
 python generate.py --data data/things-eeg2_clip-vit-h.pt --n 32     # data/generated/<name>-true-test/: one PNG per image, grid.jpg (seen | generated)
 ```
 
+From the EEG predictions of a run trained on the same file with `--save-preds` (test images only):
+
+```bash
+python train.py --data data/alljoined1_clip-vit-h.pt --encoder cnn --loss clip --seed 0 --save-preds
+python generate.py --data data/alljoined1_clip-vit-h.pt --n 32 --run runs/alljoined1_clip-vit-h/cnn-clip-seed0            # first test trial of each image
+python generate.py --data data/alljoined1_clip-vit-h.pt --n 32 --run runs/alljoined1_clip-vit-h/cnn-clip-seed0 --average  # mean of all its test trials
+```
+
+The losses only fix the direction of a prediction, so `generate.py` undoes the z-scoring and gives it the mean norm of the true embeddings. Output in `data/generated/<name>-<run name>[-avg]-test/`.
+
 Frozen SDXL-Turbo (1 step, 512 px) with the ViT-H IP-Adapter, empty prompt, the same starting noise for every image.
+
+## Score
+
+How close the generated images are to the seen ones, measured with DINOv2-large, which the pipeline doesn't use (CLIP would judge it with its own ruler):
+
+```bash
+python score.py --data data/things-eeg2_clip-vit-h.pt data/generated/things-eeg2_clip-vit-h-true-test data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub0-avg-test
+```
+
+Per folder: `two_way`, the share of other seen images a generated image is less similar to than to its own (2-way identification over all pairs, chance 0.5); top-1 / top-5 among the folder's seen images; mean cosine with its own seen image and with the others. Written to `<folder>/scores.json`. Compare folders generated with the same `--n` only.
+
+Each score comes with a 95 % interval from resampling the images (bootstrap).
+
+## Occlusion maps
+
+Which parts of the EEG drive the prediction and the generated image: one scalp region or one 100 ms window at a time is replaced, in every test trial of the run's subject, by the same part of a trial of another image (`--fill swap`) or by zeros (`--fill zero`). The map is the drop in 2-way identification, for the CLIP prediction (encoder map) and for the generated image scored with DINOv2 (generation map).
+
+```bash
+python occlusion.py --data data/things-eeg2_clip-vit-h.pt --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --encoder-only  # ~1 min on CPU
+python occlusion.py --data data/things-eeg2_clip-vit-h.pt --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0                 # + images: 21 × 200
+```
+
+Results in `<run>/occlusion-<fill>.json` (means, drops, intervals) and `.pt` (per-image scores).
 
 | File | Content |
 |---|---|
@@ -100,7 +134,9 @@ Frozen SDXL-Turbo (1 step, 512 px) with the ViT-H IP-Adapter, empty prompt, the 
 | `train.py` | AdamW, gradient clipping, early stopping on val top-5 |
 | `prepare_data.py` | NeuralBench loaders to one `.pt` file |
 | `summarize.py` | collects `runs/` into the table of the proposal |
-| `generate.py` | images from CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
+| `generate.py` | images from true or EEG-predicted CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
+| `score.py` | DINOv2 2-way identification of generated vs seen images, bootstrap intervals |
+| `occlusion.py` | occlusion maps (scalp regions, 100 ms windows) for the CLIP prediction and the generated image |
 
 ## Protocol
 
