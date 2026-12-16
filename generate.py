@@ -1,12 +1,16 @@
 """Generate images from CLIP ViT-H/14 image embeddings with frozen SDXL-Turbo + IP-Adapter.
 
-    python generate.py --data data/things-eeg2_clip-vit-h.pt --n 20
+    python generate.py --data data/alljoined1_clip-vit-h.pt --n 32                     # true embeddings
+    python generate.py --data data/alljoined1_clip-vit-h.pt --n 32 --run runs/alljoined1_clip-vit-h/cnn-clip-seed0
 
-For now from the true embeddings of the seen images (the best case). Needs a file made with
+Without --run, from the true embeddings of the seen images (the best case). With --run, from the EEG
+predictions of a training run (made with `train.py --save-preds`, test split only): by default the first
+test trial of each image, with --average the mean of all its test trials. Needs a file made with
 `prepare_data.py --clip`. Every image starts from the same noise (--seed), so differences between
 images come from the embedding only. Writes <out>/<image id>.png and <out>/grid.jpg (seen | generated).
 """
 import argparse
+import json
 from pathlib import Path
 
 import torch
@@ -14,7 +18,7 @@ from PIL import Image
 from torchvision.transforms.functional import center_crop, resize, to_tensor
 from torchvision.utils import make_grid, save_image
 
-from data import load
+from data import load, only_subject, zscore_stats
 
 
 def load_pipeline(scale, device):
@@ -31,6 +35,41 @@ def load_pipeline(scale, device):
     pipe.set_ip_adapter_scale(scale)
     pipe.set_progress_bar_config(disable=True)
     return pipe
+
+
+def to_clip_space(pred, data, zscored=True):
+    """Predictions to raw CLIP embeddings with the mean norm of the true ones.
+
+    The CLIP and cosine losses only fix the direction of a prediction, so its norm is set here: first to
+    the mean norm of the z-scored train targets, to undo the z-scoring, then to the mean raw norm.
+    """
+    train = data["image_emb"][data["stim"]["train"]]
+    if zscored:
+        mean, std = zscore_stats(data)
+        z_norm = ((train - mean) / std).norm(dim=1).mean()
+        pred = pred / pred.norm(dim=1, keepdim=True) * z_norm * std + mean
+    return pred / pred.norm(dim=1, keepdim=True) * train.norm(dim=1).mean()
+
+
+def eeg_embeddings(run, data_path, data, average):
+    """{image id: CLIP embedding} from a run's test predictions (train.py --save-preds)."""
+    result = json.loads((run / "metrics.json").read_text())
+    if Path(result["args"]["data"]).stem != Path(data_path).stem:
+        raise SystemExit(f"{run} was trained on {result['args']['data']}, not {data_path}")
+    if not (run / "test_preds.pt").exists():
+        raise SystemExit(f"no {run / 'test_preds.pt'}: train with --save-preds")
+    preds = torch.load(run / "test_preds.pt")
+    pred, stim = preds["pred"].float(), preds["stim"]
+    if result["subject"] is not None:  # the run z-scored with this subject's train trials
+        data = only_subject(data, result["subject"])
+    ids, inverse = stim.unique(return_inverse=True)
+    if average:  # all repeats and subjects of the image
+        total = torch.zeros(len(ids), pred.shape[1]).index_add_(0, inverse, pred)
+        pred = total / torch.bincount(inverse).unsqueeze(1)
+    else:
+        first = torch.full((len(ids),), len(stim)).scatter_reduce(0, inverse, torch.arange(len(stim)), "amin")
+        pred = pred[first]
+    return dict(zip(ids.tolist(), to_clip_space(pred, data, not result["args"]["no_zscore"])))
 
 
 @torch.no_grad()
@@ -50,20 +89,27 @@ def main():
     p.add_argument("--scale", type=float, default=1.0, help="IP-Adapter scale")
     p.add_argument("--steps", type=int, default=1, help="SDXL-Turbo works in 1 to 4 steps")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--out", type=Path, default=None, help="default data/generated/<data file name>-true-<split>")
+    p.add_argument("--run", type=Path, default=None, help="run folder: generate from its EEG test predictions")
+    p.add_argument("--average", action="store_true", help="with --run: average all test trials of an image")
+    p.add_argument("--out", type=Path, default=None,
+                   help="default data/generated/<data file name>-<true or run name>-<split>")
     args = p.parse_args()
+    if args.run and args.split != "test":
+        raise SystemExit("--run: predictions are saved for the test split only")
 
     data = load(args.data)
     if "IP-Adapter" not in data.get("meta", {}).get("target", ""):
         raise SystemExit(f"{args.data} has no CLIP ViT-H/14 targets: make it with prepare_data.py --clip")
-    out = args.out or Path("data/generated") / f"{Path(args.data).stem}-true-{args.split}"
+    source = "true" if args.run is None else args.run.name + ("-avg" if args.average else "")
+    out = args.out or Path("data/generated") / f"{Path(args.data).stem}-{source}-{args.split}"
+    embs = eeg_embeddings(args.run, args.data, data, args.average) if args.run else data["image_emb"]
     out.mkdir(parents=True, exist_ok=True)
 
     ids = data["stim"][args.split].unique()[:args.n]
     pipe = load_pipeline(args.scale, "cuda")
     pairs = []
     for i, stim in enumerate(ids.tolist(), 1):
-        image = generate(pipe, data["image_emb"][stim], args.seed, args.steps)
+        image = generate(pipe, embs[stim], args.seed, args.steps)
         image.save(out / f"{stim}.png")
         seen = Image.open(data["image_paths"][stim]).convert("RGB")
         pairs += [to_tensor(center_crop(resize(im, 256), 256)) for im in (seen, image)]

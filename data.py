@@ -38,10 +38,34 @@ def only_subject(data, subject):
     return out
 
 
+def select_inputs(data, channels=None, window=None):
+    """Keep some EEG channels (names, case ignored, in the given order) and a window (start, end) in s from onset."""
+    if channels is None and window is None:
+        return data
+    chans, times = slice(None), slice(None)
+    out = dict(data)
+    if channels is not None:
+        names = [n.lower() for n in data.get("channels") or []]
+        if missing := [c for c in channels if c.lower() not in names]:
+            raise ValueError(f"channels not in this file: {missing}")
+        chans = [names.index(c.lower()) for c in channels]
+        out["channels"] = [data["channels"][i] for i in chans]
+    if window is not None:
+        sfreq = data["meta"]["sfreq"]
+        times = slice(round(window[0] * sfreq), round(window[1] * sfreq))
+    out["X"] = {s: x[:, chans, times] for s, x in data["X"].items()}
+    return out
+
+
+def zscore_stats(data):
+    """Per-dimension mean and std of the train targets (one row per train trial)."""
+    train_targets = data["image_emb"][data["stim"]["train"]]
+    return train_targets.mean(0), train_targets.std(0).clamp_min(1e-6)
+
+
 def zscore_images(data):
     """Standardize each embedding dimension with train statistics (as NeuralBench does)."""
-    train_targets = data["image_emb"][data["stim"]["train"]]
-    mean, std = train_targets.mean(0), train_targets.std(0).clamp_min(1e-6)
+    mean, std = zscore_stats(data)
     return (data["image_emb"] - mean) / std
 
 
