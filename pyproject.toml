@@ -9,13 +9,16 @@ dependencies = [
     "torchaudio==2.11.0",
     "numpy",
     "neuralbench>=0.5",
+    "nemar-py>=0.3.1",  # NeuralBench downloads Alljoined from NEMAR with it, but does not install it
 ]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pytest", "nbstripout"]
+notebook = ["jupyterlab", "ipykernel", "ipywidgets", "matplotlib"]
 
 [tool.uv]
 package = false  # scripts, not an installable package
+default-groups = ["dev", "notebook"]  # plain `uv sync` installs pytest and Jupyter too
 
 [tool.uv.sources]
 torch = { index = "pytorch-cu130" }
