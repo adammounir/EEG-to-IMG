@@ -26,7 +26,7 @@ from manim import (
 )
 
 __all__ = [
-    "C", "DARK", "LIGHT", "Palette", "THEME_NAME", "ROLES",
+    "C", "DARK", "LIGHT", "Palette", "THEME_NAME", "ROLES", "LOBES",
     "Size", "Layout", "Time", "Ease", "Stroke", "VideoScene",
     "text", "math", "set_baseline", "fit_width", "place_title", "place_caption", "columns",
     "ramp", "ramp_array", "eeg_colormap", "contrast_ratio", "simulate_cvd",
@@ -56,8 +56,8 @@ class Palette:
     clip: str
     # States
     wrong: str
-    correct: str  # thick neutral outline + check mark, never green (green = CLIP)
-    frozen: str  # pretrained and frozen: always with a dashed border and a "frozen" tag
+    correct: str  # image really seen: thick white frame, check mark, never green (green = CLIP)
+    frozen: str  # pretrained and frozen: always with the snowflake and the word "frozen"
 
 
 # Okabe-Ito hues. Two are adapted: CNN (the original blue is too dark on this background, and a
@@ -92,6 +92,10 @@ ROLES: list[tuple[str, str, str]] = [
     ("clip", "CLIP", "contrastive loss"),
     ("wrong", "Wrong", r"wrong answer, with a cross"),
 ]
+
+
+# Areas of the cortex. Only used on the brain and its legend, never for a concept above.
+LOBES = {"occipital": "#FF6F61", "temporal": "#A98BFF", "parietal": "#2FC7B5"}
 
 
 def ramp(color: str, value: float) -> ManimColor:
@@ -151,6 +155,7 @@ class Size:
     SECTION = 52
     BODY = 38
     CAPTION = 32
+    STEP = 30  # sentence of a step, beside the figure
     LABEL = 26  # annotations inside figures: the minimum
 
 
@@ -277,6 +282,9 @@ class Time:
     MOVE = 1.2  # something moves, transforms or flows
     EMPHASIS = 1.0
     HOLD = 1.5  # time to read a short caption
+    READ = 2.2  # time to read the sentence of a step: raise it to leave time for the voice
+    LAYER = 1.35  # a window crosses one layer
+    PERIOD = 3.2  # a period of the EEG stays open
     LAG = 0.12  # delay between the items of a group (lag_ratio)
 
 

@@ -1,10 +1,16 @@
 # Video: graphic charter
 
-Theme, reusable components and animation conventions for the project video, made with
-[Manim Community](https://docs.manim.community/). The video itself is not here yet: this folder
-is the kit to build it.
+The look of the project video, made with [Manim Community](https://docs.manim.community/): a theme,
+reusable pieces, and three scenes built with them. The boards in [`stills/`](stills) come from the
+code of the scenes, so the charter always matches the videos.
 
-![Palette](stills/01_palette.png)
+| Scene | Video | What it explains |
+|---|---|---|
+| [`pipeline_train_test.py`](scenes/pipeline_train_test.py) | [1 min 31](previews/pipeline_train_test.mp4) | training, then test: *z*, one *y* per test image, ranking, prediction, Top-1 and Top-5 |
+| [`eeg_timeline.py`](scenes/eeg_timeline.py) | [37 s](previews/eeg_timeline.mp4) | what happens in the brain during the second of EEG we use |
+| [`loss_landscapes.py`](scenes/loss_landscapes.py) | [24 s](previews/loss_landscapes.mp4) | MSE and CLIP as two landscapes, for a toy encoder |
+
+![Pipeline](stills/07_pipeline.png)
 
 ## Install
 
@@ -28,28 +34,24 @@ manim checkhealth
 Always run from `video/`, so that Manim reads `manim.cfg`.
 
 ```bash
-manim -pql scenes/pipeline_demo.py PipelineDemo                  # quick preview
-manim -qh scenes/pipeline_demo.py PipelineDemo                   # 1080p
-manim -qh --save_sections scenes/pipeline_demo.py PipelineDemo   # one file per step, for editing
-manim -pql scenes/style_guide.py StyleGuide                      # animated tour of the charter
-manim -pql -s scenes/style_guide.py S09_Losses                   # a single board
+manim -pql scenes/pipeline_train_test.py PipelineTrainTest        # quick preview
+manim -qh --fps 30 scenes/pipeline_train_test.py PipelineTrainTest # 1080p
+manim -pql -s scenes/style_guide.py S04_Rhythm                    # a single board
 ```
 
-Outputs go to `media/`, which is not committed. `-qh` renders at 60 fps; add `--fps 30` for the
-final 30 fps files.
-
-To update the committed files:
+Outputs go to `media/`, which is not committed. To update the committed files:
 
 ```bash
+# boards
 manim -s -qh -a scenes/style_guide.py
-for f in media/images/style_guide/S[01]*.png; do
+for f in media/images/style_guide/S*.png; do
   n=$(basename "$f"); n=${n%%_ManimCE*}
   cp "$f" "stills/$(echo "${n#S}" | tr A-Z a-z).png"
 done
 
-manim -ql scenes/pipeline_demo.py PipelineDemo
-cp media/videos/pipeline_demo/480p15/PipelineDemo.mp4 previews/pipeline_demo.mp4
-ffmpeg -y -i previews/pipeline_demo.mp4 -vf "fps=12,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" previews/pipeline_demo.gif
+# one video and its GIF (fps: 8 for the pipeline, 10 for the timeline, 12 for the landscapes)
+ffmpeg -y -i media/videos/eeg_timeline/1080p30/EEGTimeline.mp4 -c:v libx264 -crf 23 -preset slow -pix_fmt yuv420p -movflags +faststart previews/eeg_timeline.mp4
+ffmpeg -y -i previews/eeg_timeline.mp4 -vf "fps=10,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" previews/eeg_timeline.gif
 ```
 
 ## Write a scene
@@ -60,14 +62,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from style import Block, C, Caption, Time, VideoScene, enter
+from manim import *
+from style import *
 
 
 class MyScene(VideoScene):  # not Scene: VideoScene applies the theme
     def construct(self):
-        self.next_section("intro")
-        self.play(enter(Block("CNN", "ours", color=C.cnn), Caption("One line, one idea.")))
-        self.wait(Time.HOLD)
+        photo = Photo("dog", 2, P(-3, 0))
+        y = Vol(2, 0, .2, 1.95, .42, C.image, rows=16, values=np.random.rand(16, 1))
+        self.play(FadeIn(photo), FadeIn(Caption("One photo gives one vector.")))
+        self.play(GrowArrow(arrow(P(-1.8, 0), P(1.8, 0))), FadeIn(y))
+        self.wait(Time.READ)
 ```
 
 ## Conventions
@@ -76,56 +81,58 @@ class MyScene(VideoScene):  # not Scene: VideoScene applies the theme
 
 | Name | Colour | Meaning |
 |---|---|---|
-| `C.eeg` | `#56B4E9` sky blue | EEG, brain, encoder side, *z* |
-| `C.image` | `#E69F00` orange | image, vision, DINOv2 vector *y* |
+| `C.eeg` | `#56B4E9` sky blue | EEG, encoder side, *z*; frame of the **predicted** image |
+| `C.image` | `#E69F00` orange | image, DINOv2 vector *y* |
 | `C.cnn` | `#4E74FF` blue | CNN |
 | `C.transformer` | `#F77CB0` pink | Transformer |
 | `C.mse` | `#F0E442` yellow | MSE loss |
 | `C.clip` | `#009E73` green | CLIP loss |
 | `C.wrong` | `#D55E00` vermillion | wrong answer, with a cross |
-| `C.correct` | `#FFFFFF` white | right answer: thick outline and check mark, never green |
-| `C.frozen` | `#98A2AE` grey | pretrained and frozen: dashed border, lock, "frozen" |
+| `C.correct` | `#FFFFFF` white | frame of the image **really seen**, check mark; never green |
+| `C.frozen` | `#98A2AE` grey | pretrained and frozen: snowflake and the word "frozen" |
+| `LOBES` | coral, violet, teal | areas of the cortex, only on the brain and its legend |
 
-Colour never works alone: add a label, an icon or a border style. The seven concept colours have
-a contrast of at least 4.5:1 on the background and stay distinct in simulated deuteranopia and
-protanopia.
+Colour never works alone: add a name, a frame or an icon. The seven concept colours have a contrast
+of at least 4.5:1 on the background and stay distinct in simulated deuteranopia and protanopia.
 
-**Blocks**, as in Figure 1 of the proposal: tinted with a solid border = written by us; grey with a
-dashed border = pretrained and frozen; thin plain border = data.
+**Networks** are 3-D boxes, linked to each other. Slices of a CNN box are feature maps, slabs of a
+Transformer box are tokens, cells are neurons. White lines show what one neuron reads in the layer
+before. The output vector appears before the links that fill it.
+
+**Photos** are real COCO photos (CC BY 2.0). Add the author to [`assets/CREDITS.md`](assets/CREDITS.md)
+for each new one. No logo, no drawn placeholder.
+
+**Rhythm.** One idea at a time: one thing moves, the rest is darkened (`veil`), and a short sentence
+says what happens. Leave `Time.READ` to read it. When a step repeats, show the first example slowly
+and the next ones faster. Do not stop between two layers. Cameras turn slowly.
 
 **Text.** LaTeX, Times (`newtx`), through `text()` and `math()`. Sizes: `Size.TITLE`, `SECTION`,
-`BODY`, `CAPTION`, and `LABEL` as the minimum. Colour part of an equation with `\eeg{z}`,
-`\img{y}`, `\cnn{}`, `\tfm{}`, `\mse{}`, `\clip{}`.
+`BODY`, `CAPTION`, `STEP` (sentence of a step) and `LABEL` as the minimum. Colour part of an equation
+with `\eeg{z}`, `\img{y}`, `\cnn{}`, `\tfm{}`, `\mse{}`, `\clip{}`.
 
-**Layout.** Title at the top (`place_title`), content in the middle, a one-line `Caption` at the
-bottom. `columns(n)` gives the centres of *n* columns.
+**Layout.** Title at the top, content in the middle, a one-line `Caption` at the bottom. When the
+figure needs the whole frame, title and caption leave, and the sentence goes beside the figure.
 
-**Rhythm.** Durations come from `Time`, entrances and exits from `enter`, `enter_group`, `leave` and
-`swap`. Call `self.next_section()` at each step.
+**Honesty.** The EEG, the brain activity, the similarities and the ranking are illustrations, and say
+"simulated", "illustration", "toy" or "illustrative example" on screen. `ResultsTable` shows
+"to measure" until we pass real numbers.
 
-**Honesty.** All the signals and scores drawn by the components are synthetic, and say "simulated"
-or "illustrative" on screen. `ResultsTable` shows "to measure" until we pass real numbers.
+**Light theme.** `VIDEO_THEME=light manim ...` is only a draft.
 
-**Light theme.** `VIDEO_THEME=light manim ...` works, but it is a draft: MSE and Image are too close
-in it.
+## Pieces
 
-## Components
-
-| Component | What it shows |
+| Piece | What it shows |
 |---|---|
-| `Block` | a block of the pipeline: `kind="ours"`, `"frozen"` or `"data"` |
-| `FlowArrow` | an arrow; `flow(arrow)` sends a dot of data along it |
-| `EEGTraces` | simulated multichannel EEG, from -0.2 to 0.8 s, with image onset |
-| `EEGMatrix` | the same trial as a 64 x 120 heatmap; `traces_to_matrix()` links the two |
-| `EmbeddingVector` | a vector of R^1536 (*z* or *y*) as a strip of cells |
-| `ImageCard` | a placeholder photo; `mark("correct")` or `mark("wrong")` |
-| `ConvKernel` | a temporal or spatial convolution window; `slide()` moves it |
-| `PatchTokens` | 10 patches, then 10 tokens, positional embeddings and `attention()` arcs |
-| `SimilarityMatrix` | the B x B matrix of CLIP, with its diagonal outlined |
-| `RankingList` | test images sorted by similarity, with the Top-1 and Top-5 windows |
-| `ResultsTable` | encoder x (MSE, CLIP); `reveal()` fills a cell |
-| `TitleCard`, `SectionCard` | full-screen cards; the second one has a progress bar |
-| `Caption`, `EquationCard` | one-line caption; equation with a short explanation |
-
-All the boards are in [`stills/`](stills), and the demo in
-[`previews/pipeline_demo.mp4`](previews/pipeline_demo.mp4).
+| `Photo`, `photo_frame` | a COCO photo; frame of the predicted or of the seen image |
+| `Img` | a matrix (EEG, activations) on any face; `Reveal` uncovers it along time |
+| `Vol` | a 3-D layer, or a vector when it is thin |
+| `Tokens` | a layer of the Transformer, one slab per token |
+| `beam`, `patch` | the window of a convolution and the neuron it feeds |
+| `arrow`, `curved`, `elbow` | data going in, choice between two encoders, vector going to the loss |
+| `frozen_tag`, `snowflake` | "frozen" |
+| `lines` | the sentence of a step |
+| `Net`, `veil` (`pipeline_train_test.py`) | the whole pipeline, and the shade over the lane that waits |
+| `Brain` (`style/brain.py`) | 3-D cortex with the activity of three areas |
+| `Renderer`, `Plot` (`style/landscape.py`) | loss landscapes |
+| `SimilarityMatrix`, `EquationCard`, `ResultsTable` | losses and results |
+| `TitleCard`, `SectionCard`, `Caption`, `Board` | cards, caption, board of the charter |

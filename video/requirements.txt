@@ -3,3 +3,4 @@
 # (only for the GIF/preview commands), cairo + pango + pkg-config to build pycairo/manimpango.
 manim==0.22.1
 numpy>=2.0
+moderngl>=5.12  # 3-D brain and loss landscapes, drawn on the GPU

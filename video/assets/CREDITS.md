@@ -1,4 +1,4 @@
-# Credits for the videos of this folder
+# Credits for the videos and the boards
 
 Photos: COCO val2017, all CC BY 2.0, cropped to a square. License: https://creativecommons.org/licenses/by/2.0/
 
