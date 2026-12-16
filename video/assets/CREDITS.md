@@ -15,3 +15,4 @@ Photos: COCO val2017, all CC BY 2.0, cropped to a square. License: https://creat
 | bird.jpg | 407518 | Ian Sane | https://www.flickr.com/photos/31246066@N04/5248448434/ |
 
 Cortex: fsaverage5 (FreeSurfer, Fischl et al. 1999), from the nilearn package.
+Electrode positions: BioSemi 64 layout, from the MNE-Python package.

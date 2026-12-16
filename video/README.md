@@ -10,6 +10,7 @@ code of the scenes, so the charter always matches the videos.
 | [`eeg_timeline.py`](scenes/eeg_timeline.py) | [37 s](previews/eeg_timeline.mp4) | what happens in the brain during the second of EEG we use |
 | [`loss_landscapes.py`](scenes/loss_landscapes.py) | [24 s](previews/loss_landscapes.mp4) | MSE and CLIP as two landscapes, for a toy encoder |
 | [`losses_explained.py`](scenes/losses_explained.py) | [1 min 51](previews/losses_explained.mp4) | what MSE and CLIP read in a batch, the temperature, the same photo twice, and an ambiguous EEG |
+| [`inside_cnn.py`](scenes/inside_cnn.py) | [1 min 33](previews/inside_cnn.mp4) | why the CNN reads time, then space, then averages, and why it uses dropout |
 
 ![Pipeline](stills/07_pipeline.png)
 
@@ -50,10 +51,28 @@ for f in media/images/style_guide/S*.png; do
   cp "$f" "stills/$(echo "${n#S}" | tr A-Z a-z).png"
 done
 
-# one video and its GIF (fps: 8 for the pipeline, 10 for the timeline, 12 for the landscapes, 8 at 720 px and 96 colours for the losses)
+# one video and its GIF (fps: 8 for the pipeline, 10 for the timeline, 12 for the landscapes, 8 at 720 px and 96 colours for the losses and the CNN)
 ffmpeg -y -i media/videos/eeg_timeline/1080p30/EEGTimeline.mp4 -c:v libx264 -crf 23 -preset slow -pix_fmt yuv420p -movflags +faststart previews/eeg_timeline.mp4
 ffmpeg -y -i previews/eeg_timeline.mp4 -vf "fps=10,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" previews/eeg_timeline.gif
 ```
+
+## Next videos
+
+The goal: every training choice is explained and justified in the final video. Nothing below is started.
+
+| # | Scene | What it would show | Needs |
+|---|---|---|---|
+| 1 | Inside the Transformer | ten tokens of 0.1 s, attention between them, why we add the position | nothing |
+| 2 | Overfitting and early stopping | training and validation curves that split, and the epoch we keep | nothing for a toy version, real curves for the final one |
+| 3 | Results | CNN and Transformer with MSE and CLIP, next to chance and EEGNet, with real Top-5 examples | the final runs, with `--save-preds` |
+| 4 | Why DINOv2 | close vectors for photos that look alike, and why we freeze it | the choice of the target: DINOv2 or CLIP ViT-H/14 |
+| 5 | Split by image | why a photo seen in training must never be in the test set | nothing |
+| 6 | From *z* to a picture | the image generation of `generate.py` | a choice: do we show it? |
+
+Scenes 1, 2 and 3 come first. Scenes 4 and 5 can become still images if time is short.
+
+Still images with a voice-over are enough for the training setup (AdamW, weight decay, gradient
+clipping, three seeds) and for CNN vs Transformer side by side.
 
 ## Write a scene
 
@@ -136,5 +155,6 @@ figure needs the whole frame, title and caption leave, and the sentence goes bes
 | `Brain` (`style/brain.py`) | 3-D cortex with the activity of three areas |
 | `Renderer`, `Plot` (`style/landscape.py`) | loss landscapes |
 | `Sphere`, `ball_descent` (`style/sphere.py`) | a loss as the colour of a sphere, and the path of *z* on it |
+| `Scalp`, `topography` (`style/scalp.py`) | the 64 electrodes seen from above, with one weight or one value each |
 | `SimilarityMatrix`, `EquationCard`, `ResultsTable` | losses and results |
 | `TitleCard`, `SectionCard`, `Caption`, `Board` | cards, caption, board of the charter |
