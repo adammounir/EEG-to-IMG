@@ -1,0 +1,28 @@
+[project]
+name = "eeg-to-img"
+version = "0.1.0"
+description = "Decoding seen images from EEG (Deep Learning course project, CentraleSupélec)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.11.0",
+    "torchvision==0.26.0",
+    "torchaudio==2.11.0",
+    "numpy",
+    "neuralbench>=0.5",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false  # scripts, not an installable package
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+torchaudio = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true  # only the three packages above come from this index
