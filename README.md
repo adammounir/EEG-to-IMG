@@ -1,2 +1,60 @@
 # EEG-to-IMG
-An experimental project mapping EEG signals to the images participants were looking at.
+
+An experimental project mapping EEG signals to the images participants were looking at. Two EEG encoders written from scratch, a CNN and a small Transformer, trained to map 1 s of EEG to the DINOv2 vector of the image being viewed, with an MSE or a CLIP loss. Data and reference score come from [NeuralBench](https://facebookresearch.github.io/neuroai/neuralbench/index.html) (Alljoined-1). Deep Learning course project, CentraleSupélec.
+
+## Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest tests            # ~1 min on CPU
+```
+
+## Data
+
+Done once, on a machine with an NVIDIA GPU (Linux or WSL): NeuralBench computes the DINOv2 vectors on the GPU.
+
+```bash
+neuralbench --help                                          # first run asks where to store data, cache and results
+neuralbench eeg image --dataset xu2024alljoined --download  # ~5 GB
+neuralbench eeg image --dataset xu2024alljoined --prepare
+python prepare_data.py --out data/alljoined1_dinov2-large.pt
+```
+
+The `.pt` file is all `train.py` needs. Share it rather than having everyone repeat these steps.
+
+Reference score from the same cache: `neuralbench eeg image --dataset xu2024alljoined -m eegnet`.
+
+## Train
+
+```bash
+python train.py --data synthetic --epochs 3                                    # no download needed
+python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn --loss clip --seed 0
+python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn transformer --loss mse clip --seed 0 1 2
+python summarize.py                                                            # results table, mean ± sd over seeds
+```
+
+Each run writes `runs/<encoder>-<loss>-seed<seed>/` with `metrics.json` (args, history, val and test scores) and `model.pt`. Add `--save-preds` to keep the test predictions for figures (retrieved images, errors).
+
+| File | Content |
+|---|---|
+| `models.py` | `ShallowCNN`, `EEGTransformer` |
+| `losses.py` | `CosineMSE`, `ClipLoss` (learned temperature) |
+| `metrics.py` | top-k retrieval among the test images, averaging of repeated trials |
+| `data.py` | dataset file format, synthetic data, target standardisation |
+| `train.py` | AdamW, gradient clipping, early stopping on val top-5 |
+| `prepare_data.py` | NeuralBench loaders to one `.pt` file |
+| `summarize.py` | collects `runs/` into the table of the proposal |
+
+## Protocol
+
+- Input: 64 electrodes × 120 samples, from 0 to 1 s after image onset at 120 Hz. Preprocessing is NeuralBench's (0.1–75 Hz band-pass, 50/60 Hz notch, robust scaling, clamp at 20).
+- Target: DINOv2-large, 1024 dimensions, NeuralBench's current default. `prepare_data.py --dino giant` gives the 1536-dimension vectors named in the proposal.
+- Split by image, 60/20/20, so test images are never seen in training.
+- Targets are standardised per dimension with train statistics, as NeuralBench does (`--no-zscore` to turn it off).
+- CLIP loss: an image that appears twice in a batch (repeat, other subject) is not counted as a negative.
+- Each test trial is ranked among all test images by cosine similarity (`trial` scores). `avg_repeats` scores first average the trials of one image within one subject; NeuralBench's `top5_acc_subject-agg` is the matching number.
+
+## Working on it
+
+`main` should always run end to end. Try ideas on a branch. A new encoder is one class in `models.py` added to `MODELS`; a new loss is one class in `losses.py` added to `LOSSES`.
