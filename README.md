@@ -4,24 +4,59 @@ An experimental project mapping EEG signals to the images participants were look
 
 ## Setup
 
+Needs an NVIDIA GPU (tested on an RTX 5070 Ti), Linux or WSL, Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/), and [uv](https://docs.astral.sh/uv/). The image installs the environment of `uv.lock`: Python 3.12, PyTorch 2.11 with CUDA 13.0 (RTX 20xx to 50xx), NeuralBench.
+
+Once per machine, from the repo root:
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python -m pytest tests            # ~1 min on CPU
+printf 'UID=%s\nGID=%s\nREPO_DIR=%s\n' "$(id -u)" "$(id -g)" "$PWD" > .env   # your user and the repo path
+mkdir -p ~/.neuralbench ~/.cache/huggingface ~/.cache/neuralset              # shared with the containers
+uv sync                                                # local environment (.venv), for the notebook kernel
+docker compose build                                   # rebuild when pyproject.toml or uv.lock change
+docker compose run --rm job pytest tests               # ~1 min
 ```
+
+**Local and Docker see the same files at the same paths.** Containers mount the repo at its real path, and share your NeuralBench settings (`~/.neuralbench`) and model caches (`~/.cache/huggingface`, `~/.cache/neuralset`). So anything done with `uv run` on the host works in a container, and the reverse. Keep data, caches and results inside the repo's `data/` folder (git-ignored). A path outside the repo or these folders is not visible in the containers.
+
+Jupyter: open [notebooks/explore.ipynb](notebooks/explore.ipynb) in VS Code with the `.venv` kernel, or run JupyterLab in a container:
+
+```bash
+docker compose up -d jupyter                           # http://localhost:8888, restarts with the machine
+docker compose logs jupyter | grep token               # the login link
+docker compose stop jupyter
+```
+
+Background jobs (they keep running when you close the terminal):
+
+```bash
+docker compose run -d --name cnn-clip job python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn --loss clip --seed 0
+docker logs -f cnn-clip                                # follow; Ctrl-C stops following, not the job
+docker ps                                              # running jobs
+docker rm cnn-clip                                     # once finished
+```
+
+Any command below runs either way: `uv run <command>` on the host, or `docker compose run --rm job <command>` in a container (add `-d --name <name>` for the background).
 
 ## Data
 
-Done once, on a machine with an NVIDIA GPU (Linux or WSL): NeuralBench computes the DINOv2 vectors on the GPU.
+Done once. The first NeuralBench command asks for three folders; answer with folders inside the repo, written with the full path:
 
-```bash
-neuralbench --help                                          # first run asks where to store data, cache and results
-neuralbench eeg image --dataset xu2024alljoined --download  # ~5 GB
-neuralbench eeg image --dataset xu2024alljoined --prepare
-python prepare_data.py --out data/alljoined1_dinov2-large.pt
+```
+CACHE_DIR: <repo>/data/neuralbench/cache
+SAVE_DIR:  <repo>/data/neuralbench/results
+DATA_DIR:  <repo>/data/neuralbench/data
+WANDB_HOST: (leave empty)
 ```
 
-The `.pt` file is all `train.py` needs. Share it rather than having everyone repeat these steps.
+where `<repo>` is the output of `pwd` in the repo root. Do this first run in the foreground (`uv run ...`, or `docker compose run --rm -it job ...`): a background container cannot answer the questions. The answers are saved in `~/.neuralbench/config.json`.
+
+```bash
+uv run neuralbench eeg image --dataset xu2024alljoined --download   # ~5 GB, no GPU needed
+uv run neuralbench eeg image --dataset xu2024alljoined --prepare    # computes the DINOv2 vectors on the GPU
+uv run python prepare_data.py --out data/alljoined1_dinov2-large.pt
+```
+
+The `.pt` file is all `train.py` needs.
 
 Reference score from the same cache: `neuralbench eeg image --dataset xu2024alljoined -m eegnet`.
 

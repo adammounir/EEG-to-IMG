@@ -1,0 +1,52 @@
+# One-time setup on each machine (see README):
+#   printf 'UID=%s\nGID=%s\nREPO_DIR=%s\n' "$(id -u)" "$(id -g)" "$PWD" > .env
+#   mkdir -p ~/.neuralbench ~/.cache/huggingface ~/.cache/neuralset
+#
+# docker compose up -d jupyter                       -> JupyterLab on http://localhost:8888
+# docker compose run -d --name <job> job python ...  -> a script in the background
+x-common: &common
+  build:
+    context: .
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: eeg-to-img:dev
+  # The repo is mounted at the same path as on the host, so every absolute path written
+  # on the host (NeuralBench data, image paths in the .pt files, runs/) also works here.
+  working_dir: ${REPO_DIR:?REPO_DIR is not set, write .env first (see README)}
+  volumes:
+    - ${REPO_DIR}:${REPO_DIR}
+    - ${HOME}/.neuralbench:/home/app/.neuralbench           # same NeuralBench settings as the host
+    - ${HOME}/.cache/huggingface:/home/app/.cache/huggingface  # model weights downloaded once
+    - ${HOME}/.cache/neuralset:/home/app/.cache/neuralset      # NeuralBench's own cache
+    - home:/home/app                                         # everything else in the container's home
+  shm_size: 8gb              # PyTorch data loaders share memory between processes
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+  # The containers run as your user, without root powers: they cannot gain privileges
+  # or use any Linux capability, so they can only touch the folders mounted above.
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  jupyter:
+    <<: *common
+    command: >
+      jupyter lab --ip=0.0.0.0 --port=8888 --no-browser
+      --ServerApp.root_dir=${REPO_DIR}
+    ports:
+      - "127.0.0.1:8888:8888"  # this machine only
+    restart: unless-stopped
+
+  job:
+    <<: *common
+    profiles: ["job"]        # not started by `up`; used with `docker compose run`
+
+volumes:
+  home:
