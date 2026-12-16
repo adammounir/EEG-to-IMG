@@ -1,7 +1,7 @@
 # Video: graphic charter
 
 The look of the project video, made with [Manim Community](https://docs.manim.community/): a theme,
-reusable pieces, and three scenes built with them. The boards in [`stills/`](stills) come from the
+reusable pieces, and the scenes built with them. The boards in [`stills/`](stills) come from the
 code of the scenes, so the charter always matches the videos.
 
 | Scene | Video | What it explains |
@@ -9,6 +9,7 @@ code of the scenes, so the charter always matches the videos.
 | [`pipeline_train_test.py`](scenes/pipeline_train_test.py) | [1 min 31](previews/pipeline_train_test.mp4) | training, then test: *z*, one *y* per test image, ranking, prediction, Top-1 and Top-5 |
 | [`eeg_timeline.py`](scenes/eeg_timeline.py) | [37 s](previews/eeg_timeline.mp4) | what happens in the brain during the second of EEG we use |
 | [`loss_landscapes.py`](scenes/loss_landscapes.py) | [24 s](previews/loss_landscapes.mp4) | MSE and CLIP as two landscapes, for a toy encoder |
+| [`losses_explained.py`](scenes/losses_explained.py) | [1 min 51](previews/losses_explained.mp4) | what MSE and CLIP read in a batch, the temperature, the same photo twice, and an ambiguous EEG |
 
 ![Pipeline](stills/07_pipeline.png)
 
@@ -49,7 +50,7 @@ for f in media/images/style_guide/S*.png; do
   cp "$f" "stills/$(echo "${n#S}" | tr A-Z a-z).png"
 done
 
-# one video and its GIF (fps: 8 for the pipeline, 10 for the timeline, 12 for the landscapes)
+# one video and its GIF (fps: 8 for the pipeline, 10 for the timeline, 12 for the landscapes, 8 at 720 px and 96 colours for the losses)
 ffmpeg -y -i media/videos/eeg_timeline/1080p30/EEGTimeline.mp4 -c:v libx264 -crf 23 -preset slow -pix_fmt yuv420p -movflags +faststart previews/eeg_timeline.mp4
 ffmpeg -y -i previews/eeg_timeline.mp4 -vf "fps=10,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" previews/eeg_timeline.gif
 ```
@@ -134,5 +135,6 @@ figure needs the whole frame, title and caption leave, and the sentence goes bes
 | `Net`, `veil` (`pipeline_train_test.py`) | the whole pipeline, and the shade over the lane that waits |
 | `Brain` (`style/brain.py`) | 3-D cortex with the activity of three areas |
 | `Renderer`, `Plot` (`style/landscape.py`) | loss landscapes |
+| `Sphere`, `ball_descent` (`style/sphere.py`) | a loss as the colour of a sphere, and the path of *z* on it |
 | `SimilarityMatrix`, `EquationCard`, `ResultsTable` | losses and results |
 | `TitleCard`, `SectionCard`, `Caption`, `Board` | cards, caption, board of the charter |
