@@ -1,9 +1,10 @@
-"""Train EEG encoders to predict the DINOv2 vector of the seen image.
+"""Train EEG encoders to predict the image embedding (DINOv2 or CLIP) of the seen image.
 
     python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn --loss clip --seed 0
     python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn transformer --loss mse clip --seed 0 1 2
+    python train.py --data data/things-eeg2_clip-vit-h.pt --subject 0 1 2 3 4 5 6 7 8 9
 
-Several values per flag run the whole grid. Each run writes runs/<encoder>-<loss>-seed<seed>/.
+Several values per flag run the whole grid. Each run writes runs/<data file name>/<encoder>-<loss>-seed<seed>[-sub<subject>]/.
 """
 import argparse
 import json
@@ -14,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from data import load, make_synthetic, zscore_images
+from data import check_splits, load, make_synthetic, only_subject, zscore_images
 from losses import LOSSES, build_loss
 from metrics import average_repeats, retrieval
 from models import MODELS, build_model
@@ -26,6 +27,7 @@ def parse_args():
     p.add_argument("--encoder", nargs="+", default=["cnn"], choices=MODELS)
     p.add_argument("--loss", nargs="+", default=["clip"], choices=LOSSES)
     p.add_argument("--seed", nargs="+", type=int, default=[0])
+    p.add_argument("--subject", nargs="+", type=int, default=[None], help="one model per subject (index into data['subjects'])")
     p.add_argument("--epochs", type=int, default=60)
     p.add_argument("--patience", type=int, default=10)
     p.add_argument("--batch-size", type=int, default=128)
@@ -34,7 +36,7 @@ def parse_args():
     p.add_argument("--monitor", default="top5", choices=["top1", "top5", "inv_norm_rank"])
     p.add_argument("--no-zscore", action="store_true", help="keep raw DINOv2 vectors as targets")
     p.add_argument("--save-preds", action="store_true", help="save test predictions for analysis")
-    p.add_argument("--out", type=Path, default=Path("runs"))
+    p.add_argument("--out", type=Path, default=None, help="default runs/<data file name>")
     p.add_argument("--device", default=None)
     return p.parse_args()
 
@@ -74,9 +76,11 @@ def evaluate(model, data, split, images, batch_size):
     return scores, pred
 
 
-def run(args, data, encoder, loss_name, seed, device):
+def run(args, data, encoder, loss_name, seed, device, subject=None):
     set_seed(seed)
-    name = f"{encoder}-{loss_name}-seed{seed}"
+    name = f"{encoder}-{loss_name}-seed{seed}" + ("" if subject is None else f"-sub{subject}")
+    if subject is not None:
+        data = only_subject(data, subject)
     out = args.out / name
     out.mkdir(parents=True, exist_ok=True)
 
@@ -139,7 +143,7 @@ def run(args, data, encoder, loss_name, seed, device):
         torch.save({"pred": test_pred.half().cpu(), "stim": data["stim"]["test"],
                     "subject": data["subject"]["test"]}, out / "test_preds.pt")
     result = {
-        "encoder": encoder, "loss": loss_name, "seed": seed, "n_params": n_params,
+        "encoder": encoder, "loss": loss_name, "seed": seed, "subject": subject, "n_params": n_params,
         "best_epoch": best_epoch, "val": val, "test": test, "history": history,
         "args": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "data": data.get("meta", {}),
@@ -152,10 +156,14 @@ def main():
     args = parse_args()
     device = pick_device(args.device)
     data = make_synthetic() if args.data == "synthetic" else load(args.data)
+    check_splits(data)
+    if args.out is None:  # synthetic and real runs, and each dataset, in their own folder
+        args.out = Path("runs") / Path(args.data).stem
     for encoder in args.encoder:
         for loss_name in args.loss:
             for seed in args.seed:
-                run(args, data, encoder, loss_name, seed, device)
+                for subject in args.subject:
+                    run(args, data, encoder, loss_name, seed, device, subject)
 
 
 if __name__ == "__main__":

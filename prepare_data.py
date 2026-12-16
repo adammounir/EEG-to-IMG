@@ -2,6 +2,9 @@
 
 Run the NeuralBench steps first (see README), then:
     python prepare_data.py --out data/alljoined1_dinov2-large.pt
+    python prepare_data.py --dataset gifford2022 --clip --out data/things-eeg2_clip-vit-h.pt
+
+The file also holds the EEG channel names (`channels`), in the order of X. See data.py for the format.
 """
 import argparse
 from pathlib import Path
@@ -9,15 +12,41 @@ from pathlib import Path
 import torch
 from neuralbench import get_default_dataloaders
 
-from data import SPLITS
+from data import SPLITS, check_splits
 
 DINO = {"large": "facebook/dinov2-large", "giant": "facebook/dinov2-giant"}
+CLIP = ("h94/IP-Adapter", "models/image_encoder")  # the CLIP ViT-H/14 that ip-adapter_sdxl_vit-h expects
+
+
+@torch.no_grad()
+def clip_embeddings(paths, batch_size=64):
+    """CLIP ViT-H/14 image embeddings (1024-d), computed as IP-Adapter does."""
+    from PIL import Image
+    from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    dtype = torch.float16 if device == "cuda" else torch.float32
+    model = CLIPVisionModelWithProjection.from_pretrained(CLIP[0], subfolder=CLIP[1], dtype=dtype).to(device)
+    processor = CLIPImageProcessor()  # 224 px and CLIP mean/std, as diffusers' IP-Adapter pipelines
+    out = []
+    for i in range(0, len(paths), batch_size):
+        images = [Image.open(p).convert("RGB") for p in paths[i:i + batch_size]]
+        pixels = processor(images=images, return_tensors="pt").pixel_values.to(device, dtype)
+        out.append(model(pixel_values=pixels).image_embeds.float().cpu())
+    return torch.cat(out)
+
+
+def channel_names(loader):
+    """EEG channel names in the order of X's channel axis, or None if NeuralBench doesn't expose them."""
+    slots = getattr(loader.dataset.extractors.get("neuro"), "_channels", None)
+    return sorted(slots, key=slots.get) if slots else None
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", default="xu2024alljoined", help="xu2025alljoined for Alljoined-1.6M")
     parser.add_argument("--dino", default="large", choices=DINO)
+    parser.add_argument("--clip", action="store_true", help="CLIP ViT-H/14 targets (for IP-Adapter) instead of DINOv2")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
@@ -69,9 +98,18 @@ def main():
         print(f"{split}: {len(stim)} trials, {len(stim.unique())} images, X {tuple(r['X'].shape)}")
 
     data["image_emb"] = emb_sum / emb_count.unsqueeze(1)
+    if args.clip:
+        data["image_emb"] = clip_embeddings(paths)
     data["image_paths"] = paths
     data["subjects"] = subjects
-    data["meta"] = {"dataset": args.dataset, "dino": DINO[args.dino], "sfreq": 120.0}
+    data["channels"] = channel_names(loaders["train"])
+    if data["channels"] is not None and len(data["channels"]) != data["X"]["train"].shape[1]:
+        print(f"warning: {len(data['channels'])} channel names for {data['X']['train'].shape[1]} channels, not saved")
+        data["channels"] = None
+    print("channels:", data["channels"])
+    target = "/".join(CLIP) if args.clip else DINO[args.dino]
+    data["meta"] = {"dataset": args.dataset, "target": target, "sfreq": 120.0}
+    check_splits(data)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(data, args.out)

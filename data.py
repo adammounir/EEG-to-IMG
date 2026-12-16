@@ -3,8 +3,9 @@
     X[split]        float16 (n_trials, n_chans, n_times)
     stim[split]     int64 (n_trials,)  image id of each trial
     subject[split]  int64 (n_trials,)
-    image_emb       float32 (n_images, dim)  DINOv2 vector of each image id
+    image_emb       float32 (n_images, dim)  DINOv2 vector of each image id (CLIP ViT-H/14 with --clip)
     image_paths     list of n_images file paths
+    channels        list of n_chans EEG channel names, in the order of X (None if unknown)
     meta            dict
 """
 import torch
@@ -14,6 +15,27 @@ SPLITS = ("train", "val", "test")
 
 def load(path):
     return torch.load(path, weights_only=False)
+
+
+def check_splits(data):
+    """Raise if an image id is in two splits: splits must be by image."""
+    ids = {s: set(data["stim"][s].tolist()) for s in SPLITS}
+    for i, a in enumerate(SPLITS):
+        for b in SPLITS[i + 1:]:
+            if shared := ids[a] & ids[b]:
+                raise ValueError(f"{len(shared)} images are in both {a} and {b}")
+
+
+def only_subject(data, subject):
+    """Keep the trials of one subject (an index into data['subjects'])."""
+    out = {**data, "X": {}, "stim": {}, "subject": {}}
+    for s in SPLITS:
+        keep = data["subject"][s] == subject
+        if not keep.any():
+            raise ValueError(f"subject {subject} has no {s} trials")
+        for k in ("X", "stim", "subject"):
+            out[k][s] = data[k][s][keep]
+    return out
 
 
 def zscore_images(data):

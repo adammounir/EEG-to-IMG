@@ -9,6 +9,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from data import SPLITS, check_splits, make_synthetic, only_subject  # noqa: E402
 from losses import ClipLoss, CosineMSE  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
 from models import build_model  # noqa: E402
@@ -50,6 +51,21 @@ def test_average_repeats():
     avg, stim, subject = average_repeats(pred, torch.tensor([2, 2, 2]), torch.tensor([0, 0, 1]))
     assert avg.squeeze().tolist() == [2.0, 5.0]
     assert stim.tolist() == [2, 2] and subject.tolist() == [0, 1]
+
+
+def test_check_splits():
+    data = make_synthetic(n_images=50)
+    check_splits(data)
+    data["stim"]["test"][0] = data["stim"]["train"][0]  # one image leaks from train to test
+    with pytest.raises(ValueError):
+        check_splits(data)
+
+
+def test_only_subject():
+    data = only_subject(make_synthetic(n_images=50), 1)
+    for s in SPLITS:
+        assert (data["subject"][s] == 1).all()
+        assert len(data["X"][s]) == len(data["stim"][s]) > 0
 
 
 @pytest.mark.parametrize("encoder,loss", [("cnn", "clip"), ("transformer", "mse")])

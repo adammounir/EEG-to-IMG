@@ -56,7 +56,16 @@ uv run neuralbench eeg image --dataset xu2024alljoined --prepare    # computes t
 uv run python prepare_data.py --out data/alljoined1_dinov2-large.pt
 ```
 
-The `.pt` file is all `train.py` needs.
+The `.pt` file is all `train.py` needs. It also holds the EEG channel names, for the scalp maps.
+
+THINGS-EEG2 with CLIP ViT-H/14 targets, the image embedding IP-Adapter takes (`--prepare` also computes DINOv2 vectors, which `--clip` replaces):
+
+```bash
+mkdir -p data/neuralbench/data/THINGS-images    # skips the full THINGS database: it needs a license password and isn't used here
+uv run neuralbench eeg image --dataset gifford2022 --download   # 117 GB from Figshare, more while unzipping
+uv run neuralbench eeg image --dataset gifford2022 --prepare
+uv run python prepare_data.py --dataset gifford2022 --clip --out data/things-eeg2_clip-vit-h.pt
+```
 
 Reference score from the same cache: `neuralbench eeg image --dataset xu2024alljoined -m eegnet`.
 
@@ -66,10 +75,21 @@ Reference score from the same cache: `neuralbench eeg image --dataset xu2024allj
 python train.py --data synthetic --epochs 3                                    # no download needed
 python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn --loss clip --seed 0
 python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn transformer --loss mse clip --seed 0 1 2
-python summarize.py                                                            # results table, mean ± sd over seeds
+python train.py --data data/things-eeg2_clip-vit-h.pt --subject 0 1 2         # one model per subject
+python summarize.py --runs runs/alljoined1_dinov2-large                        # results table, mean ± sd over seeds
 ```
 
-Each run writes `runs/<encoder>-<loss>-seed<seed>/` with `metrics.json` (args, history, val and test scores) and `model.pt`. Add `--save-preds` to keep the test predictions for figures (retrieved images, errors).
+Each run writes `runs/<data file name>/<encoder>-<loss>-seed<seed>[-sub<subject>]/` with `metrics.json` (args, history, val and test scores) and `model.pt`. Add `--save-preds` to keep the test predictions for figures (retrieved images, errors).
+
+## Generate
+
+From the true CLIP embeddings of the seen images, the best case (needs a file made with `prepare_data.py --clip`):
+
+```bash
+python generate.py --data data/things-eeg2_clip-vit-h.pt --n 32     # data/generated/<name>-true-test/: one PNG per image, grid.jpg (seen | generated)
+```
+
+Frozen SDXL-Turbo (1 step, 512 px) with the ViT-H IP-Adapter, empty prompt, the same starting noise for every image.
 
 | File | Content |
 |---|---|
@@ -80,6 +100,7 @@ Each run writes `runs/<encoder>-<loss>-seed<seed>/` with `metrics.json` (args, h
 | `train.py` | AdamW, gradient clipping, early stopping on val top-5 |
 | `prepare_data.py` | NeuralBench loaders to one `.pt` file |
 | `summarize.py` | collects `runs/` into the table of the proposal |
+| `generate.py` | images from CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
 
 ## Protocol
 

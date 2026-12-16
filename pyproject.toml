@@ -10,6 +10,7 @@ dependencies = [
     "numpy",
     "neuralbench>=0.5",
     "nemar-py>=0.3.1",  # NeuralBench downloads Alljoined from NEMAR with it, but does not install it
+    "diffusers",  # SDXL-Turbo + IP-Adapter, in generate.py
 ]
 
 [dependency-groups]
