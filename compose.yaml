@@ -22,7 +22,13 @@ x-common: &common
     - home:/home/app                                         # everything else in the container's home
   environment:
     HF_TOKEN: ${HF_TOKEN:-}  # from .env, optional: faster Hugging Face downloads
+    LOKY_MAX_CPU_COUNT: 8    # joblib (MNE, NeuralBench extraction) starts one process per core by default
   shm_size: 8gb              # PyTorch data loaders share memory between processes
+  # A runaway job is killed alone instead of filling the RAM and taking the desktop down
+  # (the THINGS-EEG2 extraction did: ~325 processes, 54 of 61 GB).
+  mem_limit: 50g
+  memswap_limit: 50g         # no swap on top; leaves ~11 GB of the 61 to the desktop
+  cpus: 20                   # leaves cores for the desktop
   deploy:
     resources:
       reservations:

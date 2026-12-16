@@ -48,6 +48,8 @@ def main():
     parser.add_argument("--dino", default="large", choices=DINO)
     parser.add_argument("--clip", action="store_true", help="CLIP ViT-H/14 targets (for IP-Adapter) instead of DINOv2")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--workers", type=int, default=1,
+                        help="EEG recordings processed in parallel; one took ~7 GB of RAM (THINGS-EEG2), so 6 fit in the 50 GB cap")
     args = parser.parse_args()
 
     overrides = {
@@ -59,6 +61,9 @@ def main():
         "num_workers": 0,
         "pin_memory": False,
     }
+    if args.workers > 1:  # several recordings at once, each with 2 MNE filter processes instead of all cores
+        overrides.update({"neuro.infra.cluster": "processpool", "neuro.infra.max_jobs": args.workers,
+                          "neuro.mne_cpus": 2})
     loaders = get_default_dataloaders("eeg", "image", dataset=args.dataset, **overrides)
 
     raw = {}
