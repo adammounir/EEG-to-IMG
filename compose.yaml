@@ -20,6 +20,8 @@ x-common: &common
     - ${HOME}/.cache/huggingface:/home/app/.cache/huggingface  # model weights downloaded once
     - ${HOME}/.cache/neuralset:/home/app/.cache/neuralset      # NeuralBench's own cache
     - home:/home/app                                         # everything else in the container's home
+  environment:
+    HF_TOKEN: ${HF_TOKEN:-}  # from .env, optional: faster Hugging Face downloads
   shm_size: 8gb              # PyTorch data loaders share memory between processes
   deploy:
     resources:

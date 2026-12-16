@@ -20,6 +20,9 @@ from data import load
 def load_pipeline(scale, device):
     """SDXL-Turbo with the ViT-H IP-Adapter; no image encoder, we pass embeddings."""
     from diffusers import AutoPipelineForText2Image
+    from diffusers.utils import logging
+
+    logging.set_verbosity_error()  # silences the float32 VAE warning printed twice per image
 
     pipe = AutoPipelineForText2Image.from_pretrained(
         "stabilityai/sdxl-turbo", torch_dtype=torch.float16, variant="fp16").to(device)
@@ -32,12 +35,11 @@ def load_pipeline(scale, device):
 
 @torch.no_grad()
 def generate(pipe, emb, seed, steps):
-    """One image per embedding (n, 1024), all from the same starting noise."""
-    device = pipe.device
-    generators = [torch.Generator(device).manual_seed(seed) for _ in emb]
-    embeds = emb[:, None].to(device, torch.float16)  # (batch, 1 image, dim), as diffusers expects
-    return pipe(prompt=[""] * len(emb), ip_adapter_image_embeds=[embeds], num_inference_steps=steps,
-                guidance_scale=0.0, generator=generators).images
+    """One image from one embedding (1024,), always from the same starting noise."""
+    # One call per image: diffusers gives every prompt of a batch all the embeddings of the batch.
+    embeds = emb[None, None].to(pipe.device, torch.float16)  # (1 prompt, 1 image, dim)
+    return pipe(prompt="", ip_adapter_image_embeds=[embeds], num_inference_steps=steps, guidance_scale=0.0,
+                generator=torch.Generator(pipe.device).manual_seed(seed)).images[0]
 
 
 def main():
@@ -48,7 +50,6 @@ def main():
     p.add_argument("--scale", type=float, default=1.0, help="IP-Adapter scale")
     p.add_argument("--steps", type=int, default=1, help="SDXL-Turbo works in 1 to 4 steps")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--out", type=Path, default=None, help="default data/generated/<data file name>-true-<split>")
     args = p.parse_args()
 
@@ -61,13 +62,13 @@ def main():
     ids = data["stim"][args.split].unique()[:args.n]
     pipe = load_pipeline(args.scale, "cuda")
     pairs = []
-    for i in range(0, len(ids), args.batch_size):
-        batch = ids[i:i + args.batch_size]
-        for stim, image in zip(batch.tolist(), generate(pipe, data["image_emb"][batch], args.seed, args.steps)):
-            image.save(out / f"{stim}.png")
-            seen = Image.open(data["image_paths"][stim]).convert("RGB")
-            pairs += [to_tensor(center_crop(resize(im, 256), 256)) for im in (seen, image)]
-        print(f"{min(i + args.batch_size, len(ids))}/{len(ids)} images")
+    for i, stim in enumerate(ids.tolist(), 1):
+        image = generate(pipe, data["image_emb"][stim], args.seed, args.steps)
+        image.save(out / f"{stim}.png")
+        seen = Image.open(data["image_paths"][stim]).convert("RGB")
+        pairs += [to_tensor(center_crop(resize(im, 256), 256)) for im in (seen, image)]
+        if i % 8 == 0 or i == len(ids):
+            print(f"{i}/{len(ids)} images")
 
     save_image(make_grid(pairs[:64], nrow=8, padding=4), out / "grid.jpg")  # 32 pairs: seen, generated
     print(f"saved to {out}")
