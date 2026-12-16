@@ -1,0 +1,4 @@
+torch>=2.2
+numpy
+pytest
+neuralbench>=0.5  # only prepare_data.py needs it
