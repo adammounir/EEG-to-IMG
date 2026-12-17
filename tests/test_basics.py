@@ -9,10 +9,13 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from data import SPLITS, check_splits, make_synthetic, only_subject, select_inputs, zscore_images  # noqa: E402
-from generate import to_clip_space  # noqa: E402
+from data import SPLITS, check_splits, euclidean_align, make_synthetic, only_subject, select_inputs, zscore_images  # noqa: E402
+from generate import snap, snap_raw, to_clip_space  # noqa: E402
 from score import bootstrap_ci, score  # noqa: E402
 from occlusion import other_image_trials, regions, windows  # noqa: E402
+from refine import Prior, fit_ridge, train_mlp  # noqa: E402
+from bridge import fit_mappers  # noqa: E402
+from adapt import make_fold  # noqa: E402
 from losses import ClipLoss, CosineMSE  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
 from models import build_model  # noqa: E402
@@ -81,6 +84,67 @@ def test_to_clip_space():
         out = to_clip_space(pred, data, zscored)
         assert torch.nn.functional.cosine_similarity(out, raw).min() > 0.99
         assert torch.allclose(out.norm(dim=1), train_norm.expand(len(ids)))
+
+
+def test_snap():
+    data = make_synthetic(n_images=50)
+    train_ids = data["stim"]["train"].unique()
+    target = zscore_images(data)[train_ids[3]]
+    out = snap(target[None] * 5, data, 1)  # a prediction pointing at training image 3 becomes its raw embedding
+    assert torch.allclose(out[0], data["image_emb"][train_ids[3]])
+    assert snap(target[None], data, 4).shape == (1, data["image_emb"].shape[1])
+    raw = data["image_emb"][train_ids[7]]
+    assert torch.allclose(snap_raw(raw[None] * 3 - 2 * data["image_emb"][train_ids].mean(0), data, 1)[0], raw)
+
+
+def test_refiners():
+    g = torch.Generator().manual_seed(0)
+    y = torch.randn(300, 8, generator=g) + 3
+    x = y @ torch.randn(8, 8, generator=g) * 0.1 + 1  # a noiseless linear distortion
+    mean, std = y.mean(0), y.std(0)
+    ridge = fit_ridge(x[:250], y[:250], x[250:], y[250:], mean, std)
+    assert torch.nn.functional.mse_loss(ridge(x[250:]), y[250:]) < 0.05
+    net = train_mlp(x[:250], y[:250], x[250:], y[250:], mean, std, "cpu", epochs=2)
+    assert net(x[:5]).shape == (5, 8)
+    prior = Prior(mean, std, steps=20)
+    assert prior.loss(x[:16], y[:16]).ndim == 0 and prior.sample(x[:5], n_steps=4).shape == (5, 8)
+    tuned = train_mlp(x[:250], y[:250], x[250:], y[250:], mean, std, "cpu", epochs=1, net=net, lr=1e-4)
+    assert tuned is net  # fine-tunes the given refiner
+
+
+def test_euclidean_align():
+    data = make_synthetic(n_images=40, repeats=2, n_chans=6, n_times=50, dim=8)
+    mix = torch.randn(6, 6, generator=torch.Generator().manual_seed(1))
+    keep = data["subject"]["train"] == 1
+    data["X"]["train"][keep] = torch.einsum("cd,ndt->nct", mix, data["X"]["train"][keep].float()).half()  # other headset
+    out = euclidean_align(data)
+    for subject in (0, 1):
+        x = out["X"]["train"][data["subject"]["train"] == subject].float()
+        R = torch.einsum("nct,ndt->cd", x, x) / (len(x) * x.shape[-1])
+        assert torch.allclose(R, torch.eye(6), atol=0.02)
+    assert all(out["X"][s].shape == data["X"][s].shape for s in SPLITS)
+    assert not torch.equal(out["X"]["test"], data["X"]["test"])  # val and test use the train-trial transform
+
+
+def test_adapt_folds():
+    data = make_synthetic(n_images=40, repeats=2, n_chans=4, n_times=50, dim=8)
+    held = []
+    for k in range(5):
+        fold = make_fold(data, k)
+        check_splits(fold)  # the held-out fold shares no image with the fold's training images
+        assert len(fold["X"]["test"]) == len(fold["stim"]["test"]) == len(fold["subject"]["test"])
+        held.append(fold["stim"]["test"].unique())
+    held = torch.cat(held)
+    assert len(held) == len(held.unique()) and set(held.tolist()) == set(data["stim"]["train"].unique().tolist())
+
+
+def test_bridge_mapper():
+    g = torch.Generator().manual_seed(0)
+    x = torch.randn(400, 6, generator=g)
+    y = x @ torch.randn(6, 4, generator=g) + 2  # another space, linearly related
+    results = fit_mappers(x[:300], y[:300], x[300:], y[300:], "cpu")
+    err, ridge = results["ridge"]
+    assert err < 0.01 and ridge(x[300:]).shape == (100, 4)
 
 
 def test_score_two_way():

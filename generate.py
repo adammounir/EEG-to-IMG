@@ -18,7 +18,9 @@ from PIL import Image
 from torchvision.transforms.functional import center_crop, resize, to_tensor
 from torchvision.utils import make_grid, save_image
 
-from data import load, only_subject, zscore_stats
+import torch.nn.functional as F
+
+from data import load, only_subject, zscore_images, zscore_stats
 
 
 def load_pipeline(scale, device):
@@ -51,8 +53,24 @@ def to_clip_space(pred, data, zscored=True):
     return pred / pred.norm(dim=1, keepdim=True) * train.norm(dim=1).mean()
 
 
-def eeg_embeddings(run, data_path, data, average):
-    """{image id: CLIP embedding} from a run's test predictions (train.py --save-preds)."""
+def snap(pred, data, k, zscored=True):
+    """Mean raw CLIP embedding of the k training images nearest to each prediction, in the space the encoder learned."""
+    train_ids = data["stim"]["train"].unique()
+    bank = (zscore_images(data) if zscored else data["image_emb"])[train_ids]
+    top = (F.normalize(pred, dim=-1) @ F.normalize(bank, dim=-1).T).topk(k, dim=1).indices
+    return data["image_emb"][train_ids][top].mean(1)
+
+
+def snap_raw(emb, data, k):
+    """Mean raw CLIP embedding of the k training images nearest to raw embeddings (cosine around the mean image)."""
+    bank = data["image_emb"][data["stim"]["train"].unique()]
+    mean = bank.mean(0)
+    top = (F.normalize(emb - mean, dim=-1) @ F.normalize(bank - mean, dim=-1).T).topk(k, dim=1).indices
+    return bank[top].mean(1)
+
+
+def eeg_embeddings(run, data_path, data, average, k=0):
+    """{image id: CLIP embedding} from a run's test predictions (train.py --save-preds); k > 0: snap() them."""
     result = json.loads((run / "metrics.json").read_text())
     if Path(result["args"]["data"]).stem != Path(data_path).stem:
         raise SystemExit(f"{run} was trained on {result['args']['data']}, not {data_path}")
@@ -69,7 +87,10 @@ def eeg_embeddings(run, data_path, data, average):
     else:
         first = torch.full((len(ids),), len(stim)).scatter_reduce(0, inverse, torch.arange(len(stim)), "amin")
         pred = pred[first]
-    return dict(zip(ids.tolist(), to_clip_space(pred, data, not result["args"]["no_zscore"])))
+    zscored = not result["args"]["no_zscore"]
+    if k:
+        return dict(zip(ids.tolist(), to_clip_space(snap(pred, data, k, zscored), data, zscored=False)))
+    return dict(zip(ids.tolist(), to_clip_space(pred, data, zscored)))
 
 
 @torch.no_grad()
@@ -91,21 +112,34 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--run", type=Path, default=None, help="run folder: generate from its EEG test predictions")
     p.add_argument("--average", action="store_true", help="with --run: average all test trials of an image")
+    p.add_argument("--embeddings", type=Path, default=None,
+                   help="with --run: a refine.py output (<run>/refined-<method>.pt) to generate from instead")
+    p.add_argument("--snap", type=int, default=0, metavar="K",
+                   help="with --run: replace each prediction by the mean CLIP embedding of its K nearest training images")
     p.add_argument("--out", type=Path, default=None,
                    help="default data/generated/<data file name>-<true or run name>-<split>")
     args = p.parse_args()
-    if args.run and args.split != "test":
+    if args.run and args.split != "test" and not args.embeddings:
         raise SystemExit("--run: predictions are saved for the test split only")
 
     data = load(args.data)
     if "IP-Adapter" not in data.get("meta", {}).get("target", ""):
         raise SystemExit(f"{args.data} has no CLIP ViT-H/14 targets: make it with prepare_data.py --clip")
-    source = "true" if args.run is None else args.run.name + ("-avg" if args.average else "")
+    source = "true" if args.run is None else args.run.name + ("-avg" if args.average else "") + (f"-snap{args.snap}" if args.snap else "") \
+        + (f"-{args.embeddings.stem}" if args.embeddings else "")
     out = args.out or Path("data/generated") / f"{Path(args.data).stem}-{source}-{args.split}"
-    embs = eeg_embeddings(args.run, args.data, data, args.average) if args.run else data["image_emb"]
+    embs = eeg_embeddings(args.run, args.data, data, args.average, args.snap) if args.run else data["image_emb"]
+    if args.embeddings:
+        refined = torch.load(args.embeddings)
+        emb = refined["emb"]
+        if args.snap:  # snap the refined embeddings (raw space) to real training-image embeddings
+            emb = to_clip_space(snap_raw(emb, data, args.snap), data, zscored=False)
+        embs = dict(zip(refined["ids"].tolist(), emb))
     out.mkdir(parents=True, exist_ok=True)
 
     ids = data["stim"][args.split].unique()[:args.n]
+    if args.embeddings:  # the images the refined file covers (e.g. held-out validation images)
+        ids = torch.tensor(sorted(embs))[:args.n]
     pipe = load_pipeline(args.scale, "cuda")
     pairs = []
     for i, stim in enumerate(ids.tolist(), 1):

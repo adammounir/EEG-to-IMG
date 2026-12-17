@@ -10,7 +10,8 @@ DINOv2 embeddings, with the seen images of the same folder:
 - top1 / top5: its own seen image is the most similar / among the 5 most similar (chance 1/n, 5/n);
 - cos_own / cos_other: mean cosine with its own seen image / with the others.
 Each score has a 95 % interval (<score>_ci) from resampling the images with replacement (bootstrap).
-Folders are only comparable on the same images (same --n). Writes <folder>/scores.json.
+--judge inception uses Inception-v3 pool features instead of DINOv2 (for images decoded toward DINOv2, E7).
+Folders are only comparable on the same images (same --n). Writes <folder>/scores.json (scores-inception.json).
 """
 import argparse
 import json
@@ -32,6 +33,16 @@ def dino_embeddings(images, model, processor, batch_size=32):
                    for im in images[i:i + batch_size]]
         pixels = processor(images=images_, return_tensors="pt").pixel_values.to(model.device)
         out.append(model(pixel_values=pixels).pooler_output.float().cpu())
+    return torch.cat(out)
+
+
+@torch.no_grad()
+def inception_embeddings(images, model, transform, batch_size=32):
+    """Inception-v3 pool features (2048-d) of image files or PIL images."""
+    out = []
+    for i in range(0, len(images), batch_size):
+        batch = [im if isinstance(im, Image.Image) else Image.open(im).convert("RGB") for im in images[i:i + batch_size]]
+        out.append(model(torch.stack([transform(im) for im in batch]).to(next(model.parameters()).device)).float().cpu())
     return torch.cat(out)
 
 
@@ -65,9 +76,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("folders", nargs="+", type=Path, help="folders written by generate.py")
     p.add_argument("--data", required=True, help="the file the images were generated from (for the seen images)")
+    p.add_argument("--judge", default="dino", choices=["dino", "inception"])
     args = p.parse_args()
-
-    from transformers import AutoImageProcessor, AutoModel
 
     paths = torch.load(args.data, mmap=True, weights_only=False)["image_paths"]  # mmap: don't read the EEG
     ids = {f: sorted(int(png.stem) for png in f.glob("*.png") if png.stem.isdigit()) for f in args.folders}
@@ -75,15 +85,29 @@ def main():
         print("warning: the folders don't hold the same images, their scores aren't comparable")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    processor = AutoImageProcessor.from_pretrained(DINO)
-    model = AutoModel.from_pretrained(DINO).to(device).eval()
+    if args.judge == "dino":
+        from transformers import AutoImageProcessor, AutoModel
+
+        processor = AutoImageProcessor.from_pretrained(DINO)
+        model = AutoModel.from_pretrained(DINO).to(device).eval()
+        embed = lambda images: dino_embeddings(images, model, processor)
+    else:
+        from torch import nn
+        from torchvision.models import Inception_V3_Weights, inception_v3
+
+        weights = Inception_V3_Weights.DEFAULT
+        model = inception_v3(weights=weights)
+        model.fc = nn.Identity()
+        model = model.to(device).eval()
+        embed = lambda images: inception_embeddings(images, model, weights.transforms())
     union = sorted({i for v in ids.values() for i in v})
-    seen = dict(zip(union, dino_embeddings([paths[i] for i in union], model, processor)))
+    seen = dict(zip(union, embed([paths[i] for i in union])))
 
     for folder, stims in ids.items():
-        gen = dino_embeddings([folder / f"{i}.png" for i in stims], model, processor)
-        result = {**score(gen, torch.stack([seen[i] for i in stims])), "n": len(stims), "data": str(args.data)}
-        (folder / "scores.json").write_text(json.dumps(result, indent=1))
+        gen = embed([folder / f"{i}.png" for i in stims])
+        result = {**score(gen, torch.stack([seen[i] for i in stims])), "n": len(stims), "data": str(args.data),
+                  "judge": args.judge}
+        (folder / ("scores.json" if args.judge == "dino" else f"scores-{args.judge}.json")).write_text(json.dumps(result, indent=1))
         lo, hi = result["two_way_ci"]
         print(f"{folder.name}: n {len(stims)}  2-way {result['two_way']:.3f} [{lo:.3f}, {hi:.3f}]  top1 {result['top1']:.3f}"
               f"  top5 {result['top5']:.3f}  cos own {result['cos_own']:.3f} / other {result['cos_other']:.3f}")

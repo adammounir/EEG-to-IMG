@@ -57,6 +57,22 @@ def select_inputs(data, channels=None, window=None):
     return out
 
 
+def euclidean_align(data):
+    """Euclidean alignment (He & Wu 2019): whiten each subject's trials so its mean train-trial covariance is identity."""
+    out = {**data, "X": {s: x.clone() for s, x in data["X"].items()}}
+    for subject in torch.cat([data["subject"][s] for s in SPLITS]).unique():
+        train = data["X"]["train"][data["subject"]["train"] == subject]
+        if not len(train):
+            raise ValueError(f"subject {subject} has no train trials to align with")
+        R = sum(torch.einsum("nct,ndt->cd", x, x) for x in train.float().split(1024)) / (len(train) * train.shape[-1])
+        vals, vecs = torch.linalg.eigh(R)
+        W = vecs @ torch.diag(vals.clamp_min(1e-6 * vals.max()).rsqrt()) @ vecs.T  # R^(-1/2)
+        for s in SPLITS:
+            keep = data["subject"][s] == subject
+            out["X"][s][keep] = torch.einsum("cd,ndt->nct", W, data["X"][s][keep].float()).to(data["X"][s].dtype)
+    return out
+
+
 def zscore_stats(data):
     """Per-dimension mean and std of the train targets (one row per train trial)."""
     train_targets = data["image_emb"][data["stim"]["train"]]

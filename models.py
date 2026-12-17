@@ -21,6 +21,8 @@ class ShallowCNN(nn.Module):
             nn.Flatten(),
         )
         n_steps = (n_times - kernel + 1 - pool) // pool_stride + 1
+        if n_steps < 1:
+            raise ValueError(f"{n_times} time samples is too short for this CNN: it needs at least {kernel + pool - 1}")
         self.head = nn.Linear(n_filters * n_steps, out_dim)
 
     def forward(self, x):  # x: (batch, chans, times)

@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from data import check_splits, load, make_synthetic, only_subject, zscore_images
+from data import check_splits, euclidean_align, load, make_synthetic, only_subject, select_inputs, zscore_images
 from losses import LOSSES, build_loss
 from metrics import average_repeats, retrieval
 from models import MODELS, build_model
@@ -24,10 +24,16 @@ from models import MODELS, build_model
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--data", required=True, help="file from prepare_data.py, or 'synthetic'")
+    p.add_argument("--targets", type=Path, default=None,
+                   help="other image embeddings to predict (a .pt with image_emb, one row per image of --data)")
     p.add_argument("--encoder", nargs="+", default=["cnn"], choices=MODELS)
     p.add_argument("--loss", nargs="+", default=["clip"], choices=LOSSES)
     p.add_argument("--seed", nargs="+", type=int, default=[0])
     p.add_argument("--subject", nargs="+", type=int, default=[None], help="one model per subject (index into data['subjects'])")
+    p.add_argument("--channels", nargs="+", default=None, help="keep only these EEG channels (names, case ignored)")
+    p.add_argument("--window", nargs=2, type=float, default=None, metavar=("START", "END"),
+                   help="keep only this time window, in s from image onset")
+    p.add_argument("--align", action="store_true", help="Euclidean alignment of each subject's trials (data.euclidean_align)")
     p.add_argument("--epochs", type=int, default=60)
     p.add_argument("--patience", type=int, default=10)
     p.add_argument("--batch-size", type=int, default=128)
@@ -79,8 +85,17 @@ def evaluate(model, data, split, images, batch_size):
 def run(args, data, encoder, loss_name, seed, device, subject=None):
     set_seed(seed)
     name = f"{encoder}-{loss_name}-seed{seed}" + ("" if subject is None else f"-sub{subject}")
+    if args.channels:  # a selection never overwrites a full run; give --out for two selections of the same size
+        name += f"-{len(args.channels)}ch"
+    if args.window:
+        name += f"-{args.window[0]:g}-{args.window[1]:g}s"
+    if args.align:
+        name += "-ea"
     if subject is not None:
         data = only_subject(data, subject)
+    data = select_inputs(data, args.channels, args.window)
+    if args.align:
+        data = euclidean_align(data)
     out = args.out / name
     out.mkdir(parents=True, exist_ok=True)
 
@@ -157,8 +172,13 @@ def main():
     device = pick_device(args.device)
     data = make_synthetic() if args.data == "synthetic" else load(args.data)
     check_splits(data)
-    if args.out is None:  # synthetic and real runs, and each dataset, in their own folder
-        args.out = Path("runs") / Path(args.data).stem
+    if args.targets:  # e.g. DINOv2 features of the same images (bridge.py targets)
+        targets = torch.load(args.targets)
+        if len(targets["image_emb"]) != len(data["image_emb"]):
+            raise SystemExit(f"{args.targets} has {len(targets['image_emb'])} images, {args.data} {len(data['image_emb'])}")
+        data = {**data, "image_emb": targets["image_emb"], "meta": {**data.get("meta", {}), **targets.get("meta", {})}}
+    if args.out is None:  # synthetic and real runs, and each dataset or target, in their own folder
+        args.out = Path("runs") / Path(args.targets or args.data).stem
     for encoder in args.encoder:
         for loss_name in args.loss:
             for seed in args.seed:

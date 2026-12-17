@@ -3,7 +3,8 @@
     python occlusion.py --data data/things-eeg2_clip-vit-h.pt --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0
     python occlusion.py --data ... --run ... --encoder-only        # the CLIP map alone, in seconds
 
-One mask at a time: a scalp region (from the 10-10 channel names) or a 100 ms window (epochs start at image onset).
+One mask at a time: a scalp region (from the 10-10 channel names), one electrode (--masks electrodes, for scalp
+maps; best with --encoder-only, 63 masks) or a 100 ms window (epochs start at image onset).
 In every test trial of the run's subject, the masked part is replaced by the same part of a trial of another test
 image (--fill swap: the signal keeps its statistics but loses what is specific to the image) or by zeros (--fill zero).
 The trained encoder predicts each masked trial; predictions are averaged per image, as `generate.py --average` does.
@@ -59,7 +60,7 @@ def main():
     p.add_argument("--data", required=True, help="the file the run was trained on")
     p.add_argument("--run", required=True, type=Path, help="run folder with model.pt and metrics.json")
     p.add_argument("--fill", default="swap", choices=["swap", "zero"])
-    p.add_argument("--masks", nargs="+", default=["regions", "windows"], choices=["regions", "windows"])
+    p.add_argument("--masks", nargs="+", default=["regions", "windows"], choices=["regions", "windows", "electrodes"])
     p.add_argument("--n", type=int, default=None, help="first n test images (default all)")
     p.add_argument("--encoder-only", action="store_true", help="skip the images: CLIP map only")
     p.add_argument("--seed", type=int, default=0, help="donor trials and starting noise")
@@ -98,10 +99,12 @@ def main():
         seen = dino_embeddings([data["image_paths"][i] for i in ids.tolist()], dino, processor)
 
     masks = {"none": (slice(None), slice(0, 0))}
+    if {"regions", "electrodes"} & set(args.masks) and data.get("channels") is None:
+        raise SystemExit(f"{args.data} has no channel names: can't build regions or electrode masks")
     if "regions" in args.masks:
-        if data.get("channels") is None:
-            raise SystemExit(f"{args.data} has no channel names: can't build regions")
         masks.update({r: (chans, slice(None)) for r, chans in regions(data["channels"]).items()})
+    if "electrodes" in args.masks:
+        masks.update({name: ([i], slice(None)) for i, name in enumerate(data["channels"])})
     if "windows" in args.masks:
         masks.update({w: (slice(None), t) for w, t in windows(X.shape[2], data["meta"]["sfreq"]).items()})
 
@@ -124,7 +127,7 @@ def main():
             line += f"  {k} 2-way {v.mean():.3f}, drop {drop.mean():+.3f} [{ci[0]:+.3f}, {ci[1]:+.3f}]"
         print(line, flush=True)
 
-    stem = args.run / f"occlusion-{args.fill}"
+    stem = args.run / ("occlusion-" + args.fill + ("-electrodes" if args.masks == ["electrodes"] else ""))
     meta = {"run": str(args.run), "fill": args.fill, "n": len(ids), "seed": args.seed,
             "regions": {r: [data["channels"][i] for i in c] for r, c in regions(data["channels"]).items()}
             if "regions" in args.masks else None}

@@ -137,6 +137,10 @@ Results in `<run>/occlusion-<fill>.json` (means, drops, intervals) and `.pt` (pe
 | `generate.py` | images from true or EEG-predicted CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
 | `score.py` | DINOv2 2-way identification of generated vs seen images, bootstrap intervals |
 | `occlusion.py` | occlusion maps (scalp regions, 100 ms windows) for the CLIP prediction and the generated image |
+| `refine.py` | learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior), trained on THINGS-EEG2 validation predictions |
+| `bridge.py` | decode into DINOv2, then map DINOv2 → CLIP with a mapper learned on images only |
+| `adapt.py` | the correction adapted to Alljoined with cross-validated (out-of-sample) predictions |
+| `collect_results.py` | copies the result JSONs and experiment write-ups into `results/` (committed), with `runs.csv` and `images.csv` |
 
 ## Protocol
 
@@ -150,3 +154,56 @@ Results in `<run>/occlusion-<fill>.json` (means, drops, intervals) and `.pt` (pe
 ## Working on it
 
 `main` should always run end to end. Try ideas on a branch. A new encoder is one class in `models.py` added to `MODELS`; a new loss is one class in `losses.py` added to `LOSSES`.
+
+## Repository layout
+
+[![Code map](assets/code_diagram.png)](assets/code_diagram.png)
+
+Full resolution: [PNG](assets/code_diagram.png), [SVG](assets/code_diagram.svg) (vector, zoomable).
+
+```
+├── README.md                <- Setup, data, commands and protocol.
+├── pyproject.toml           <- Dependencies (PyTorch 2.11 cu130, NeuralBench, diffusers), dev and notebook groups.
+├── uv.lock                  <- Locked environment, installed by `uv sync` and by the Docker image.
+├── Dockerfile               <- Image with the uv.lock environment, running as your host user.
+├── compose.yaml             <- Services `jupyter` (localhost:8888) and `job` (scripts in the background); 50 GB RAM, 20 CPUs.
+├── .env.example             <- UID, GID, REPO_DIR and optional HF_TOKEN, to copy to .env.
+├── .gitattributes           <- nbstripout: notebook outputs are never committed.
+│
+├── prepare_data.py          <- NeuralBench loaders to one .pt file: EEG, image ids, subjects, DINOv2 or CLIP targets, channel names.
+├── data.py                  <- .pt format, split check, subject / channel / time-window selection, target z-scoring, synthetic data.
+├── models.py                <- EEG encoders ShallowCNN and EEGTransformer, registered in MODELS.
+├── losses.py                <- CosineMSE and ClipLoss (learned temperature, repeated images masked), registered in LOSSES.
+├── metrics.py               <- Top-k retrieval among the test images, averaging of repeated trials.
+├── train.py                 <- Training grid (encoder × loss × seed × subject): AdamW, early stopping on val top-5.
+├── summarize.py             <- runs/*/metrics.json to the results table, mean ± sd over seeds.
+├── generate.py              <- True or EEG-predicted CLIP embeddings to images, frozen SDXL-Turbo + IP-Adapter.
+├── score.py                 <- Generated vs seen images with DINOv2: 2-way identification, top-1/5, bootstrap intervals.
+├── occlusion.py             <- Occlusion maps (scalp regions, electrodes, 100 ms windows) for the prediction and the image.
+├── refine.py                <- Learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior).
+├── bridge.py                <- EEG → DINOv2 → CLIP: mapper between image spaces, learned on images only.
+├── adapt.py                 <- The correction adapted to Alljoined with cross-validated predictions.
+├── collect_results.py       <- Copies result JSONs and write-ups into results/: runs.csv, images.csv, experiments/.
+├── results/                 <- Committed results (from collect_results.py); runs/, data/ and docs/ are git-ignored.
+│
+├── notebooks
+│   └── explore.ipynb        <- Step-by-step walk-through with the repo's modules: data, models, training, results, averaging,
+│                               integrated gradients.
+├── tests
+│   └── test_basics.py       <- 15 pytest tests: shapes, losses, metrics, splits, generation and scoring helpers,
+│                               training beats chance on synthetic data.
+├── assets
+│   ├── code_diagram.png     <- The code map above.
+│   └── code_diagram.svg
+│
+├── data                     <- Git-ignored: inputs and generated images.
+│   ├── neuralbench          <- NeuralBench's cache, data and results folders (see Data).
+│   ├── <name>.pt            <- Files from prepare_data.py, e.g. alljoined1_dinov2-large.pt, things-eeg2_clip-vit-h.pt.
+│   └── generated
+│       └── <name>-<source>-<split>   <- From generate.py: <image id>.png, grid.jpg, and scores.json from score.py.
+│
+└── runs                     <- Git-ignored: one folder per training run.
+    └── <data file name>
+        └── <encoder>-<loss>-seed<seed>[-sub<subject>]   <- model.pt, metrics.json, test_preds.pt (--save-preds),
+                                                            occlusion-<fill>.json / .pt (occlusion.py).
+```
