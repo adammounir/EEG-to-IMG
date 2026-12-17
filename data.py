@@ -57,9 +57,36 @@ def select_inputs(data, channels=None, window=None):
     return out
 
 
-def euclidean_align(data):
-    """Euclidean alignment (He & Wu 2019): whiten each subject's trials so its mean train-trial covariance is identity."""
+def subtract_subject_mean(data):
+    """Remove each subject's mean response (electrode x time, over its train trials) from all its trials.
+
+    The mean over all images is the response to "an image appeared": the same for every image, different per subject.
+    """
     out = {**data, "X": {s: x.clone() for s, x in data["X"].items()}}
+    for subject in torch.cat([data["subject"][s] for s in SPLITS]).unique():
+        train = data["X"]["train"][data["subject"]["train"] == subject]
+        if not len(train):
+            raise ValueError(f"subject {subject} has no train trials to compute its mean")
+        mean = sum(x.float().sum(0) for x in train.split(4096)) / len(train)
+        for s in SPLITS:
+            keep = data["subject"][s] == subject
+            out["X"][s][keep] = (data["X"][s][keep].float() - mean).to(data["X"][s].dtype)
+    return out
+
+
+def hold_out_subject(data, subject):
+    """Train and validate on the other subjects; test on this one only (an unseen person)."""
+    out = {**data, "X": {}, "stim": {}, "subject": {}}
+    for s in SPLITS:
+        keep = (data["subject"][s] == subject) if s == "test" else (data["subject"][s] != subject)
+        for k in ("X", "stim", "subject"):
+            out[k][s] = data[k][s][keep]
+    return out
+
+
+def euclidean_align(data, copy=True):
+    """Euclidean alignment (He & Wu 2019): whiten each subject's trials so its mean train-trial covariance is identity."""
+    out = {**data, "X": {s: x.clone() if copy else x for s, x in data["X"].items()}}
     for subject in torch.cat([data["subject"][s] for s in SPLITS]).unique():
         train = data["X"]["train"][data["subject"]["train"] == subject]
         if not len(train):
@@ -69,7 +96,7 @@ def euclidean_align(data):
         W = vecs @ torch.diag(vals.clamp_min(1e-6 * vals.max()).rsqrt()) @ vecs.T  # R^(-1/2)
         for s in SPLITS:
             keep = data["subject"][s] == subject
-            out["X"][s][keep] = torch.einsum("cd,ndt->nct", W, data["X"][s][keep].float()).to(data["X"][s].dtype)
+            out["X"][s][keep] = torch.einsum("cd,ndt->nct", W, out["X"][s][keep].float()).to(data["X"][s].dtype)
     return out
 
 

@@ -29,6 +29,35 @@ class ShallowCNN(nn.Module):
         return self.head(self.features(x.unsqueeze(1)))
 
 
+class MapCNN(ShallowCNN):
+    """ShallowCNN with a learned positive weight per electrode and per time sample, started from an explainability map.
+
+    No electrode is removed: weights start at map values in [floor, 1] and keep learning. The spatial convolution
+    could absorb an electrode weight, but its weight decay makes a small start weight costly to undo, so the map
+    acts as a soft prior. The time weights are not absorbable: the temporal convolution is shared over time.
+    """
+
+    def __init__(self, n_chans, n_times, out_dim, chan_w=None, time_w=None, **kw):
+        super().__init__(n_chans, n_times, out_dim, **kw)
+        self.log_chan = nn.Parameter(torch.zeros(n_chans) if chan_w is None else torch.as_tensor(chan_w).float().log())
+        self.log_time = nn.Parameter(torch.zeros(n_times) if time_w is None else torch.as_tensor(time_w).float().log())
+
+    def forward(self, x):
+        return super().forward(x * self.log_chan.exp()[:, None] * self.log_time.exp())
+
+
+class SubjectLayer(nn.Module):
+    """A learned electrode mixing per subject (identity + delta, delta starts at 0), then a shared encoder."""
+
+    def __init__(self, encoder, n_subjects, n_chans):
+        super().__init__()
+        self.encoder = encoder
+        self.delta = nn.Parameter(torch.zeros(n_subjects, n_chans, n_chans))  # weight decay pulls it back to identity
+
+    def forward(self, x, subject):
+        return self.encoder(x + torch.einsum("ncd,ndt->nct", self.delta[subject], x))
+
+
 class EEGTransformer(nn.Module):
     """Cut the trial into time patches, one token per patch, 2 encoder layers, mean-pool."""
 
@@ -56,8 +85,15 @@ class EEGTransformer(nn.Module):
         return self.head(self.norm(tokens.mean(1)))
 
 
-MODELS = {"cnn": ShallowCNN, "transformer": EEGTransformer}
+MODELS = {"cnn": ShallowCNN, "transformer": EEGTransformer, "mapcnn": MapCNN}
 
 
-def build_model(name, n_chans, n_times, out_dim):
-    return MODELS[name](n_chans, n_times, out_dim)
+def build_model(name, n_chans, n_times, out_dim, n_subjects=None, **kw):
+    """The encoder; with n_subjects, wrapped in a SubjectLayer (call it as model(x, subject))."""
+    model = MODELS[name](n_chans, n_times, out_dim, **kw)
+    return model if n_subjects is None else SubjectLayer(model, n_subjects, n_chans)
+
+
+def encode(model, x, subject):
+    """Forward pass that passes the subject ids only to models that use them."""
+    return model(x, subject) if isinstance(model, SubjectLayer) else model(x)

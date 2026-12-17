@@ -70,8 +70,11 @@ def snap_raw(emb, data, k):
     return bank[top].mean(1)
 
 
-def eeg_embeddings(run, data_path, data, average, k=0):
-    """{image id: CLIP embedding} from a run's test predictions (train.py --save-preds); k > 0: snap() them."""
+def eeg_embeddings(run, data_path, data, average, k=0, subject=None):
+    """{image id: CLIP embedding} from a run's test predictions (train.py --save-preds); k > 0: snap() them.
+
+    subject: keep the trials of this subject only (a run trained on all subjects, compared with per-subject runs).
+    """
     result = json.loads((run / "metrics.json").read_text())
     own = result["args"].get("targets")  # the embeddings the encoder predicts, if not data_path's CLIP ones
     if Path(result["args"]["data"]).stem != Path(data_path).stem:
@@ -83,6 +86,11 @@ def eeg_embeddings(run, data_path, data, average, k=0):
         raise SystemExit(f"no {run / 'test_preds.pt'}: train with --save-preds")
     preds = torch.load(run / "test_preds.pt")
     pred, stim = preds["pred"].float(), preds["stim"]
+    if subject is not None:
+        keep = preds["subject"] == subject
+        if not keep.any():
+            raise SystemExit(f"{run} has no test trials of subject {subject}")
+        pred, stim = pred[keep], stim[keep]
     if result["subject"] is not None:  # the run z-scored with this subject's train trials
         data = only_subject(data, result["subject"])
     ids, inverse = stim.unique(return_inverse=True)
@@ -122,6 +130,8 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--run", type=Path, default=None, help="run folder: generate from its EEG test predictions")
     p.add_argument("--average", action="store_true", help="with --run: average all test trials of an image")
+    p.add_argument("--subject", type=int, default=None,
+                   help="with --run: the test trials of this subject only (for a run trained on all subjects)")
     p.add_argument("--embeddings", type=Path, default=None,
                    help="with --run: a refine.py output (<run>/refined-<method>.pt) to generate from instead")
     p.add_argument("--snap", type=int, default=0, metavar="K",
@@ -135,10 +145,10 @@ def main():
     data = load(args.data)
     if "IP-Adapter" not in data.get("meta", {}).get("target", ""):
         raise SystemExit(f"{args.data} has no CLIP ViT-H/14 targets: make it with prepare_data.py --clip")
-    source = "true" if args.run is None else args.run.name + ("-avg" if args.average else "") + (f"-snap{args.snap}" if args.snap else "") \
+    source = "true" if args.run is None else args.run.name + ("-avg" if args.average else "") + (f"-snap{args.snap}" if args.snap else "") + (f"-sub{args.subject}" if args.subject is not None else "") \
         + (f"-{args.embeddings.stem}" if args.embeddings else "")
     out = args.out or Path("data/generated") / f"{Path(args.data).stem}-{source}-{args.split}"
-    embs = eeg_embeddings(args.run, args.data, data, args.average, args.snap) if args.run else data["image_emb"]
+    embs = eeg_embeddings(args.run, args.data, data, args.average, args.snap, args.subject) if args.run else data["image_emb"]
     if args.embeddings:
         refined = torch.load(args.embeddings)
         emb = refined["emb"]

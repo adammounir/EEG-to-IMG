@@ -9,20 +9,21 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from data import SPLITS, check_splits, euclidean_align, make_synthetic, only_subject, select_inputs, zscore_images  # noqa: E402
+from data import (SPLITS, check_splits, euclidean_align, hold_out_subject, make_synthetic, only_subject,  # noqa: E402
+                  select_inputs, subtract_subject_mean, zscore_images)
 from generate import snap, snap_raw, to_clip_space  # noqa: E402
 from score import benchmark, bootstrap_ci, score  # noqa: E402
-from occlusion import other_image_trials, regions, windows  # noqa: E402
+from occlusion import map_weights, other_image_trials, regions, windows  # noqa: E402
 from refine import Prior, Refiner, fit_ridge, train_mlp  # noqa: E402
 from bridge import fit_mappers  # noqa: E402
 from adapt import make_fold  # noqa: E402
 from invert import train_g  # noqa: E402
 from losses import ClipLoss, CosineMSE  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
-from models import build_model  # noqa: E402
+from models import ShallowCNN, build_model, encode  # noqa: E402
 
 
-@pytest.mark.parametrize("name", ["cnn", "transformer"])
+@pytest.mark.parametrize("name", ["cnn", "transformer", "mapcnn"])
 def test_model_shapes(name):
     model = build_model(name, n_chans=64, n_times=120, out_dim=1024)
     assert model(torch.randn(8, 64, 120)).shape == (8, 1024)
@@ -222,3 +223,81 @@ def test_training_beats_chance(tmp_path, encoder, loss):
     result = json.loads((tmp_path / f"{encoder}-{loss}-seed0" / "metrics.json").read_text())
     test = result["test"]["trial"]
     assert test["top5"] > 3 * 5 / test["n_candidates"]
+
+
+def test_subtract_subject_mean():
+    data = make_synthetic(n_images=40, repeats=2, n_chans=6, n_times=50, dim=8)
+    data["X"]["train"][data["subject"]["train"] == 1] += 3  # a subject-specific offset
+    out = subtract_subject_mean(data)
+    for subject in (0, 1):
+        mean = out["X"]["train"][data["subject"]["train"] == subject].float().mean(0)
+        assert mean.abs().max() < 0.01
+    keep = data["subject"]["test"] == 1
+    assert out["X"]["test"][keep].float().mean() < data["X"]["test"][keep].float().mean() - 2  # same shift on test
+
+
+def test_hold_out_subject():
+    data = make_synthetic(n_images=40, repeats=2, n_subjects=3, n_chans=6, n_times=50, dim=8)
+    out = hold_out_subject(data, 1)
+    assert set(out["subject"]["train"].tolist()) == {0, 2} and set(out["subject"]["val"].tolist()) == {0, 2}
+    assert set(out["subject"]["test"].tolist()) == {1}
+    assert len(out["X"]["test"]) == len(out["stim"]["test"]) == int((data["subject"]["test"] == 1).sum())
+
+
+def test_subject_layer_and_mapcnn_start_as_the_plain_cnn():
+    torch.manual_seed(0)
+    x, subject = torch.randn(4, 6, 60), torch.tensor([0, 2, 1, 2])
+    plain = ShallowCNN(6, 60, 8).eval()
+    wrapped = build_model("cnn", 6, 60, 8, n_subjects=3).eval()
+    wrapped.encoder.load_state_dict(plain.state_dict())
+    assert torch.allclose(encode(wrapped, x, subject), plain(x), atol=1e-6)  # identity mixing at the start
+    equal = build_model("mapcnn", 6, 60, 8).eval()
+    equal.load_state_dict({**plain.state_dict(), "log_chan": torch.zeros(6), "log_time": torch.zeros(60)})
+    assert torch.allclose(equal(x), plain(x), atol=1e-6)
+
+
+def test_map_weights(tmp_path):
+    channels = ["Fp1", "Fz", "O1", "Oz", "P3", "T7"]
+    drops = {"prefrontal": -0.02, "frontal": 0.01, "occipital": 0.08, "parietal": 0.04, "temporal": 0.02}
+    drops.update({w: (0.04 if w.startswith("100") else 0.0) for w in windows(120, 120.0)})
+    for r in ("a", "b"):
+        masks = {"none": {"dino_two_way": 0.6}, **{k: {"dino_drop": v} for k, v in drops.items()}}
+        (tmp_path / r).mkdir()
+        (tmp_path / r / "occlusion-val-swap.json").write_text(json.dumps({"masks": masks}))
+    runs = [tmp_path / "a", tmp_path / "b"]
+    chan_w, time_w, info = map_weights(runs, channels, 120, 120.0, floor=0.2)
+    assert chan_w.tolist() == pytest.approx([0.2, 0.3, 1.0, 1.0, 0.6, 0.4])  # negative drop -> floor, max -> 1
+    assert torch.allclose(time_w[12:24], torch.ones(12)) and torch.allclose(time_w[:12], torch.full((12,), 0.2))
+    shuffled, _, _ = map_weights(runs, channels, 120, 120.0, init="shuffled", floor=0.2)
+    region_values = lambda w: sorted({round(v, 6) for v in w.tolist()})
+    assert region_values(shuffled) == region_values(chan_w)  # the same values, moved between regions
+    inverted, _, _ = map_weights(runs, channels, 120, 120.0, init="inverted", floor=0.2)
+    assert inverted[2] == pytest.approx(0.2) and inverted[0] == pytest.approx(1.0)  # occipital lowest, prefrontal highest
+    ones, ones_t, _ = map_weights([], channels, 120, 120.0, init="equal")
+    assert ones.eq(1).all() and ones_t.eq(1).all()
+
+
+def test_mapcnn_training_saves_map_runs(tmp_path):
+    channels = ["Fp1", "Fz", "O1", "Oz", "P3", "T7"]
+    masks = {"none": {"dino_two_way": 0.6}, **{k: {"dino_drop": 0.01} for k in [*regions(channels), *windows(120, 120.0)]}}
+    (tmp_path / "map").mkdir()
+    (tmp_path / "map" / "occlusion-val-swap.json").write_text(json.dumps({"masks": masks}))
+    data = make_synthetic(n_images=60, repeats=2, n_chans=6, n_times=120, dim=8)
+    data["channels"] = channels
+    torch.save(data, tmp_path / "syn.pt")
+    cmd = [sys.executable, str(ROOT / "train.py"), "--data", str(tmp_path / "syn.pt"), "--encoder", "mapcnn",
+           "--map-runs", str(tmp_path / "map"), "--epochs", "1", "--out", str(tmp_path / "runs"), "--device", "cpu"]
+    subprocess.run(cmd, check=True, capture_output=True)
+    result = json.loads((tmp_path / "runs" / "mapcnn-clip-seed0-mapreal" / "metrics.json").read_text())
+    assert result["args"]["map_runs"] == [str(tmp_path / "map")] and result["map"]["init"] == "real"
+
+
+def test_pooled_training_with_alignment(tmp_path):
+    cmd = [sys.executable, str(ROOT / "train.py"), "--data", "synthetic", "--encoder", "mapcnn", "--map-init", "equal",
+           "--demean", "--align", "--subject-layer", "--epochs", "4", "--out", str(tmp_path), "--device", "cpu",
+           "--save-preds"]
+    subprocess.run(cmd, check=True, capture_output=True)
+    result = json.loads((tmp_path / "mapcnn-clip-seed0-dm-ea-sl-mapequal" / "metrics.json").read_text())
+    assert set(result["test_per_subject"]) == {"0", "1"}
+    for scores in result["test_per_subject"].values():
+        assert scores["trial"]["top5"] > 3 * 5 / scores["trial"]["n_candidates"]

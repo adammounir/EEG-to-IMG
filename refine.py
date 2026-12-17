@@ -38,7 +38,7 @@ from score import two_way
 def run_embeddings(run, data, split, device):
     """(image ids, raw CLIP embeddings) predicted by a run's encoder for one split, averaged per image."""
     result = json.loads((run / "metrics.json").read_text())
-    if result["args"].get("align") or result["args"].get("channels") or result["args"].get("window"):
+    if any(result["args"].get(k) for k in ("align", "channels", "window", "demean", "subject_layer")):
         raise ValueError(f"{run}: inputs were aligned or selected in training; run_embeddings uses the raw inputs")
     sub = data if result["subject"] is None else only_subject(data, result["subject"])
     X, stim = sub["X"][split], sub["stim"][split]
