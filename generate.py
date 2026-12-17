@@ -8,6 +8,10 @@ predictions of a training run (made with `train.py --save-preds`, test split onl
 test trial of each image, with --average the mean of all its test trials. Needs a file made with
 `prepare_data.py --clip`. Every image starts from the same noise (--seed), so differences between
 images come from the embedding only. Writes <out>/<image id>.png and <out>/grid.jpg (seen | generated).
+
+Controls, for brain_share.py: --control shuffle gives each image the embedding of another image of the same
+list (the EEG of the wrong image with --run), so it measures the score of an image unrelated to the seen one;
+--control mean gives every image the mean training embedding (what the decoder knows without any EEG).
 """
 import argparse
 import json
@@ -103,6 +107,23 @@ def eeg_embeddings(run, data_path, data, average, k=0):
     return dict(zip(ids.tolist(), to_clip_space(pred, data, zscored)))
 
 
+def shuffled(embs, ids, seed=0):
+    """Control: each image gets the embedding of another image of ids (a random permutation with no fixed point)."""
+    if len(ids) < 2:
+        raise SystemExit("--control shuffle needs at least 2 images")
+    g = torch.Generator().manual_seed(seed)
+    while True:  # about 1 draw in e is a derangement
+        perm = torch.randperm(len(ids), generator=g)
+        if not (perm == torch.arange(len(ids))).any():
+            return {i: embs[j] for i, j in zip(ids.tolist(), ids[perm].tolist())}
+
+
+def mean_embedding(data):
+    """Control: the mean raw CLIP embedding of the training images, with the mean norm (the same for every image)."""
+    train = data["image_emb"][data["stim"]["train"].unique()]
+    return train.mean(0) / train.mean(0).norm() * train.norm(dim=1).mean()
+
+
 @torch.no_grad()
 def generate(pipe, emb, seed, steps):
     """One image from one embedding (1024,), always from the same starting noise."""
@@ -126,17 +147,27 @@ def main():
                    help="with --run: a refine.py output (<run>/refined-<method>.pt) to generate from instead")
     p.add_argument("--snap", type=int, default=0, metavar="K",
                    help="with --run: replace each prediction by the mean CLIP embedding of its K nearest training images")
+    p.add_argument("--control", default=None, choices=["shuffle", "mean"],
+                   help="shuffle: each image gets the embedding of another image (EEG with --run, else true); "
+                        "mean: every image gets the mean training embedding, no --run")
+    p.add_argument("--shuffle-seed", type=int, default=0, help="with --control shuffle: the permutation")
     p.add_argument("--out", type=Path, default=None,
-                   help="default data/generated/<data file name>-<true or run name>-<split>")
+                   help="default data/generated/<data file name>-<true, mean or run name>[-shuffle]-<split>")
     args = p.parse_args()
     if args.run and args.split != "test" and not args.embeddings:
         raise SystemExit("--run: predictions are saved for the test split only")
+    if args.control == "mean" and (args.run or args.embeddings):
+        raise SystemExit("--control mean uses no predictions: leave out --run and --embeddings")
 
     data = load(args.data)
     if "IP-Adapter" not in data.get("meta", {}).get("target", ""):
         raise SystemExit(f"{args.data} has no CLIP ViT-H/14 targets: make it with prepare_data.py --clip")
     source = "true" if args.run is None else args.run.name + ("-avg" if args.average else "") + (f"-snap{args.snap}" if args.snap else "") \
         + (f"-{args.embeddings.stem}" if args.embeddings else "")
+    if args.control == "mean":
+        source = "mean"
+    elif args.control == "shuffle":
+        source += "-shuffle" + (str(args.shuffle_seed) if args.shuffle_seed else "")
     out = args.out or Path("data/generated") / f"{Path(args.data).stem}-{source}-{args.split}"
     embs = eeg_embeddings(args.run, args.data, data, args.average, args.snap) if args.run else data["image_emb"]
     if args.embeddings:
@@ -150,6 +181,10 @@ def main():
     ids = data["stim"][args.split].unique()[:args.n]
     if args.embeddings:  # the images the refined file covers (e.g. held-out validation images)
         ids = torch.tensor(sorted(embs))[:args.n]
+    if args.control == "shuffle":  # among the images generated, so the score compares the same images
+        embs = shuffled(embs, ids, args.shuffle_seed)
+    elif args.control == "mean":
+        embs = dict.fromkeys(ids.tolist(), mean_embedding(data))
     pipe = load_pipeline(args.scale, "cuda")
     pairs = []
     for i, stim in enumerate(ids.tolist(), 1):

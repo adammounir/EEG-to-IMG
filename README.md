@@ -114,6 +114,21 @@ Per folder: `two_way`, the share of other seen images a generated image is less 
 
 Each score comes with a 95 % interval from resampling the images (bootstrap).
 
+## Brain share
+
+How much of the image score comes from the EEG: `(2-way EEG − floor) / (2-way true − floor)`, between 0 (no closer to its own seen image than an unrelated image) and 1 (as close as the images made from the true embeddings). The floor is measured with a control that gives each image the EEG prediction of another image; without it, it is chance (0.5).
+
+```bash
+python generate.py --data data/things-eeg2_clip-vit-h.pt --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --average --control shuffle  # ...-sub0-avg-shuffle-test
+python generate.py --data data/things-eeg2_clip-vit-h.pt --control mean  # ...-mean-test: the mean training embedding for every image
+python score.py --data data/things-eeg2_clip-vit-h.pt data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub0-avg-shuffle-test
+python brain_share.py --true data/generated/things-eeg2_clip-vit-h-true-test \
+    --floor data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub0-avg-shuffle-test \
+    data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub*-avg-test
+```
+
+The mean control makes the same image for every seen image, so its 2-way is 0.5 by construction: it shows what the decoder produces without any EEG, not a floor. The interval of a brain share comes from the EEG 2-way only.
+
 ## Occlusion maps
 
 Which parts of the EEG drive the prediction and the generated image: one scalp region or one 100 ms window at a time is replaced, in every test trial of the run's subject, by the same part of a trial of another image (`--fill swap`) or by zeros (`--fill zero`). The map is the drop in 2-way identification, for the CLIP prediction (encoder map) and for the generated image scored with DINOv2 (generation map).
@@ -136,6 +151,7 @@ Results in `<run>/occlusion-<fill>.json` (means, drops, intervals) and `.pt` (pe
 | `summarize.py` | collects `runs/` into the table of the proposal |
 | `generate.py` | images from true or EEG-predicted CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
 | `score.py` | DINOv2 2-way identification of generated vs seen images, bootstrap intervals; `--benchmark`: MindEye's 8 metrics (PixCorr, SSIM, AlexNet(2/5), Inception, CLIP, EffNet-B, SwAV) |
+| `brain_share.py` | part of the image score due to the EEG, between a shuffled-EEG floor and the true-embedding ceiling |
 | `occlusion.py` | occlusion maps (scalp regions, 100 ms windows) for the CLIP prediction and the generated image |
 | `refine.py` | learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior), trained on THINGS-EEG2 validation predictions |
 | `bridge.py` | decode into DINOv2, then map DINOv2 → CLIP with a mapper learned on images only |
@@ -180,6 +196,7 @@ Full resolution: [PNG](assets/code_diagram.png), [SVG](assets/code_diagram.svg) 
 ├── summarize.py             <- runs/*/metrics.json to the results table, mean ± sd over seeds.
 ├── generate.py              <- True or EEG-predicted CLIP embeddings to images, frozen SDXL-Turbo + IP-Adapter.
 ├── score.py                 <- Generated vs seen images with DINOv2: 2-way identification, top-1/5, bootstrap intervals.
+├── brain_share.py           <- Part of the image score due to the EEG: shuffled-EEG floor, true-embedding ceiling.
 ├── occlusion.py             <- Occlusion maps (scalp regions, electrodes, 100 ms windows) for the prediction and the image.
 ├── refine.py                <- Learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior).
 ├── bridge.py                <- EEG → DINOv2 → CLIP: mapper between image spaces, learned on images only.

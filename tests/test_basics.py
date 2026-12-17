@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from data import SPLITS, check_splits, euclidean_align, make_synthetic, only_subject, select_inputs, zscore_images  # noqa: E402
-from generate import snap, snap_raw, to_clip_space  # noqa: E402
+from generate import mean_embedding, shuffled, snap, snap_raw, to_clip_space  # noqa: E402
+from brain_share import brain_share  # noqa: E402
 from score import benchmark, bootstrap_ci, score  # noqa: E402
 from occlusion import other_image_trials, regions, windows  # noqa: E402
 from refine import Prior, Refiner, fit_ridge, train_mlp  # noqa: E402
@@ -181,6 +182,28 @@ def test_benchmark_identical_images():
     assert all(abs(out[k] - 1) < 1e-5 for k in ("pixcorr", "ssim", "alexnet2", "alexnet5", "inception", "clip"))
     assert out["effnet"] < 1e-5 and out["swav"] < 1e-5
     assert abs(out["pixcorr_chance"]) < 0.1 and out["effnet_chance"] > 0.5  # unrelated random images
+
+
+def test_controls():
+    data = make_synthetic(n_images=50)
+    ids = data["stim"]["test"].unique()
+    out = shuffled(data["image_emb"], ids, seed=1)
+    assert sorted(out) == ids.tolist()
+    assert all(not torch.equal(out[i], data["image_emb"][i]) for i in ids.tolist())  # every image gets another one
+    assert sorted(v.sum().item() for v in out.values()) == sorted(data["image_emb"][ids].sum(1).tolist())
+    mean = mean_embedding(data)
+    train = data["image_emb"][data["stim"]["train"].unique()]
+    assert torch.nn.functional.cosine_similarity(mean, train.mean(0), dim=0) > 0.999
+    assert mean.norm() == pytest.approx(train.norm(dim=1).mean().item(), rel=1e-5)
+    # identical generated images: the 2-way of the mean control is chance exactly
+    assert score(torch.randn(16).expand(20, 16), torch.randn(20, 16))["two_way"] == pytest.approx(0.5)
+
+
+def test_brain_share():
+    assert brain_share(0.75, 1.0) == pytest.approx(0.5)
+    assert brain_share(0.5, 1.0) == 0 and brain_share(0.9, 0.9, floor=0.4) == 1
+    with pytest.raises(ValueError):
+        brain_share(0.6, 0.5)
 
 
 def test_bootstrap_ci():
