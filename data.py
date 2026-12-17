@@ -14,7 +14,7 @@ SPLITS = ("train", "val", "test")
 
 
 def load(path):
-    return torch.load(path, weights_only=False)
+    return torch.load(path, mmap=True, weights_only=False)  # mmap: the file stays on disk until read (data larger than RAM)
 
 
 def check_splits(data):
