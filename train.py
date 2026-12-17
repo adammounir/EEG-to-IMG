@@ -43,6 +43,8 @@ def parse_args():
     p.add_argument("--no-zscore", action="store_true", help="keep raw DINOv2 vectors as targets")
     p.add_argument("--save-preds", action="store_true", help="save test predictions for analysis")
     p.add_argument("--out", type=Path, default=None, help="default runs/<data file name>")
+    p.add_argument("--init", type=Path, default=None,
+                   help="start from these weights (model.pt of a run with the same inputs), e.g. pre-trained on another dataset")
     p.add_argument("--device", default=None)
     p.add_argument("--stream", action="store_true",
                    help="keep the EEG in CPU memory and send it to the device one batch at a time (data larger than the GPU)")
@@ -109,6 +111,8 @@ def run(args, data, encoder, loss_name, seed, device, subject=None):
     _, n_chans, n_times = split_data["X"]["train"].shape
 
     model = build_model(encoder, n_chans, n_times, images.shape[1]).to(device)
+    if args.init is not None:
+        model.load_state_dict(torch.load(args.init, map_location=device))
     criterion = build_loss(loss_name).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     decay = [p for p in model.parameters() if p.ndim >= 2]
