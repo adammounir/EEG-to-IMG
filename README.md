@@ -133,6 +133,7 @@ Results in `<run>/occlusion-<fill>.json` (means, drops, intervals) and `.pt` (pe
 | `data.py` | dataset file format, synthetic data, target standardisation |
 | `train.py` | AdamW, gradient clipping, early stopping on val top-5 |
 | `prepare_data.py` | NeuralBench loaders to one `.pt` file |
+| `combine_data.py` | two prepared files in one (common channels, test split of the first only), to train on two datasets |
 | `summarize.py` | collects `runs/` into the table of the proposal |
 | `generate.py` | images from true or EEG-predicted CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
 | `score.py` | DINOv2 2-way identification of generated vs seen images, bootstrap intervals; `--benchmark`: MindEye's 8 metrics (PixCorr, SSIM, AlexNet(2/5), Inception, CLIP, EffNet-B, SwAV) |
@@ -172,6 +173,7 @@ Full resolution: [PNG](assets/code_diagram.png), [SVG](assets/code_diagram.svg) 
 ├── .gitattributes           <- nbstripout: notebook outputs are never committed.
 │
 ├── prepare_data.py          <- NeuralBench loaders to one .pt file: EEG, image ids, subjects, DINOv2 or CLIP targets, channel names.
+├── combine_data.py          <- Two prepared files in one: common channels, test of the first, train and val of both.
 ├── data.py                  <- .pt format, split check, subject / channel / time-window selection, target z-scoring, synthetic data.
 ├── models.py                <- EEG encoders ShallowCNN and EEGTransformer, registered in MODELS.
 ├── losses.py                <- CosineMSE and ClipLoss (learned temperature, repeated images masked), registered in LOSSES.

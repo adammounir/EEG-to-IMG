@@ -17,6 +17,7 @@ from refine import Prior, Refiner, fit_ridge, train_mlp  # noqa: E402
 from bridge import fit_mappers  # noqa: E402
 from adapt import make_fold  # noqa: E402
 from invert import train_g  # noqa: E402
+from combine_data import combine  # noqa: E402
 from losses import ClipLoss, CosineMSE  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
 from models import build_model  # noqa: E402
@@ -181,6 +182,24 @@ def test_benchmark_identical_images():
     assert all(abs(out[k] - 1) < 1e-5 for k in ("pixcorr", "ssim", "alexnet2", "alexnet5", "inception", "clip"))
     assert out["effnet"] < 1e-5 and out["swav"] < 1e-5
     assert abs(out["pixcorr_chance"]) < 0.1 and out["effnet_chance"] > 0.5  # unrelated random images
+
+
+def test_combine_data():
+    a, b = make_synthetic(n_images=50, n_chans=4), make_synthetic(n_images=40, n_subjects=3, n_chans=3, seed=1)
+    for d, chans, name in ((a, ["Fp1", "Cz", "Oz", "T7"], "a"), (b, ["oz", "Fp1", "Pz"], "b")):
+        d.update(channels=chans, subjects=[f"s{i}" for i in range(len(d["subject"]["train"].unique()))])
+        d["meta"] = {**d["meta"], "dataset": name, "target": "same"}
+    leaked = a["stim"]["test"][0].item()  # b also shows this test image of a, under the same file name
+    b_image = b["stim"]["train"][0].item()
+    b["image_paths"][b_image] = "other/folder/" + Path(a["image_paths"][leaked]).name
+    out = combine(a, b, subjects2=[0, 2])
+    assert out["channels"] == ["Fp1", "Oz"]
+    assert out["X"]["train"].shape[1] == 2 and torch.equal(out["X"]["test"], a["X"]["test"][:, [0, 2]])
+    assert torch.equal(out["stim"]["test"], a["stim"]["test"])  # the test split is the first file's only
+    added = out["stim"]["train"][len(a["stim"]["train"]):]
+    assert added.min() >= 50 and (added != b_image + 50).all()
+    assert set(out["subject"]["train"].unique().tolist()) == {0, 1, 2, 4}
+    assert len(out["image_emb"]) == 90 and out["meta"]["combined"]["dropped_trials"] > 0
 
 
 def test_bootstrap_ci():
