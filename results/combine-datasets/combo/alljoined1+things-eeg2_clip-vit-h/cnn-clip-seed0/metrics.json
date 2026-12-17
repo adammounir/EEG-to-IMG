@@ -1,0 +1,196 @@
+{
+ "encoder": "cnn",
+ "loss": "clip",
+ "seed": 0,
+ "subject": null,
+ "n_params": 710944,
+ "best_epoch": 3,
+ "val": {
+  "trial": {
+   "top1": 0.004491466097533703,
+   "top5": 0.028545761480927467,
+   "inv_norm_rank": 0.5105481147766113,
+   "n_candidates": 194
+  },
+  "avg_repeats": {
+   "top1": 0.0045103090815246105,
+   "top5": 0.02770618535578251,
+   "inv_norm_rank": 0.5116313099861145,
+   "n_candidates": 194
+  }
+ },
+ "test": {
+  "trial": {
+   "top1": 0.005954182706773281,
+   "top5": 0.02684428170323372,
+   "inv_norm_rank": 0.5054662227630615,
+   "n_candidates": 192
+  },
+  "avg_repeats": {
+   "top1": 0.005859375,
+   "top5": 0.0260416679084301,
+   "inv_norm_rank": 0.5071717500686646,
+   "n_candidates": 192
+  }
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 4.548233464289279,
+   "val_top1": 0.004491466097533703,
+   "val_top5": 0.027847088873386383,
+   "val_inv_norm_rank": 0.5087173581123352,
+   "val_n_candidates": 194,
+   "temperature": 0.05203223631095605
+  },
+  {
+   "epoch": 2,
+   "train_loss": 4.383388341111797,
+   "val_top1": 0.004291845485568047,
+   "val_top5": 0.027847088873386383,
+   "val_inv_norm_rank": 0.5084189772605896,
+   "val_n_candidates": 194,
+   "temperature": 0.04452023823585431
+  },
+  {
+   "epoch": 3,
+   "train_loss": 4.331120805087544,
+   "val_top1": 0.004491466097533703,
+   "val_top5": 0.028545761480927467,
+   "val_inv_norm_rank": 0.5105481147766113,
+   "val_n_candidates": 194,
+   "temperature": 0.040389059622102895
+  },
+  {
+   "epoch": 4,
+   "train_loss": 4.298875548761515,
+   "val_top1": 0.003992414101958275,
+   "val_top5": 0.028346141800284386,
+   "val_inv_norm_rank": 0.5129388570785522,
+   "val_n_candidates": 194,
+   "temperature": 0.0376268760940069
+  },
+  {
+   "epoch": 5,
+   "train_loss": 4.275328584405638,
+   "val_top1": 0.005190138705074787,
+   "val_top5": 0.026948796585202217,
+   "val_inv_norm_rank": 0.5112949013710022,
+   "val_n_candidates": 194,
+   "temperature": 0.03587919732230905
+  },
+  {
+   "epoch": 6,
+   "train_loss": 4.257032344667684,
+   "val_top1": 0.005689190234988928,
+   "val_top5": 0.0271484162658453,
+   "val_inv_norm_rank": 0.5112886428833008,
+   "val_n_candidates": 194,
+   "temperature": 0.0339979700613884
+  },
+  {
+   "epoch": 7,
+   "train_loss": 4.241461582694735,
+   "val_top1": 0.004691086709499359,
+   "val_top5": 0.028046710416674614,
+   "val_inv_norm_rank": 0.5126927495002747,
+   "val_n_candidates": 194,
+   "temperature": 0.03273006994019805
+  },
+  {
+   "epoch": 8,
+   "train_loss": 4.230550698155448,
+   "val_top1": 0.004491466097533703,
+   "val_top5": 0.027946900576353073,
+   "val_inv_norm_rank": 0.512724757194519,
+   "val_n_candidates": 194,
+   "temperature": 0.03182738538752656
+  },
+  {
+   "epoch": 9,
+   "train_loss": 4.221156417720374,
+   "val_top1": 0.0055893799290061,
+   "val_top5": 0.02585088275372982,
+   "val_inv_norm_rank": 0.5140244364738464,
+   "val_n_candidates": 194,
+   "temperature": 0.0308644395488779
+  },
+  {
+   "epoch": 10,
+   "train_loss": 4.2128938232858975,
+   "val_top1": 0.004790897015482187,
+   "val_top5": 0.026749175041913986,
+   "val_inv_norm_rank": 0.5130671262741089,
+   "val_n_candidates": 194,
+   "temperature": 0.03004486489243371
+  },
+  {
+   "epoch": 11,
+   "train_loss": 4.207703747529359,
+   "val_top1": 0.004790897015482187,
+   "val_top5": 0.028445951640605927,
+   "val_inv_norm_rank": 0.5146708488464355,
+   "val_n_candidates": 194,
+   "temperature": 0.02945448461674417
+  },
+  {
+   "epoch": 12,
+   "train_loss": 4.2037045136448885,
+   "val_top1": 0.005090328399091959,
+   "val_top5": 0.025351829826831818,
+   "val_inv_norm_rank": 0.5120865702629089,
+   "val_n_candidates": 194,
+   "temperature": 0.02889417271163716
+  },
+  {
+   "epoch": 13,
+   "train_loss": 4.197364854777143,
+   "val_top1": 0.005090328399091959,
+   "val_top5": 0.02744784764945507,
+   "val_inv_norm_rank": 0.5132786631584167,
+   "val_n_candidates": 194,
+   "temperature": 0.02813463075068004
+  }
+ ],
+ "args": {
+  "data": "$TMPDIR/alljoined1+things-eeg2_clip-vit-h.pt",
+  "targets": null,
+  "encoder": [
+   "cnn"
+  ],
+  "loss": [
+   "clip"
+  ],
+  "seed": [
+   0
+  ],
+  "subject": [
+   null
+  ],
+  "channels": null,
+  "window": null,
+  "align": false,
+  "epochs": 60,
+  "patience": 10,
+  "batch_size": 128,
+  "lr": 0.0003,
+  "weight_decay": 0.05,
+  "monitor": "top5",
+  "no_zscore": false,
+  "save_preds": true,
+  "out": "runs/combo/alljoined1+things-eeg2_clip-vit-h",
+  "device": null,
+  "stream": true
+ },
+ "data": {
+  "dataset": "xu2024alljoined+gifford2022",
+  "target": "h94/IP-Adapter/models/image_encoder",
+  "sfreq": 120.0,
+  "combined": {
+   "test_from": "xu2024alljoined",
+   "subjects1": null,
+   "subjects2": null,
+   "dropped_trials": 0
+  }
+ }
+}
