@@ -7,6 +7,10 @@
  "clip": 0.7259762287139893,
  "effnet": 0.8611044883728027,
  "swav": 0.5111041069030762,
+ "pixcorr_chance": 0.04669292345643043,
+ "ssim_chance": 0.23174057158182673,
+ "effnet_chance": 0.9697022318840027,
+ "swav_chance": 0.6291488528251648,
  "n": 192,
  "data": "data/alljoined1_clip-vit-h.pt"
 }

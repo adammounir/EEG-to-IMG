@@ -134,16 +134,24 @@ def features(images, nets, batch_size=32):
     return {k: torch.cat(v) for k, v in out.items()}
 
 
-def benchmark(gen_px, seen_px, gen_feat, seen_feat):
+def benchmark(gen_px, seen_px, gen_feat, seen_feat, shifts=5):
     """MindEye's 8 metrics: PixCorr and SSIM (mean over images); AlexNet(2), AlexNet(5), Inception, CLIP: 2-way
-    identification with Pearson correlation of features; EffNet-B and SwAV: mean correlation distance (lower is better)."""
+    identification with Pearson correlation of features; EffNet-B and SwAV: mean correlation distance (lower is better).
+    <metric>_chance: the same metric between each generated image and the seen image of another trial (shifts 1..5),
+    the floor of the metrics without a theoretical chance level (2-way: 0.5)."""
     center = lambda t: t - t.mean(1, keepdim=True)
-    out = {"pixcorr": F.cosine_similarity(center(gen_px.flatten(1)), center(seen_px.flatten(1))).mean().item(),
-           "ssim": ssim(gen_px, seen_px).mean().item()}
+    pix = lambda g, t: F.cosine_similarity(center(g.flatten(1)), center(t.flatten(1))).mean().item()
+    dist = lambda g, t: (1 - F.cosine_similarity(center(g), center(t))).mean().item()
+    others = lambda f, g, t: sum(f(g, t.roll(k, 0)) for k in range(1, shifts + 1)) / shifts
+    out = {"pixcorr": pix(gen_px, seen_px), "ssim": ssim(gen_px, seen_px).mean().item()}
     for k in ("alexnet2", "alexnet5", "inception", "clip"):
         out[k] = two_way(center(gen_feat[k]), center(seen_feat[k]))[0].mean().item()
     for k in ("effnet", "swav"):
-        out[k] = (1 - F.cosine_similarity(center(gen_feat[k]), center(seen_feat[k]))).mean().item()
+        out[k] = dist(gen_feat[k], seen_feat[k])
+    out |= {"pixcorr_chance": others(pix, gen_px, seen_px),
+            "ssim_chance": others(lambda g, t: ssim(g, t).mean().item(), gen_px, seen_px),
+            "effnet_chance": others(dist, gen_feat["effnet"], seen_feat["effnet"]),
+            "swav_chance": others(dist, gen_feat["swav"], seen_feat["swav"])}
     return out
 
 

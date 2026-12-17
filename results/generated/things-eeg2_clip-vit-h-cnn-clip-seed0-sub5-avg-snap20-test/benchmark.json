@@ -7,6 +7,10 @@
  "clip": 0.698668360710144,
  "effnet": 0.91705322265625,
  "swav": 0.582222044467926,
+ "pixcorr_chance": 0.0655402809381485,
+ "ssim_chance": 0.29530893869478564,
+ "effnet_chance": 0.974760377407074,
+ "swav_chance": 0.6780020236968994,
  "n": 200,
  "data": "data/things-eeg2_clip-vit-h.pt"
 }
