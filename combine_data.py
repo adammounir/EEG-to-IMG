@@ -3,13 +3,14 @@
     python combine_data.py data/alljoined1_clip-vit-h.pt data/things-eeg2_clip-vit-h.pt --subjects2 0 1 2 \
         --out data/alljoined1+things3_clip-vit-h.pt
 
-The test split is the first file's only, so train.py's test scores are those of the first dataset and compare with a
-run trained on it alone (same images, same candidates); the second file adds train and val trials. Keeps the EEG
-channels common to both files (names, case ignored, in the order of the first file). Image ids and subjects of the
-second file come after those of the first. Drops the second file's trials on an image whose file name is also a test
-image of the first (e.g. THINGS-EEG1 holds the THINGS-EEG2 test images). --subjects1 / --subjects2 keep some
-subjects only (indexes into each file's `subjects`): train.py puts every trial on the GPU. Both files need the same
-targets (e.g. CLIP ViT-H/14), sampling rate and number of time samples.
+The val and test splits are the first file's only, so train.py's early stopping and test scores are those of the first
+dataset and compare with a run trained on it alone (same images, same candidates); every trial of the second file
+(train, val and test) is added to train. Keeps the EEG channels common to both files (names, case ignored, in the order
+of the first file). Image ids and subjects of the second file come after those of the first. Drops the second file's
+trials on an image whose file name is also a test image of the first (e.g. THINGS-EEG1 holds the THINGS-EEG2 test
+images). --subjects1 / --subjects2 keep some subjects only (indexes into each file's `subjects`). For a combined file
+larger than the GPU, train with train.py --stream. Both files need the same targets (e.g. CLIP ViT-H/14), sampling
+rate and number of time samples.
 """
 import argparse
 from pathlib import Path
@@ -27,21 +28,35 @@ def common_channels(a, b):
     return [c for c in a if c.lower() in lower_b]
 
 
-def keep_trials(data, split, channels, subjects=None, drop_images=()):
-    """X, stim, subject of one split: channels by name, some subjects, without the images of drop_images."""
-    names = [c.lower() for c in data["channels"]]
-    chans = [names.index(c.lower()) for c in channels]
+def kept(data, split, subjects=None, drop_images=()):
+    """Indexes of one split's trials: of some subjects, not on an image of drop_images."""
     keep = torch.ones(len(data["stim"][split]), dtype=torch.bool)
     if subjects is not None:
         keep &= torch.isin(data["subject"][split], torch.tensor(subjects))
     if len(drop_images):
         keep &= ~torch.isin(data["stim"][split], torch.tensor(sorted(drop_images)))
-    idx = keep.nonzero().squeeze(1)
-    return data["X"][split][idx][:, chans], data["stim"][split][idx], data["subject"][split][idx]
+    return keep.nonzero().squeeze(1)
+
+
+def gather(parts, channels, chunk=4096):
+    """X of the trials of parts [(data, split, idx)], channels by name, filled in place chunk by chunk: one copy
+    in memory, not two (the files can be memory-mapped and larger than half the RAM)."""
+    first = parts[0][0]["X"][parts[0][1]]
+    X = torch.empty((sum(len(idx) for _, _, idx in parts), len(channels), first.shape[2]), dtype=first.dtype)
+    pos = 0
+    for data, split, idx in parts:
+        names = [c.lower() for c in data["channels"]]
+        chans = torch.tensor([names.index(c.lower()) for c in channels])
+        for part in idx.split(chunk):
+            X[pos:pos + len(part)] = data["X"][split][part][:, chans].to(X.dtype)
+            pos += len(part)
+    return X
 
 
 def combine(first, second, subjects1=None, subjects2=None):
-    """One dataset dict: train and val of both, test of first; second's image ids and subjects shifted after first's."""
+    """One dataset dict: val and test are the first's; train is the first's train plus every trial of the second
+    (its train, val and test), so early stopping and test scores are on the first dataset only. The second's image
+    ids and subjects are shifted after the first's."""
     for key in ("sfreq",):
         if first["meta"].get(key) != second["meta"].get(key):
             raise SystemExit(f"meta {key} differs: {first['meta'].get(key)} vs {second['meta'].get(key)}")
@@ -60,12 +75,15 @@ def combine(first, second, subjects1=None, subjects2=None):
     out = {"X": {}, "stim": {}, "subject": {}}
     dropped = 0
     for split in SPLITS:
-        X, stim, subject = keep_trials(first, split, channels, subjects1)
-        if split != "test":
-            X2, stim2, subject2 = keep_trials(second, split, channels, subjects2, leak)
-            dropped += len(keep_trials(second, split, channels, subjects2)[1]) - len(stim2)
-            X, stim, subject = torch.cat([X, X2]), torch.cat([stim, stim2 + n_images]), torch.cat([subject, subject2 + n_subjects])
-        out["X"][split], out["stim"][split], out["subject"][split] = X, stim, subject
+        parts = [(first, split, kept(first, split, subjects1))]
+        if split == "train":
+            for s in SPLITS:
+                idx = kept(second, s, subjects2, leak)
+                dropped += len(kept(second, s, subjects2)) - len(idx)
+                parts.append((second, s, idx))
+        out["X"][split] = gather(parts, channels)
+        out["stim"][split] = torch.cat([d["stim"][s][idx] + (0 if d is first else n_images) for d, s, idx in parts])
+        out["subject"][split] = torch.cat([d["subject"][s][idx] + (0 if d is first else n_subjects) for d, s, idx in parts])
     out["image_emb"] = torch.cat([first["image_emb"], second["image_emb"]])
     out["image_paths"] = list(first["image_paths"]) + list(second["image_paths"])
     out["subjects"] = [f"{first['meta'].get('dataset', '1')}/{s}" for s in first["subjects"]] \
@@ -81,7 +99,7 @@ def combine(first, second, subjects1=None, subjects2=None):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("first", type=Path, help="its test split is the combined file's test split")
-    p.add_argument("second", type=Path, help="adds train and val trials")
+    p.add_argument("second", type=Path, help="all its trials are added to train")
     p.add_argument("--subjects1", nargs="+", type=int, default=None, help="subjects of the first file to keep (default all)")
     p.add_argument("--subjects2", nargs="+", type=int, default=None, help="subjects of the second file to keep (default all)")
     p.add_argument("--out", type=Path, required=True)

@@ -195,9 +195,17 @@ def test_combine_data():
     out = combine(a, b, subjects2=[0, 2])
     assert out["channels"] == ["Fp1", "Oz"]
     assert out["X"]["train"].shape[1] == 2 and torch.equal(out["X"]["test"], a["X"]["test"][:, [0, 2]])
-    assert torch.equal(out["stim"]["test"], a["stim"]["test"])  # the test split is the first file's only
+    assert torch.equal(out["stim"]["test"], a["stim"]["test"])  # val and test are the first file's only
+    assert torch.equal(out["stim"]["val"], a["stim"]["val"]) and torch.equal(out["X"]["val"], a["X"]["val"][:, [0, 2]])
     added = out["stim"]["train"][len(a["stim"]["train"]):]
     assert added.min() >= 50 and (added != b_image + 50).all()
+    a_test = {Path(a["image_paths"][k]).name for k in a["stim"]["test"].tolist()}  # synthetic names repeat: some leak
+    kept = torch.isin(b["subject"]["val"], torch.tensor([0, 2])) & torch.tensor(
+        [Path(b["image_paths"][k]).name not in a_test for k in b["stim"]["val"].tolist()])
+    assert kept.any() and torch.isin(b["stim"]["val"][kept] + 50, added).all()  # the second file's val trials train
+    j = kept.nonzero()[0, 0]  # its EEG came along, channels by name (b's Fp1, oz)
+    i = (out["stim"]["train"] == b["stim"]["val"][j] + 50).nonzero()[0, 0]
+    assert torch.equal(out["X"]["train"][i], b["X"]["val"][j][[1, 0]])
     assert set(out["subject"]["train"].unique().tolist()) == {0, 1, 2, 4}
     assert len(out["image_emb"]) == 90 and out["meta"]["combined"]["dropped_trials"] > 0
 
