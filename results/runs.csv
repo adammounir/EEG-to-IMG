@@ -1,5 +1,7 @@
 run,data,targets,encoder,loss,seed,subject,n_channels,window_s,align,no_zscore,best_epoch,test_trial_top1,test_trial_top5,test_avg_top1,test_avg_top5,n_test_images
 alljoined-clip-ea/cnn-clip-seed0-ea,data/alljoined1_clip-vit-h.pt,,cnn,clip,0,,all,all,True,False,13,0.01089918240904808,0.056211523711681366,0.015625,0.0924479216337204,192
+alljoined-clip-ea/cnn-clip-seed1-ea,data/alljoined1_clip-vit-h.pt,,cnn,clip,1,,all,all,True,False,15,0.01200928445905447,0.0551014207303524,0.0279947929084301,0.0970052108168602,192
+alljoined-clip-ea/cnn-clip-seed2-ea,data/alljoined1_clip-vit-h.pt,,cnn,clip,2,,all,all,True,False,19,0.013220304623246193,0.0551014207303524,0.0240885429084301,0.1002604216337204,192
 alljoined-clip-sel-a/cnn-clip-seed0-17ch-0.1-0.6s,data/alljoined1_clip-vit-h.pt,,cnn,clip,0,,17,0.1-0.6,False,False,33,0.00817438680678606,0.04601876810193062,0.014322916977107525,0.0618489608168602,192
 alljoined-clip-sel-a/cnn-clip-seed1-17ch-0.1-0.6s,data/alljoined1_clip-vit-h.pt,,cnn,clip,1,,17,0.1-0.6,False,False,32,0.009889998473227024,0.04672519862651825,0.0182291679084301,0.0735677108168602,192
 alljoined-clip-sel-a/cnn-clip-seed2-17ch-0.1-0.6s,data/alljoined1_clip-vit-h.pt,,cnn,clip,2,,17,0.1-0.6,False,False,33,0.009486325085163116,0.04541325941681862,0.021484375,0.0709635466337204,192
@@ -24,6 +26,9 @@ alljoined-clip-sel-e/cnn-clip-seed2,data/alljoined1_clip-vit-h.pt,,cnn,clip,2,,a
 alljoined-clip-sel-f/cnn-clip-seed0-0.1-0.6s,data/alljoined1_clip-vit-h.pt,,cnn,clip,0,,all,0.1-0.6,False,False,31,0.012412957847118378,0.051064688712358475,0.01953125,0.0794270858168602,192
 alljoined-clip-sel-f/cnn-clip-seed1-0.1-0.6s,data/alljoined1_clip-vit-h.pt,,cnn,clip,1,,all,0.1-0.6,False,False,20,0.00928448885679245,0.04844081029295921,0.01953125,0.0696614608168602,192
 alljoined-clip-sel-f/cnn-clip-seed2-0.1-0.6s,data/alljoined1_clip-vit-h.pt,,cnn,clip,2,,all,0.1-0.6,False,False,17,0.011000100523233414,0.04733070731163025,0.013671875,0.0755208358168602,192
+alljoined-dino-ea/cnn-clip-seed0-ea,data/alljoined1_dinov2-large.pt,,cnn,clip,0,,all,all,True,False,17,0.014532242901623249,0.06842264533042908,0.0364583358168602,0.1282552182674408,192
+alljoined-dino-ea/cnn-clip-seed1-ea,data/alljoined1_dinov2-large.pt,,cnn,clip,1,,all,all,True,False,13,0.01594509929418564,0.06892723590135574,0.0358072929084301,0.1321614682674408,192
+alljoined-dino-ea/cnn-clip-seed2-ea,data/alljoined1_dinov2-large.pt,,cnn,clip,2,,all,all,True,False,15,0.01473408006131649,0.06872539967298508,0.0325520858168602,0.1295572966337204,192
 alljoined-dino-sel-a/cnn-clip-seed0-17ch-0.1-0.6s,data/alljoined1_dinov2-large.pt,,cnn,clip,0,,17,0.1-0.6,False,False,35,0.012513875961303711,0.0544959120452404,0.0260416679084301,0.087890625,192
 alljoined-dino-sel-a/cnn-clip-seed1-17ch-0.1-0.6s,data/alljoined1_dinov2-large.pt,,cnn,clip,1,,17,0.1-0.6,False,False,32,0.010293671861290932,0.04904631897807121,0.01302083395421505,0.07421875,192
 alljoined-dino-sel-a/cnn-clip-seed2-17ch-0.1-0.6s,data/alljoined1_dinov2-large.pt,,cnn,clip,2,,17,0.1-0.6,False,False,27,0.012412957847118378,0.05278030037879944,0.02278645895421505,0.080078125,192

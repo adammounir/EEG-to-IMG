@@ -22,6 +22,7 @@ import torch.nn.functional as F
 from PIL import Image
 
 DINO = "facebook/dinov2-large"
+SWAV = "https://dl.fbaipublicfiles.com/deepcluster/swav_800ep_pretrain.pth.tar"  # facebookresearch/swav
 
 
 @torch.no_grad()
@@ -72,17 +73,111 @@ def score(gen, seen):
     return out
 
 
+def pixels(paths, size=425):
+    """Images as (n, 3, size, size) tensors in [0, 1], as MindEye's evaluation (425 px)."""
+    from torchvision.transforms.functional import resize, to_tensor
+
+    return torch.stack([resize(to_tensor(Image.open(p).convert("RGB")), [size, size], antialias=True) for p in paths])
+
+
+def ssim(a, b):
+    """SSIM per image of grayscale versions of (n, 3, h, w) images in [0, 1], with MindEye's skimage settings."""
+    from skimage.color import rgb2gray
+    from skimage.metrics import structural_similarity
+
+    gray = lambda x: rgb2gray(x.permute(1, 2, 0).numpy())
+    return torch.tensor([structural_similarity(gray(x), gray(y), gaussian_weights=True, sigma=1.5,
+                                               use_sample_covariance=False, data_range=1.0) for x, y in zip(a, b)])
+
+
+def feature_models(device):
+    """name -> (function of (n, 3, 425, 425) images in [0, 1] -> flat features) for MindEye's network metrics."""
+    from torchvision import transforms as T
+    from torchvision.models import (AlexNet_Weights, EfficientNet_B1_Weights, Inception_V3_Weights, alexnet,
+                                    efficientnet_b1, inception_v3, resnet50)
+    from torchvision.models.feature_extraction import create_feature_extractor
+    from transformers import CLIPVisionModelWithProjection
+
+    imagenet = T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    nets = {}
+
+    def add(name, model, node, prep):
+        ext = create_feature_extractor(model, return_nodes=[node]).to(device).eval()
+        nets[name] = lambda x: ext(prep(x).to(device))[node].flatten(1).float().cpu()
+
+    alex = alexnet(weights=AlexNet_Weights.DEFAULT)
+    alex_prep = T.Compose([T.Resize(256, antialias=True), T.CenterCrop(224), imagenet])
+    add("alexnet2", alex, "features.4", alex_prep)
+    add("alexnet5", alex, "features.11", alex_prep)
+    add("inception", inception_v3(weights=Inception_V3_Weights.DEFAULT), "avgpool",
+        T.Compose([T.Resize(342, antialias=True), T.CenterCrop(299), imagenet]))
+    add("effnet", efficientnet_b1(weights=EfficientNet_B1_Weights.DEFAULT), "avgpool",
+        T.Compose([T.Resize(255, antialias=True), T.CenterCrop(240), imagenet]))
+    swav = resnet50()  # SwAV weights only (as the official hub entry point does), no downloaded code is run
+    state = torch.hub.load_state_dict_from_url(SWAV, map_location="cpu", weights_only=True)
+    missing = swav.load_state_dict({k.removeprefix("module."): v for k, v in state.items()}, strict=False).missing_keys
+    assert set(missing) <= {"fc.weight", "fc.bias"}, missing  # every backbone weight is loaded
+    add("swav", swav, "avgpool", T.Compose([T.Resize(224, antialias=True), imagenet]))
+    clip = CLIPVisionModelWithProjection.from_pretrained("openai/clip-vit-large-patch14").to(device).eval()
+    clip_prep = T.Compose([T.Resize(224, interpolation=T.InterpolationMode.BICUBIC, antialias=True), T.CenterCrop(224),
+                           T.Normalize([0.4815, 0.4578, 0.4082], [0.2686, 0.2613, 0.2758])])
+    nets["clip"] = lambda x: clip(pixel_values=clip_prep(x).to(device)).image_embeds.float().cpu()
+    return nets
+
+
+@torch.no_grad()
+def features(images, nets, batch_size=32):
+    out = {k: [] for k in nets}
+    for i in range(0, len(images), batch_size):
+        for k, f in nets.items():
+            out[k].append(f(images[i:i + batch_size]))
+    return {k: torch.cat(v) for k, v in out.items()}
+
+
+def benchmark(gen_px, seen_px, gen_feat, seen_feat):
+    """MindEye's 8 metrics: PixCorr and SSIM (mean over images); AlexNet(2), AlexNet(5), Inception, CLIP: 2-way
+    identification with Pearson correlation of features; EffNet-B and SwAV: mean correlation distance (lower is better)."""
+    center = lambda t: t - t.mean(1, keepdim=True)
+    out = {"pixcorr": F.cosine_similarity(center(gen_px.flatten(1)), center(seen_px.flatten(1))).mean().item(),
+           "ssim": ssim(gen_px, seen_px).mean().item()}
+    for k in ("alexnet2", "alexnet5", "inception", "clip"):
+        out[k] = two_way(center(gen_feat[k]), center(seen_feat[k]))[0].mean().item()
+    for k in ("effnet", "swav"):
+        out[k] = (1 - F.cosine_similarity(center(gen_feat[k]), center(seen_feat[k]))).mean().item()
+    return out
+
+
+def run_benchmark(args, paths, ids):
+    """Writes <folder>/benchmark.json for every folder."""
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    nets = feature_models(device)
+    union = sorted({i for v in ids.values() for i in v})
+    seen_px = pixels([paths[i] for i in union])
+    seen_feat = features(seen_px, nets)
+    row = {i: n for n, i in enumerate(union)}
+    for folder, stims in ids.items():
+        idx = torch.tensor([row[i] for i in stims])
+        gen_px = pixels([folder / f"{i}.png" for i in stims])
+        result = benchmark(gen_px, seen_px[idx], features(gen_px, nets), {k: v[idx] for k, v in seen_feat.items()})
+        result |= {"n": len(stims), "data": str(args.data)}
+        (folder / "benchmark.json").write_text(json.dumps(result, indent=1))
+        print(f"{folder.name}: " + "  ".join(f"{k} {v:.3f}" for k, v in result.items() if isinstance(v, float)), flush=True)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("folders", nargs="+", type=Path, help="folders written by generate.py")
     p.add_argument("--data", required=True, help="the file the images were generated from (for the seen images)")
     p.add_argument("--judge", default="dino", choices=["dino", "inception"])
+    p.add_argument("--benchmark", action="store_true", help="MindEye's 8 metrics instead (benchmark.json)")
     args = p.parse_args()
 
     paths = torch.load(args.data, mmap=True, weights_only=False)["image_paths"]  # mmap: don't read the EEG
     ids = {f: sorted(int(png.stem) for png in f.glob("*.png") if png.stem.isdigit()) for f in args.folders}
     if len({tuple(v) for v in ids.values()}) > 1:
         print("warning: the folders don't hold the same images, their scores aren't comparable")
+    if args.benchmark:
+        return run_benchmark(args, paths, ids)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if args.judge == "dino":

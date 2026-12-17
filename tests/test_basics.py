@@ -11,11 +11,12 @@ sys.path.insert(0, str(ROOT))
 
 from data import SPLITS, check_splits, euclidean_align, make_synthetic, only_subject, select_inputs, zscore_images  # noqa: E402
 from generate import snap, snap_raw, to_clip_space  # noqa: E402
-from score import bootstrap_ci, score  # noqa: E402
+from score import benchmark, bootstrap_ci, score  # noqa: E402
 from occlusion import other_image_trials, regions, windows  # noqa: E402
-from refine import Prior, fit_ridge, train_mlp  # noqa: E402
+from refine import Prior, Refiner, fit_ridge, train_mlp  # noqa: E402
 from bridge import fit_mappers  # noqa: E402
 from adapt import make_fold  # noqa: E402
+from invert import train_g  # noqa: E402
 from losses import ClipLoss, CosineMSE  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
 from models import build_model  # noqa: E402
@@ -126,6 +127,21 @@ def test_euclidean_align():
     assert not torch.equal(out["X"]["test"], data["X"]["test"])  # val and test use the train-trial transform
 
 
+def test_invert_g():
+    g_ = torch.Generator().manual_seed(0)
+    y = torch.randn(400, 8, generator=g_) + 2
+    m = y + 0.8 * torch.randn(400, 8, generator=g_)
+    mean, std = y.mean(0), y.std(0)
+    S = Refiner(mean, std)
+    torch.nn.init.zeros_(S.mlp.out.weight); torch.nn.init.zeros_(S.mlp.out.bias)  # emulator = identity
+    held = torch.arange(400) >= 360
+    g = train_g(S, m, y, held, mean, std, trust=0.1, device="cpu", epochs=100)
+    norm = lambda t: (t - mean) / std
+    with torch.no_grad():
+        after = torch.nn.functional.mse_loss(norm(g(m[held])), norm(y[held]))
+    assert after < torch.nn.functional.mse_loss(norm(m[held]), norm(y[held]))
+
+
 def test_adapt_folds():
     data = make_synthetic(n_images=40, repeats=2, n_chans=4, n_times=50, dim=8)
     held = []
@@ -153,6 +169,15 @@ def test_score_two_way():
     pairs = [float(sim[i, i] > sim[i, j]) for i in range(20) for j in range(20) if i != j]
     assert score(gen, seen)["two_way"] == pytest.approx(sum(pairs) / len(pairs))
     assert score(seen, seen)["two_way"] == 1.0 and score(seen, seen)["top1"] == 1.0
+
+
+def test_benchmark_identical_images():
+    g = torch.Generator().manual_seed(0)
+    px = torch.rand(6, 3, 32, 32, generator=g)
+    feat = {k: torch.randn(6, 10, generator=g) for k in ("alexnet2", "alexnet5", "inception", "clip", "effnet", "swav")}
+    out = benchmark(px, px, feat, feat)
+    assert all(abs(out[k] - 1) < 1e-5 for k in ("pixcorr", "ssim", "alexnet2", "alexnet5", "inception", "clip"))
+    assert out["effnet"] < 1e-5 and out["swav"] < 1e-5
 
 
 def test_bootstrap_ci():

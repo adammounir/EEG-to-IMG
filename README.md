@@ -135,11 +135,12 @@ Results in `<run>/occlusion-<fill>.json` (means, drops, intervals) and `.pt` (pe
 | `prepare_data.py` | NeuralBench loaders to one `.pt` file |
 | `summarize.py` | collects `runs/` into the table of the proposal |
 | `generate.py` | images from true or EEG-predicted CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
-| `score.py` | DINOv2 2-way identification of generated vs seen images, bootstrap intervals |
+| `score.py` | DINOv2 2-way identification of generated vs seen images, bootstrap intervals; `--benchmark`: MindEye's 8 metrics (PixCorr, SSIM, AlexNet(2/5), Inception, CLIP, EffNet-B, SwAV) |
 | `occlusion.py` | occlusion maps (scalp regions, 100 ms windows) for the CLIP prediction and the generated image |
 | `refine.py` | learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior), trained on THINGS-EEG2 validation predictions |
 | `bridge.py` | decode into DINOv2, then map DINOv2 → CLIP with a mapper learned on images only |
 | `adapt.py` | the correction adapted to Alljoined with cross-validated (out-of-sample) predictions |
+| `invert.py` | corrects the generator's input so the generated image's CLIP embedding matches the target (test-time loop, or learned through an emulator of the generator) |
 | `collect_results.py` | copies the result JSONs and experiment write-ups into `results/` (committed), with `runs.csv` and `images.csv` |
 
 ## Protocol
@@ -183,6 +184,7 @@ Full resolution: [PNG](assets/code_diagram.png), [SVG](assets/code_diagram.svg) 
 ├── refine.py                <- Learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior).
 ├── bridge.py                <- EEG → DINOv2 → CLIP: mapper between image spaces, learned on images only.
 ├── adapt.py                 <- The correction adapted to Alljoined with cross-validated predictions.
+├── invert.py                <- Generator-side correction: test-time loop, or learned through an emulator of the generator.
 ├── collect_results.py       <- Copies result JSONs and write-ups into results/: runs.csv, images.csv, experiments/.
 ├── results/                 <- Committed results (from collect_results.py); runs/, data/ and docs/ are git-ignored.
 │

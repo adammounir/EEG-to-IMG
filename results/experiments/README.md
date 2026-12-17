@@ -12,6 +12,9 @@ One file per experiment: question, why, method, results, conclusion. Numbers com
 | E6 | A learned correction of EEG embeddings, transferred zero-shot to Alljoined | [E6-refiner.md](E6-refiner.md) |
 | E7 | Decoding into DINOv2, then translating to CLIP | [E7-bridge.md](E7-bridge.md) |
 | E8 | Adapting the correction to Alljoined with cross-validated predictions | [E8-adapt.md](E8-adapt.md) |
+| E9 | Euclidean alignment of each subject's EEG on Alljoined | [E9-alignment.md](E9-alignment.md) |
+| E10 | Matching the generated image, not only the input vector | [E10-invert.md](E10-invert.md) |
+| E11 | Benchmark with the papers' metrics | [E11-benchmark.md](E11-benchmark.md) |
 
 ## Common setup
 

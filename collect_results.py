@@ -6,11 +6,14 @@
 - results/generated/<folder>/: the image scores of score.py (scores.json, scores-inception.json);
 - results/runs.csv: one row per trained encoder (settings, best epoch, retrieval on test);
 - results/images.csv: one row per scored image folder (judge, 2-way with its 95 % interval, top-1, top-5);
+- results/benchmark.csv and results/benchmark.md: MindEye's 8 metrics (score.py --benchmark) per folder, and per
+  method (mean ± SD over subjects or seeds; subjects better than the plain prediction, Wilcoxon p);
 - results/experiments/: the experiment write-ups and their figures (docs/experiments).
 The folder is rebuilt each time. Absolute paths to the repository are made relative.
 """
 import csv
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -59,6 +62,71 @@ def write_csv(path, rows):
     print(f"{path.relative_to(ROOT)}: {len(rows)} rows")
 
 
+METRICS = [("pixcorr", "PixCorr ↑"), ("ssim", "SSIM ↑"), ("alexnet2", "AlexNet(2) ↑"), ("alexnet5", "AlexNet(5) ↑"),
+           ("inception", "Inception ↑"), ("clip", "CLIP ↑"), ("effnet", "EffNet-B ↓"), ("swav", "SwAV ↓")]
+METHODS = {  # dataset -> [(method, folder pattern, group = subject or seed)], the first is the reference "plain"
+    "THINGS-EEG2 (10 subjects, 200 test images)": [
+        ("E2 plain prediction", r"things-eeg2_clip-vit-h-cnn-clip-seed0-sub(\d)-avg-test"),
+        ("E5 snap, K = 20", r"things-eeg2_clip-vit-h-cnn-clip-seed0-sub(\d)-avg-snap20-test"),
+        ("E6 MLP correction", r"e6-mlp-sub(\d)"),
+        ("E7 DINOv2 route", r"e7-dino-route-sub(\d)"),
+        ("E10 generator-side correction", r"e10-test-sub(\d)\b.*"),
+        ("Ceiling: true CLIP embeddings", r"things-eeg2_clip-vit-h-true-test()")],
+    "Alljoined (seeds 0-2, 192 test images)": [
+        ("E2 plain prediction", r"e6-alljoined-none-seed(\d)"),
+        ("E5 snap, K = 20", r"e5-alljoined-snap20-seed(\d)"),
+        ("E6 MLP, zero-shot", r"e6-alljoined-mlp-seed(\d)"),
+        ("E8 MLP fine-tuned on Alljoined", r"e8-ft-mlp-seed(\d)"),
+        ("E9 Euclidean alignment", r"e9-alljoined-ea-seed(\d)"),
+        ("E10 generator-side correction", r"e10-alljoined-seed(\d)\b.*"),
+        ("Ceiling: true CLIP embeddings", r"alljoined1_clip-vit-h-true-all-test()")]}
+
+
+def benchmark_table(bench):
+    """Markdown tables: per method, mean ± SD over subjects/seeds; then how many beat the plain prediction."""
+    from scipy.stats import wilcoxon
+
+    lines = ["# Benchmark: MindEye's 8 metrics", "",
+             "PixCorr, SSIM: pixels (425 px). AlexNet(2), AlexNet(5), Inception, CLIP: 2-way identification (chance 0.5). "
+             "EffNet-B, SwAV: correlation distance (lower is better). `score.py --benchmark`.", ""]
+    for dataset, methods in METHODS.items():
+        found = {}
+        for name, pattern in methods:
+            rows = {m.group(1): r for f, r in bench.items() if (m := re.fullmatch(pattern, f))}
+            if rows:
+                found[name] = rows
+        if not found:
+            continue
+        lines += [f"## {dataset}", "", "| Method | n | " + " | ".join(h for _, h in METRICS) + " |",
+                  "|---|---|" + "---|" * len(METRICS)]
+        for name, rows in found.items():
+            cells = []
+            for k, _ in METRICS:
+                v = [r[k] for r in rows.values()]
+                mean = sum(v) / len(v)
+                sd = (sum((x - mean) ** 2 for x in v) / (len(v) - 1)) ** 0.5 if len(v) > 1 else None
+                cells.append(f"{mean:.3f}" + (f" ± {sd:.3f}" if sd is not None else ""))
+            lines.append(f"| {name} | {len(rows)} | " + " | ".join(cells) + " |")
+        plain_name = methods[0][0]
+        if plain_name in found:
+            lines += ["", f"Better than the plain prediction (same subjects/seeds), Wilcoxon p when n ≥ 6:", "",
+                      "| Method | " + " | ".join(h for _, h in METRICS) + " |", "|---|" + "---|" * len(METRICS)]
+            plain = found[plain_name]
+            for name, rows in found.items():
+                common = sorted(set(rows) & set(plain) - {""})
+                if name == plain_name or not common:
+                    continue
+                cells = []
+                for k, _ in METRICS:
+                    sign = -1 if k in ("effnet", "swav") else 1
+                    d = [sign * (rows[g][k] - plain[g][k]) for g in common]
+                    p = f", p = {wilcoxon(d).pvalue:.3f}" if len(d) >= 6 else ""
+                    cells.append(f"{sum(x > 0 for x in d)}/{len(d)}{p}")
+                lines.append(f"| {name} | " + " | ".join(cells) + " |")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -71,8 +139,14 @@ def main():
             runs.append(run_row(src, m))
     for src in sorted((ROOT / "data" / "generated").glob("*/scores*.json")):
         images.append(image_row(src, copy_json(src, OUT / "generated" / src.parent.name / src.name)))
+    bench = {}
+    for src in sorted((ROOT / "data" / "generated").glob("*/benchmark.json")):
+        bench[src.parent.name] = copy_json(src, OUT / "generated" / src.parent.name / src.name)
     write_csv(OUT / "runs.csv", runs)
     write_csv(OUT / "images.csv", images)
+    if bench:
+        write_csv(OUT / "benchmark.csv", [{"folder": f, **r} for f, r in bench.items()])
+        (OUT / "benchmark.md").write_text(benchmark_table(bench))
     if (ROOT / "docs" / "experiments").exists():
         shutil.copytree(ROOT / "docs" / "experiments", OUT / "experiments")
         print(f"results/experiments: {len(list((OUT / 'experiments').glob('*.md')))} write-ups")
