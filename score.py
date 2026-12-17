@@ -12,6 +12,13 @@ DINOv2 embeddings, with the seen images of the same folder:
 Each score has a 95 % interval (<score>_ci) from resampling the images with replacement (bootstrap).
 --judge inception uses Inception-v3 pool features instead of DINOv2 (for images decoded toward DINOv2, E7).
 Folders are only comparable on the same images (same --n). Writes <folder>/scores.json (scores-inception.json).
+
+--floor K adds the shuffled-EEG floor of each score (brain_share.py): the score of the folder's images when each
+is paired with the seen image of another one, mean and SD over K random pairings with no image left in place. As
+generate.py starts every image from the same noise, the image of another image's EEG *is* that image's generated
+image: this is scoring generate.py --control shuffle (up to GPU rounding), without generating anything. For 2-way scores the floor
+is near chance (0.5); for PixCorr, SSIM, EffNet-B and SwAV there is no chance level, so only the floor says how
+much of the score any image of this generator would get.
 """
 import argparse
 import json
@@ -59,6 +66,28 @@ def bootstrap_ci(values, n_boot=2000, seed=0):
     g = torch.Generator().manual_seed(seed)
     means = values.float()[torch.randint(len(values), (n_boot, len(values)), generator=g)].mean(1)
     return [means.quantile(0.025).item(), means.quantile(0.975).item()]
+
+
+def derangements(n, k, seed=0):
+    """k random permutations of range(n) with no fixed point (about 1 draw in e is one)."""
+    if n < 2:
+        raise SystemExit("a floor needs at least 2 images")
+    g, out = torch.Generator().manual_seed(seed), []
+    while len(out) < k:
+        perm = torch.randperm(n, generator=g)
+        if not (perm == torch.arange(n)).any():
+            out.append(perm)
+    return out
+
+
+def shuffled_floor(metrics, n, k, seed=0):
+    """Mean and SD over k derangements perm of metrics(perm) (a dict of scores of the images gen[perm])."""
+    runs = [metrics(perm) for perm in derangements(n, k, seed)]
+    out = {"n_perm": k}
+    for key in runs[0]:
+        values = torch.tensor([r[key] for r in runs])
+        out[key], out[f"{key}_sd"] = values.mean().item(), (values.std().item() if k > 1 else 0.0)
+    return out
 
 
 def score(gen, seen):
@@ -158,10 +187,18 @@ def run_benchmark(args, paths, ids):
     for folder, stims in ids.items():
         idx = torch.tensor([row[i] for i in stims])
         gen_px = pixels([folder / f"{i}.png" for i in stims])
-        result = benchmark(gen_px, seen_px[idx], features(gen_px, nets), {k: v[idx] for k, v in seen_feat.items()})
+        gen_feat, own_feat = features(gen_px, nets), {k: v[idx] for k, v in seen_feat.items()}
+        result = benchmark(gen_px, seen_px[idx], gen_feat, own_feat)
+        if args.floor:
+            result["floor"] = shuffled_floor(
+                lambda perm: benchmark(gen_px[perm], seen_px[idx], {k: v[perm] for k, v in gen_feat.items()}, own_feat),
+                len(stims), args.floor)
         result |= {"n": len(stims), "data": str(args.data)}
         (folder / "benchmark.json").write_text(json.dumps(result, indent=1))
         print(f"{folder.name}: " + "  ".join(f"{k} {v:.3f}" for k, v in result.items() if isinstance(v, float)), flush=True)
+        if args.floor:
+            print("  floor: " + "  ".join(f"{k} {v:.3f}" for k, v in result["floor"].items() if not k.endswith("_sd")
+                                       and isinstance(v, float)), flush=True)
 
 
 def main():
@@ -170,6 +207,8 @@ def main():
     p.add_argument("--data", required=True, help="the file the images were generated from (for the seen images)")
     p.add_argument("--judge", default="dino", choices=["dino", "inception"])
     p.add_argument("--benchmark", action="store_true", help="MindEye's 8 metrics instead (benchmark.json)")
+    p.add_argument("--floor", type=int, default=0, metavar="K",
+                   help="also the shuffled-EEG floor, over K random pairings (e.g. 100; 10 with --benchmark: SSIM is slow)")
     args = p.parse_args()
 
     paths = torch.load(args.data, mmap=True, weights_only=False)["image_paths"]  # mmap: don't read the EEG
@@ -200,12 +239,17 @@ def main():
 
     for folder, stims in ids.items():
         gen = embed([folder / f"{i}.png" for i in stims])
-        result = {**score(gen, torch.stack([seen[i] for i in stims])), "n": len(stims), "data": str(args.data),
-                  "judge": args.judge}
+        own = torch.stack([seen[i] for i in stims])
+        result = {**score(gen, own), "n": len(stims), "data": str(args.data), "judge": args.judge}
+        if args.floor:
+            result["floor"] = shuffled_floor(lambda perm: {"two_way": two_way(gen[perm], own)[0].mean().item()},
+                                             len(stims), args.floor)
         (folder / ("scores.json" if args.judge == "dino" else f"scores-{args.judge}.json")).write_text(json.dumps(result, indent=1))
         lo, hi = result["two_way_ci"]
         print(f"{folder.name}: n {len(stims)}  2-way {result['two_way']:.3f} [{lo:.3f}, {hi:.3f}]  top1 {result['top1']:.3f}"
               f"  top5 {result['top5']:.3f}  cos own {result['cos_own']:.3f} / other {result['cos_other']:.3f}")
+        if args.floor:
+            print(f"  floor 2-way {result['floor']['two_way']:.3f} ± {result['floor']['two_way_sd']:.3f}")
 
 
 if __name__ == "__main__":

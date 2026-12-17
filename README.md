@@ -116,18 +116,20 @@ Each score comes with a 95 % interval from resampling the images (bootstrap).
 
 ## Brain share
 
-How much of the image score comes from the EEG: `(2-way EEG − floor) / (2-way true − floor)`, between 0 (no closer to its own seen image than an unrelated image) and 1 (as close as the images made from the true embeddings). The floor is measured with a control that gives each image the EEG prediction of another image; without it, it is chance (0.5).
+How much of an image score comes from the EEG: `(score − floor) / (ceiling − floor)`, between 0 (no closer to its own seen image than to another one) and 1 (as close as the images made from the true embeddings, the ceiling). The floor is the score of the same images paired with other seen images, i.e. of images made from shuffled EEG: every image starts from the same noise, so the image of another image's EEG is that image's generated image, and `score.py --floor K` measures it over K pairings without generating anything. It holds what the generator gives any image (style, framing, colours). It matters most for the metrics without a chance level (PixCorr, SSIM, EffNet-B, SwAV), and each method gets its own: a method that only makes images more realistic raises its floor as much as its score.
 
 ```bash
-python generate.py --data data/things-eeg2_clip-vit-h.pt --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --average --control shuffle  # ...-sub0-avg-shuffle-test
-python generate.py --data data/things-eeg2_clip-vit-h.pt --control mean  # ...-mean-test: the mean training embedding for every image
-python score.py --data data/things-eeg2_clip-vit-h.pt data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub0-avg-shuffle-test
+# DINOv2 2-way
+python score.py --data data/things-eeg2_clip-vit-h.pt --floor 100 data/generated/things-eeg2_clip-vit-h-*-test
 python brain_share.py --true data/generated/things-eeg2_clip-vit-h-true-test \
-    --floor data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub0-avg-shuffle-test \
     data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub*-avg-test
+# MindEye's 8 metrics, grouped into low-level (PixCorr, SSIM, AlexNet(2), AlexNet(5)) and high-level (Inception, CLIP, EffNet-B, SwAV)
+python score.py --data data/things-eeg2_clip-vit-h.pt --benchmark --floor 10 data/generated/things-eeg2_clip-vit-h-*-test
+python brain_share.py --benchmark --true data/generated/things-eeg2_clip-vit-h-true-test \
+    data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub*-avg-test --csv results/brain-share-e2.csv
 ```
 
-The mean control makes the same image for every seen image, so its 2-way is 0.5 by construction: it shows what the decoder produces without any EEG, not a floor. The interval of a brain share comes from the EEG 2-way only.
+`generate.py --control shuffle` makes the shuffled-EEG images for real (to check the shortcut, or with another generator); `brain_share.py --floor <folders>` then uses them. `generate.py --control mean` makes the same image, from the mean training embedding, for every seen image: its 2-way is 0.5 by construction, so it shows what the decoder produces without any EEG, not a floor. The interval of a 2-way brain share comes from the EEG 2-way only.
 
 ## Occlusion maps
 

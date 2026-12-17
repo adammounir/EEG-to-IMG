@@ -1,3 +1,4 @@
+import argparse
 import json
 import subprocess
 import sys
@@ -11,8 +12,8 @@ sys.path.insert(0, str(ROOT))
 
 from data import SPLITS, check_splits, euclidean_align, make_synthetic, only_subject, select_inputs, zscore_images  # noqa: E402
 from generate import mean_embedding, shuffled, snap, snap_raw, to_clip_space  # noqa: E402
-from brain_share import brain_share  # noqa: E402
-from score import benchmark, bootstrap_ci, score  # noqa: E402
+from brain_share import METRICS, benchmark_table, brain_share  # noqa: E402
+from score import benchmark, bootstrap_ci, derangements, score, shuffled_floor, two_way  # noqa: E402
 from occlusion import other_image_trials, regions, windows  # noqa: E402
 from refine import Prior, Refiner, fit_ridge, train_mlp  # noqa: E402
 from bridge import fit_mappers  # noqa: E402
@@ -204,6 +205,44 @@ def test_brain_share():
     assert brain_share(0.5, 1.0) == 0 and brain_share(0.9, 0.9, floor=0.4) == 1
     with pytest.raises(ValueError):
         brain_share(0.6, 0.5)
+    assert brain_share(0.7, 0.3, floor=0.9, lower_is_better=True) == pytest.approx(1 / 3)  # EffNet-B, SwAV
+    with pytest.raises(ValueError):
+        brain_share(0.7, 0.95, floor=0.9, lower_is_better=True)
+
+
+def test_shuffled_floor():
+    perms = derangements(30, 20)
+    assert all((p != torch.arange(30)).all() and sorted(p.tolist()) == list(range(30)) for p in perms)
+    g = torch.Generator().manual_seed(0)
+    seen = torch.randn(30, 16, generator=g)
+    gen = seen + 0.3 * torch.randn(30, 16, generator=g)  # images close to their own seen image
+    floor = shuffled_floor(lambda perm: {"two_way": two_way(gen[perm], seen)[0].mean().item()}, 30, 50)
+    assert two_way(gen, seen)[0].mean() > 0.95 and abs(floor["two_way"] - 0.5) < 0.05 and floor["n_perm"] == 50
+    # the floor is the score of generate.py --control shuffle: image i made from the EEG of image perm[i]
+    perm = perms[0]
+    assert torch.equal(torch.stack([gen[j] for j in perm.tolist()]), gen[perm])
+
+
+def test_benchmark_brain_share(tmp_path):
+    def folder(name, scores, floor=None):
+        (tmp_path / name).mkdir()
+        d = {m: v for m, v in zip(METRICS, scores)} | {"n": 200}
+        if floor:
+            d["floor"] = {m: v for m, v in zip(METRICS, floor)} | {"n_perm": 10}
+        (tmp_path / name / "benchmark.json").write_text(json.dumps(d))
+        return tmp_path / name
+    true = folder("true", [0.25, 0.35, 0.93, 0.99, 1.0, 1.0, 0.39, 0.27])
+    eeg = folder("eeg", [0.09, 0.312, 0.716, 0.783, 0.645, 0.666, 0.942, 0.624],
+                 floor=[0.05, 0.30, 0.5, 0.5, 0.5, 0.5, 0.98, 0.70])
+    args = argparse.Namespace(folders=[eeg], true=true, min_gap=0.02)
+    rows, _ = benchmark_table(args)
+    r = rows[0]
+    assert r["pixcorr_share"] == pytest.approx(0.2) and r["clip_share"] == pytest.approx(0.332)
+    assert r["swav_share"] == pytest.approx(0.076 / 0.43)  # lower is better: same formula
+    assert r["ssim_share"] is None or r["ssim_share"] == pytest.approx(0.24)  # gap 0.05 >= min_gap: kept
+    assert r["low_level_share"] == pytest.approx(sum(r[f"{m}_share"] for m in METRICS[:4]) / 4)
+    with pytest.raises(SystemExit):  # no floor in benchmark.json
+        benchmark_table(argparse.Namespace(folders=[true], true=true, min_gap=0.02))
 
 
 def test_bootstrap_ci():
