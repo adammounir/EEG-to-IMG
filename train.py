@@ -44,6 +44,8 @@ def parse_args():
     p.add_argument("--save-preds", action="store_true", help="save test predictions for analysis")
     p.add_argument("--out", type=Path, default=None, help="default runs/<data file name>")
     p.add_argument("--device", default=None)
+    p.add_argument("--stream", action="store_true",
+                   help="keep the EEG in CPU memory and send it to the device one batch at a time (data larger than the GPU)")
     return p.parse_args()
 
 
@@ -66,7 +68,8 @@ def set_seed(seed):
 @torch.no_grad()
 def predict(model, X, batch_size):
     model.eval()
-    return torch.cat([model(X[i:i + batch_size].float()) for i in range(0, len(X), batch_size)])
+    device = next(model.parameters()).device  # X may sit in CPU memory (--stream)
+    return torch.cat([model(X[i:i + batch_size].to(device).float()) for i in range(0, len(X), batch_size)])
 
 
 def evaluate(model, data, split, images, batch_size):
@@ -101,7 +104,8 @@ def run(args, data, encoder, loss_name, seed, device, subject=None):
 
     images = data["image_emb"] if args.no_zscore else zscore_images(data)
     images = images.to(device)
-    split_data = {k: {s: v.to(device) for s, v in data[k].items()} for k in ("X", "stim", "subject")}
+    split_data = {k: {s: v.to(device) for s, v in data[k].items()} for k in ("stim", "subject")}
+    split_data["X"] = {s: v if args.stream else v.to(device) for s, v in data["X"].items()}  # --stream: EEG stays in RAM
     _, n_chans, n_times = split_data["X"]["train"].shape
 
     model = build_model(encoder, n_chans, n_times, images.shape[1]).to(device)
@@ -125,7 +129,8 @@ def run(args, data, encoder, loss_name, seed, device, subject=None):
         losses = []
         for i in range(0, len(X) - args.batch_size + 1, args.batch_size):  # drop the last partial batch
             idx = order[i:i + args.batch_size]
-            loss = criterion(model(X[idx].float()), images[stim[idx]], stim[idx])
+            x = X[idx.to(X.device)].to(device, non_blocking=True)  # no copy unless --stream
+            loss = criterion(model(x.float()), images[stim[idx]], stim[idx])
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
