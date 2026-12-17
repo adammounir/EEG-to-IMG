@@ -53,12 +53,13 @@ def to_clip_space(pred, data, zscored=True):
     return pred / pred.norm(dim=1, keepdim=True) * train.norm(dim=1).mean()
 
 
-def snap(pred, data, k, zscored=True):
-    """Mean raw CLIP embedding of the k training images nearest to each prediction, in the space the encoder learned."""
+def snap(pred, data, k, zscored=True, out_emb=None):
+    """Mean raw CLIP embedding of the k training images nearest to each prediction, in the space the encoder learned
+    (data["image_emb"], e.g. DINOv2 for a run trained with --targets; out_emb: the CLIP embeddings to average then)."""
     train_ids = data["stim"]["train"].unique()
     bank = (zscore_images(data) if zscored else data["image_emb"])[train_ids]
     top = (F.normalize(pred, dim=-1) @ F.normalize(bank, dim=-1).T).topk(k, dim=1).indices
-    return data["image_emb"][train_ids][top].mean(1)
+    return (data["image_emb"] if out_emb is None else out_emb)[train_ids][top].mean(1)
 
 
 def snap_raw(emb, data, k):
@@ -72,8 +73,12 @@ def snap_raw(emb, data, k):
 def eeg_embeddings(run, data_path, data, average, k=0):
     """{image id: CLIP embedding} from a run's test predictions (train.py --save-preds); k > 0: snap() them."""
     result = json.loads((run / "metrics.json").read_text())
+    own = result["args"].get("targets")  # the embeddings the encoder predicts, if not data_path's CLIP ones
     if Path(result["args"]["data"]).stem != Path(data_path).stem:
-        raise SystemExit(f"{run} was trained on {result['args']['data']}, not {data_path}")
+        own = result["args"]["data"]  # e.g. a DINOv2 file of the same images and trials
+        other = torch.load(own, mmap=True, weights_only=False)
+        if other["image_paths"] != data["image_paths"] or not torch.equal(other["stim"]["test"], data["stim"]["test"]):
+            raise SystemExit(f"{run} was trained on {own}, whose images differ from {data_path}")
     if not (run / "test_preds.pt").exists():
         raise SystemExit(f"no {run / 'test_preds.pt'}: train with --save-preds")
     preds = torch.load(run / "test_preds.pt")
@@ -88,6 +93,11 @@ def eeg_embeddings(run, data_path, data, average, k=0):
         first = torch.full((len(ids),), len(stim)).scatter_reduce(0, inverse, torch.arange(len(stim)), "amin")
         pred = pred[first]
     zscored = not result["args"]["no_zscore"]
+    if own:  # the encoder predicts other embeddings (e.g. DINOv2): neighbours are found there, CLIP ones averaged
+        if not k:
+            raise SystemExit(f"{run} predicts the embeddings of {own}, not CLIP: use --snap K")
+        found = {**data, "image_emb": torch.load(own, mmap=True, weights_only=False)["image_emb"]}
+        return dict(zip(ids.tolist(), to_clip_space(snap(pred, found, k, zscored, data["image_emb"]), data, zscored=False)))
     if k:
         return dict(zip(ids.tolist(), to_clip_space(snap(pred, data, k, zscored), data, zscored=False)))
     return dict(zip(ids.tolist(), to_clip_space(pred, data, zscored)))

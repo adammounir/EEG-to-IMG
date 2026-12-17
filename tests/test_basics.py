@@ -94,6 +94,8 @@ def test_snap():
     out = snap(target[None] * 5, data, 1)  # a prediction pointing at training image 3 becomes its raw embedding
     assert torch.allclose(out[0], data["image_emb"][train_ids[3]])
     assert snap(target[None], data, 4).shape == (1, data["image_emb"].shape[1])
+    other = torch.randn(len(data["image_emb"]), 3)  # neighbours found in the encoder's space, other embeddings averaged
+    assert torch.allclose(snap(target[None] * 5, data, 1, out_emb=other)[0], other[train_ids[3]])
     raw = data["image_emb"][train_ids[7]]
     assert torch.allclose(snap_raw(raw[None] * 3 - 2 * data["image_emb"][train_ids].mean(0), data, 1)[0], raw)
 
@@ -178,6 +180,7 @@ def test_benchmark_identical_images():
     out = benchmark(px, px, feat, feat)
     assert all(abs(out[k] - 1) < 1e-5 for k in ("pixcorr", "ssim", "alexnet2", "alexnet5", "inception", "clip"))
     assert out["effnet"] < 1e-5 and out["swav"] < 1e-5
+    assert abs(out["pixcorr_chance"]) < 0.1 and out["effnet_chance"] > 0.5  # unrelated random images
 
 
 def test_bootstrap_ci():

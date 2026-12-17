@@ -70,6 +70,7 @@ METHODS = {  # dataset -> [(method, folder pattern, group = subject or seed)], t
         ("E5 snap, K = 20", r"things-eeg2_clip-vit-h-cnn-clip-seed0-sub(\d)-avg-snap20-test"),
         ("E6 MLP correction", r"e6-mlp-sub(\d)"),
         ("E7 DINOv2 route", r"e7-dino-route-sub(\d)"),
+        ("E12 DINOv2 encoder + snap", r"e12-dino-snap20-sub(\d)"),
         ("E10 generator-side correction", r"e10-test-sub(\d)\b.*"),
         ("Ceiling: true CLIP embeddings", r"things-eeg2_clip-vit-h-true-test()")],
     "Alljoined (seeds 0-2, 192 test images)": [
@@ -78,6 +79,8 @@ METHODS = {  # dataset -> [(method, folder pattern, group = subject or seed)], t
         ("E6 MLP, zero-shot", r"e6-alljoined-mlp-seed(\d)"),
         ("E8 MLP fine-tuned on Alljoined", r"e8-ft-mlp-seed(\d)"),
         ("E9 Euclidean alignment", r"e9-alljoined-ea-seed(\d)"),
+        ("E9 alignment + E5 snap", r"e9-alljoined-ea-snap20-seed(\d)"),
+        ("E12 DINOv2 encoder + snap", r"e12-alljoined-dino-snap20-seed(\d)"),
         ("E10 generator-side correction", r"e10-alljoined-seed(\d)\b.*"),
         ("Ceiling: true CLIP embeddings", r"alljoined1_clip-vit-h-true-all-test()")]}
 
@@ -123,8 +126,38 @@ def benchmark_table(bench):
                     p = f", p = {wilcoxon(d).pvalue:.3f}" if len(d) >= 6 else ""
                     cells.append(f"{sum(x > 0 for x in d)}/{len(d)}{p}")
                 lines.append(f"| {name} | " + " | ".join(cells) + " |")
+        lines += normalised(found, methods[-1][0])
         lines.append("")
     return "\n".join(lines)
+
+
+LOW, HIGH = ("pixcorr", "ssim", "alexnet2", "alexnet5"), ("inception", "clip", "effnet", "swav")
+
+
+def normalised(found, ceiling_name):
+    """Each metric as % of the way from chance (2-way: 0.5; others: the generated image vs another trial's seen image,
+    mean over all folders of the dataset) to the ceiling (images from the true embeddings): 0 % = an unrelated image,
+    100 % = what the generator does with the true embedding."""
+    if ceiling_name not in found or any(f"{k}_chance" not in r for rows in found.values() for r in rows.values()
+                                        for k in ("pixcorr", "ssim", "effnet", "swav")):
+        return []
+    rows_all = [r for rows in found.values() for r in rows.values()]
+    floor = {k: 0.5 for k in ("alexnet2", "alexnet5", "inception", "clip")}
+    floor |= {k: sum(r[f"{k}_chance"] for r in rows_all) / len(rows_all) for k in ("pixcorr", "ssim", "effnet", "swav")}
+    ceil = next(iter(found[ceiling_name].values()))
+    pct = lambda r, k: 100 * (r[k] - floor[k]) / (ceil[k] - floor[k])
+    lines = ["", "As % of the way from chance (0 %) to the generator's ceiling with the true embedding (100 %); "
+             "chance of PixCorr, SSIM, EffNet-B, SwAV measured on unrelated pairs: "
+             + ", ".join(f"{k} {floor[k]:.3f}" for k in ("pixcorr", "ssim", "effnet", "swav")) + ":", "",
+             "| Method | " + " | ".join(h.split(" ")[0] for _, h in METRICS) + " | Low level | High level |",
+             "|---|" + "---|" * (len(METRICS) + 2)]
+    for name, rows in found.items():
+        if name == ceiling_name:
+            continue
+        mean = {k: sum(pct(r, k) for r in rows.values()) / len(rows) for k, _ in METRICS}
+        lines.append(f"| {name} | " + " | ".join(f"{mean[k]:.0f} %" for k, _ in METRICS)
+                     + f" | **{sum(mean[k] for k in LOW) / 4:.0f} %** | **{sum(mean[k] for k in HIGH) / 4:.0f} %** |")
+    return lines
 
 
 def main():
