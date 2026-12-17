@@ -16,6 +16,7 @@ from occlusion import other_image_trials, regions, windows  # noqa: E402
 from refine import Prior, Refiner, fit_ridge, train_mlp  # noqa: E402
 from bridge import fit_mappers  # noqa: E402
 from adapt import make_fold  # noqa: E402
+import crossfit  # noqa: E402
 from invert import train_g  # noqa: E402
 from losses import ClipLoss, CosineMSE  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
@@ -155,6 +156,21 @@ def test_adapt_folds():
     held = torch.cat(held)
     assert len(held) == len(held.unique()) and set(held.tolist()) == set(data["stim"]["train"].unique().tolist())
 
+
+
+def test_crossfit_folds():
+    data = make_synthetic(n_images=40, repeats=2, n_subjects=2, n_chans=4, n_times=50, dim=8)
+    sub = only_subject(data, 1)
+    held = []
+    for k in range(crossfit.N_FOLDS):
+        fold = crossfit.make_fold(sub, k)
+        same = make_fold(sub, k)  # the folds of adapt.py (E8)
+        assert all(torch.equal(fold[x][s], same[x][s]) for x in ("X", "stim", "subject") for s in SPLITS)
+        held.append(fold["stim"]["test"])
+        real = crossfit.with_real_test(fold, sub)
+        assert torch.equal(real["X"]["test"], sub["X"]["test"]) and torch.equal(real["X"]["train"], fold["X"]["train"])
+    held = torch.cat(held).unique()
+    assert set(held.tolist()) == set(sub["stim"]["train"].unique().tolist())
 
 def test_bridge_mapper():
     g = torch.Generator().manual_seed(0)
