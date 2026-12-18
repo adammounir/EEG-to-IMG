@@ -73,11 +73,11 @@ class Residual(nn.Module):
 class Refiner(nn.Module):
     """Normalises inputs and targets with the training-image statistics, then corrects the input with an MLP."""
 
-    def __init__(self, mean, std):
+    def __init__(self, mean, std, **arch):  # arch: width, depth, dropout of Residual
         super().__init__()
         self.register_buffer("mean", mean)
         self.register_buffer("std", std)
-        self.mlp = Residual(len(mean), len(mean))
+        self.mlp = Residual(len(mean), len(mean), **arch)
 
     def forward(self, x):  # x, output: raw CLIP space
         z = (x - self.mean) / self.std
@@ -90,13 +90,14 @@ def contrastive(a, b, temperature=0.05):
     return F.cross_entropy(logits, torch.arange(len(a), device=a.device))
 
 
-def train_mlp(x, y, x_val, y_val, mean, std, device, epochs=200, patience=20, contrastive_weight=1.0, net=None, lr=3e-4):
+def train_mlp(x, y, x_val, y_val, mean, std, device, epochs=200, patience=20, contrastive_weight=1.0, net=None, lr=3e-4,
+              temperature=0.05, **arch):
     """Residual MLP refiner, stopped on the held-out images (MSE in normalised space + contrastive); net: fine-tune it."""
-    net = (Refiner(mean, std) if net is None else net).to(device)
+    net = (Refiner(mean, std, **arch) if net is None else net).to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=0.05)
     x, y, x_val, y_val = (t.to(device) for t in (x, y, x_val, y_val))
     loss_fn = lambda out, tgt: (F.mse_loss((out - net.mean) / net.std, (tgt - net.mean) / net.std)
-                                + contrastive_weight * contrastive(out, tgt))
+                                + contrastive_weight * contrastive(out, tgt, temperature))
     best, best_state, wait = math.inf, None, 0
     for _ in range(epochs):
         net.train()

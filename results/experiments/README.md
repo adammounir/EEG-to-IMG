@@ -16,6 +16,10 @@ One file per experiment: question, why, method, results, conclusion. Numbers com
 | E10 | Matching the generated image, not only the input vector | [E10-invert.md](E10-invert.md) |
 | E11 | Benchmark with the papers' metrics | [E11-benchmark.md](E11-benchmark.md) |
 | E12 | A better encoder through snapping (DINOv2 neighbours, CLIP embeddings) | [E12-better-encoder-snap.md](E12-better-encoder-snap.md) |
+| E13 | One encoder for all subjects, and an architecture shaped by the maps | [E13-shared-mapcnn.md](E13-shared-mapcnn.md) |
+| E14 | Fixing the embeddings inside the encoder: CLIP loss + cosine to the target | [E14-mixed-loss.md](E14-mixed-loss.md) |
+| E15 | Number of neighbours in snapping, and the generator on its own | [E15-snap-k-and-generator.md](E15-snap-k-and-generator.md) |
+| E16 | The correction network on five times more pairs (Adam's cross-fitting), and how far it can go | [E16-crossfit-mlp.md](E16-crossfit-mlp.md) |
 
 ## Common setup
 

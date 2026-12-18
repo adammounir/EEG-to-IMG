@@ -9,7 +9,7 @@ folds: K files, each with one fold of the training images (by image) moved to th
 on file k predicts images it never saw. fit: these out-of-sample predictions give one (prediction, true embedding)
 pair per training image; 10 % of the images stop training. Refiners: things-mlp (E6, zero-shot), ridge and mlp
 (Alljoined pairs only), ft-mlp (E6's MLP fine-tuned on Alljoined pairs). Writes <val run>/refined-e8-<m>-val.pt
-(validation images, to choose a method by its images) and <test run>/refined-e8-<m>.pt.
+(validation images, to choose a method by its images) and <test run>/refined-e8-<m>.pt (e8: --tag).
 """
 import argparse
 import copy
@@ -42,6 +42,10 @@ def main():
     p.add_argument("--things-mlp", type=Path, default=Path("runs/refine/refine-mlp.pt"))
     p.add_argument("--val-run", type=Path, help="fit: run whose validation predictions choose the method")
     p.add_argument("--test-runs", nargs="*", type=Path, default=[])
+    p.add_argument("--val-pairs", action="store_true",
+                   help="fit: also train on the val run's validation predictions (as crossfit.py on THINGS); the "
+                        "validation images then no longer choose a method")
+    p.add_argument("--tag", default="e8", help="fit: files are refined-<tag>-<method>.pt (E16: e16)")
     args = p.parse_args()
     data = torch.load(args.data, mmap=True, weights_only=False)
 
@@ -59,6 +63,9 @@ def main():
     ids = torch.cat([i for i, _ in pairs])
     x, y = torch.cat([e for _, e in pairs]), data["image_emb"][ids]
     assert len(ids.unique()) == len(ids) == len(data["stim"]["train"].unique()), "each training image once"
+    if args.val_pairs:
+        val_ids, val_x = run_embeddings(args.val_run, data, "val", device)
+        x, y, ids = torch.cat([x, val_x]), torch.cat([y, data["image_emb"][val_ids]]), torch.cat([ids, val_ids])
     is_val = torch.zeros(len(ids), dtype=torch.bool)
     is_val[torch.randperm(len(ids))[: len(ids) // 10]] = True
     train_imgs = data["image_emb"][data["stim"]["train"].unique()]
@@ -82,7 +89,7 @@ def main():
             ids, emb = run_embeddings(run, data, part, device)
             for name, f in refiners.items():
                 out = f(emb)
-                torch.save({"ids": ids, "emb": out}, run / f"refined-e8-{name}{suffix}.pt")
+                torch.save({"ids": ids, "emb": out}, run / f"refined-{args.tag}-{name}{suffix}.pt")
                 report.append({"run": str(run), "split": part, **describe(name, out, data["image_emb"][ids])})
                 r = report[-1]
                 print(f"{run.name} {part} {name:10s} 2-way {r['two_way']:.3f} top1 {r['top1']:.3f} "

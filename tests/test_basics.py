@@ -143,6 +143,15 @@ def test_refiners():
     assert prior.loss(x[:16], y[:16]).ndim == 0 and prior.sample(x[:5], n_steps=4).shape == (5, 8)
     tuned = train_mlp(x[:250], y[:250], x[250:], y[250:], mean, std, "cpu", epochs=1, net=net, lr=1e-4)
     assert tuned is net  # fine-tunes the given refiner
+    small = train_mlp(x[:250], y[:250], x[250:], y[250:], mean, std, "cpu", epochs=1, temperature=0.1,
+                      width=16, depth=1, dropout=0.0)  # E16's grid
+    assert small.mlp.inp.out_features == 16 and len(small.mlp.blocks) == 1
+    assert set(Refiner(mean, std).state_dict()) == set(net.state_dict())  # default refiner unchanged (E6's files load)
+
+
+def test_mlp_study_configs():
+    from mlp_study import CONFIGS, DEFAULT
+    assert CONFIGS["main"] == {} and all(len(c) == 1 and set(c) <= set(DEFAULT) for k, c in CONFIGS.items() if k != "main")
 
 
 def test_euclidean_align():

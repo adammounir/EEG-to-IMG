@@ -9,7 +9,7 @@ Improving the encoder's retrieval does not solve this: an encoder trained on ano
 We show that correcting the vector between the two frozen models recovers part of this loss.
 We propose a correction network, trained on the encoder's errors on held-out images, that modifies the encoded vector before generation.
 It requires no change to the encoder or the generator, and can be added to any pair in which the generator reads the space that the encoder predicts.
-On THINGS-EEG2, it raises the identification of the generated images from 0.636 to 0.724, where chance is 0.5 and images generated from the true embeddings reach 1.000.
-On Alljoined-1, with only 574 training images, it must be fine-tuned on the errors of the new encoder (0.633 to 0.676), and a training-free variant that replaces the vector by the mean of its nearest training embeddings does better (0.712).
+On THINGS-EEG2, it raises the identification of the generated images from 0.636 to 0.738, where chance is 0.5 and images generated from the true embeddings reach 1.000.
+On Alljoined-1, recorded with another headset, it must be trained on the errors of the new encoder, and then raises the identification from 0.633 to 0.711, as a training-free variant that replaces the vector by the mean of its nearest training embeddings (0.712).
 Most of the gap to the true embeddings remains, and lies in what the encoded vector does not contain.
 \end{abstract}

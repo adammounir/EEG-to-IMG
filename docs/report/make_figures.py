@@ -1,6 +1,6 @@
 """Figures of the report, from files tracked in git (results/).
 
-    python docs/report/make_figures.py      # writes docs/report/fig/{pipeline,maps,examples}.pdf
+    python docs/report/make_figures.py      # writes docs/report/fig/{pipeline,maps,examples}.pdf (needs data/generated/e16-*)
     python docs/report/make_figures.py generator_cosines snap_k generator_check   # E15, needs data/ (images)
 
 generator_cosines embeds images with DINOv2 (GPU if any) and writes docs/experiments/E15-generator-cosines.json.
@@ -33,16 +33,21 @@ def tile(path, x0, y0, size=156):
 THINGS_GRID, THINGS_X = FIGS / "E6-E7-sub4.jpg", [152 + 160 * i for i in range(8)]
 ALLJ_GRID, ALLJ_X = FIGS / "E8-alljoined.jpg", [112 + 160 * i for i in range(8)]
 ROW_Y = [2 + 160 * i for i in range(5)]
+# The correction network is E16's (trained on 5x more pairs): its images come from data/generated (git-ignored),
+# for the test images of the grids' columns (found by matching the E6 and E8 rows pixel by pixel).
+THINGS_IDS, ALLJ_IDS = [0, 25, 50, 75, 100, 125, 150, 175], [4, 138, 257, 358, 489, 571, 710, 831]
+E16_THINGS, E16_ALLJ = "data/generated/e16-mlp-sub4", "data/generated/e16v-alljoined-mlp-seed0"
 
 
 def pipeline(col=4):
-    """THINGS-EEG2 subject 4, test image `col` of the E6/E7 grid: seen | generated, plain and after the MLP (E6)."""
+    """THINGS-EEG2 subject 4, test image `col` of the E6/E7 grid: seen | generated, plain and after the MLP (E16)."""
     fig = plt.figure(figsize=(FULL, 1.25))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, FULL)
     ax.set_ylim(0, 1.25)
     ax.axis("off")
-    seen, plain, mlp = (tile(THINGS_GRID, THINGS_X[col], ROW_Y[r]) for r in (0, 1, 3))
+    seen, plain = (tile(THINGS_GRID, THINGS_X[col], ROW_Y[r]) for r in (0, 1))
+    mlp = square(ROOT / E16_THINGS / f"{THINGS_IDS[col]}.png", 156)
     y, h, gap = 0.62, 0.52, 0.04
     x_mlp = FULL - 0.05 - h
     x_plain = x_mlp - gap - h
@@ -121,7 +126,7 @@ def maps():
 
 
 def examples(n_things=6, n_allj=4):
-    """First columns of the grids made in E6/E7 (THINGS-EEG2, subject 4) and E8 (Alljoined, seed 0)."""
+    """First columns of the grids made in E6/E7 (THINGS-EEG2, subject 4) and E8 (Alljoined, seed 0); MLP row: E16."""
     rows = ["seen", "plain", "snapping", "correction\nnetwork", "DINOv2\nencoder\n+ mapper"]
     label_w, gap, pad = 0.62, 0.12, 0.02
     s = (FULL - label_w - gap - pad * (n_things + n_allj)) / (n_things + n_allj)
@@ -138,10 +143,12 @@ def examples(n_things=6, n_allj=4):
         top = H - head - r * (s + pad)
         ax.text(label_w - 0.05, top - s / 2, name, ha="right", va="center", fontsize=7, linespacing=0.95)
         for i, x in enumerate(x_things):
-            ax.imshow(tile(THINGS_GRID, THINGS_X[i], ROW_Y[r]), extent=(x, x + s, top - s, top))
+            im = square(ROOT / E16_THINGS / f"{THINGS_IDS[i]}.png", 156) if r == 3 else tile(THINGS_GRID, THINGS_X[i], ROW_Y[r])
+            ax.imshow(im, extent=(x, x + s, top - s, top))
         for i, x in enumerate(x_allj):
             if r < 4:
-                ax.imshow(tile(ALLJ_GRID, ALLJ_X[i], ROW_Y[r]), extent=(x, x + s, top - s, top))
+                im = square(ROOT / E16_ALLJ / f"{ALLJ_IDS[i]}.png", 156) if r == 3 else tile(ALLJ_GRID, ALLJ_X[i], ROW_Y[r])
+                ax.imshow(im, extent=(x, x + s, top - s, top))
             elif i == 0:
                 ax.text(x_allj[0] + (x_allj[-1] + s - x_allj[0]) / 2, top - s / 2, "not run on Alljoined",
                         ha="center", va="center", fontsize=7, color=GREY)

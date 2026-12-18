@@ -25,9 +25,10 @@ The encoder map is the drop of the CLIP-space 2-way score of the predictions, an
 \paragraph{Correcting the vector.}
 Both corrections act on the predicted vector $\hat z$ alone and use training images only.
 The \emph{correction network} is a residual MLP (two blocks of width 2048) from raw CLIP space to raw CLIP space, trained to map predictions to the true embeddings of their images.
-Its training pairs must be out of sample, since predictions on the encoder's own training images do not reflect its errors on new images; validation images provide 33,080 such pairs over the 10 THINGS-EEG2 encoders.
+Its training pairs must be out of sample, since predictions on the encoder's own training images do not reflect its errors on new images; validation images provide 33,080 such pairs over the 10 THINGS-EEG2 encoders, of which 10\% are held out to stop training.
+Cross-fitting adds one pair per training image: for each subject, five encoders are each trained without one fifth of the training images and predict them, giving 132,320 more pairs.
 The loss is the squared error in normalised space plus a contrastive term (temperature 0.05), which pulls each prediction towards its target while keeping the corrected vectors of different images apart.
-On Alljoined-1, out-of-sample pairs come from a 5-fold cross-validation over the 574 training images, and the THINGS-EEG2 network is fine-tuned on them.
+On Alljoined-1, the same recipe gives 768 pairs (cross-fitting of the 574 training images and the 194 validation images), on which the network is trained from scratch; for comparison, the THINGS-EEG2 network is also applied unchanged, or fine-tuned on the cross-fitted pairs.
 The training-free \emph{snapping} replaces $\hat z$ by the mean of the real embeddings of its $K$ nearest training images:
 \begin{equation}
   v = \frac{1}{K}\sum_{i \in \mathcal{N}_K(\hat z)} y_i ,

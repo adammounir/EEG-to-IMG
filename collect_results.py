@@ -72,6 +72,8 @@ METHODS = {  # dataset -> [(method, folder pattern, group = subject or seed)], t
         ("E7 DINOv2 route", r"e7-dino-route-sub(\d)"),
         ("E12 DINOv2 encoder + snap", r"e12-dino-snap20-sub(\d)"),
         ("E10 generator-side correction", r"e10-test-sub(\d)\b.*"),
+        ("E16 MLP on 5x more pairs", r"e16-mlp-sub(\d)"),
+        ("E16 generator-side correction", r"e16-e10-test-sub(\d)\b.*"),
         ("Ceiling: true CLIP embeddings", r"things-eeg2_clip-vit-h-true-test()")],
     "Alljoined (seeds 0-2, 192 test images)": [
         ("E2 plain prediction", r"e6-alljoined-none-seed(\d)"),
@@ -82,6 +84,9 @@ METHODS = {  # dataset -> [(method, folder pattern, group = subject or seed)], t
         ("E9 alignment + E5 snap", r"e9-alljoined-ea-snap20-seed(\d)"),
         ("E12 DINOv2 encoder + snap", r"e12-alljoined-dino-snap20-seed(\d)"),
         ("E10 generator-side correction", r"e10-alljoined-seed(\d)\b.*"),
+        ("E16 MLP, zero-shot", r"e16-alljoined-zeroshot-seed(\d)"),
+        ("E16 MLP adapted to Alljoined (E8 choice)", r"e16-alljoined-e8-[\w-]+-seed(\d)"),
+        ("E16 generator-side correction", r"e16-e10-alljoined-seed(\d)\b.*"),
         ("Ceiling: true CLIP embeddings", r"alljoined1_clip-vit-h-true-all-test()")]}
 
 
@@ -161,8 +166,9 @@ def normalised(found, ceiling_name):
 
 
 def main():
-    if OUT.exists():
-        shutil.rmtree(OUT)
+    for part in ("runs", "generated", "experiments"):  # only what it rebuilds: other folders (teammates' branches) stay
+        if (OUT / part).exists():
+            shutil.rmtree(OUT / part)
     runs, images = [], []
     for src in sorted((ROOT / "runs").rglob("*.json")):
         if "synthetic" in src.relative_to(ROOT / "runs").parts:
