@@ -57,7 +57,11 @@ def parse_args():
     p.add_argument("--no-zscore", action="store_true", help="keep raw DINOv2 vectors as targets")
     p.add_argument("--save-preds", action="store_true", help="save test predictions for analysis")
     p.add_argument("--out", type=Path, default=None, help="default runs/<data file name>")
+    p.add_argument("--init", type=Path, default=None,
+                   help="start from these weights (model.pt of a run with the same inputs), e.g. pre-trained on another dataset")
     p.add_argument("--device", default=None)
+    p.add_argument("--stream", action="store_true",
+                   help="keep the EEG in CPU memory and send it to the device one batch at a time (data larger than the GPU)")
     return p.parse_args()
 
 
@@ -137,7 +141,8 @@ def run(args, data, encoder, loss_name, seed, device, subject=None, clip_weight=
     images = data["image_emb"] if args.no_zscore else zscore_images(data)
     images = images.to(device)
     # All subjects of THINGS-EEG2 (12 GB) don't fit on the GPU next to the model: their trials stay in RAM, by batch
-    x_device = device if sum(x.nbytes for x in data["X"].values()) < 4e9 else torch.device("cpu")
+    small = sum(x.nbytes for x in data["X"].values()) < 4e9
+    x_device = device if small and not args.stream else torch.device("cpu")
     split_data = {k: {s: v.to(x_device if k == "X" else device) for s, v in data[k].items()}
                   for k in ("X", "stim", "subject")}
     _, n_chans, n_times = split_data["X"]["train"].shape
@@ -152,6 +157,8 @@ def run(args, data, encoder, loss_name, seed, device, subject=None, clip_weight=
                                                            data["meta"]["sfreq"], args.map_init, args.map_floor)
     model = build_model(encoder, n_chans, n_times, images.shape[1],
                         n_subjects if args.subject_layer else None, **kw).to(device)
+    if args.init is not None:
+        model.load_state_dict(torch.load(args.init, map_location=device))
     criterion = build_loss(loss_name, **loss_kw).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     decay = [p for p in model.parameters() if p.ndim >= 2]

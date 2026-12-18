@@ -3,6 +3,7 @@
 
 Decoding what a person sees from their brain activity has progressed rapidly over the last few years.
 With functional magnetic resonance imaging (fMRI), recent methods reconstruct seen images with striking fidelity~\cite{takagi2023high,scotti2023mindeye}, and even short videos~\cite{gong2024neuroclips}, by mapping brain responses into the embedding space of a pretrained model such as CLIP~\cite{radford2021clip} and letting a diffusion model draw from it.
+The alignment between brains and AI models now also works in the opposite direction: Meta's TRIBE predicts the fMRI response of people watching the TV series \emph{Friends} from its video, sound and dialogue~\cite{dascoli2026tribe}, and TRIBE v2 extends this prediction to 720 subjects~\cite{dascoli2026tribev2}.
 fMRI, however, is slow, expensive and immobile.
 Electroencephalography (EEG) offers the opposite trade-off: it is cheap, portable and follows neural activity at the millisecond scale, which makes it a natural candidate for practical brain--computer interfaces.
 
@@ -15,9 +16,8 @@ On large datasets in which participants view thousands of natural images~\cite{g
 A pretrained diffusion model can then draw a new image from the decoded vector~\cite{li2024atm,xu2024alljoined}.
 The generated images, however, usually keep the category of the seen object (a food, an animal, a vehicle), but rarely the object itself.
 
-Most papers improve the encoder and report only the final images, which cannot tell where the information was lost: it may be absent from the recorded signal, not extracted by the encoder, distorted when the decoded vector is handed to the generator, or discarded by the generator itself.
-Each of these hypotheses calls for a different remedy.
-Rather than proposing a new encoder, we follow the information through these four links of a plain pipeline (\cref{fig:pipeline}), intervening on one link at a time, on two public datasets recorded with different headsets, THINGS-EEG2~\cite{gifford2022things} and Alljoined-1~\cite{xu2024alljoined}, and we judge the images with DINOv2~\cite{oquab2024dinov2}, an image model that the pipeline never uses.
+Most papers improve the encoder and report only the final images, which cannot tell where the information was lost. It may be absent from the recorded signal, not extracted by the encoder, distorted when the decoded vector is handed to the generator, or discarded by the generator itself.
+Each of these hypotheses can be studied by following the information through these four links of a plain pipeline (\cref{fig:pipeline}), intervening on one link at a time, on two public datasets recorded with different headsets, THINGS-EEG2~\cite{gifford2022things} and Alljoined-1~\cite{xu2024alljoined}, and we judge the images with DINOv2~\cite{oquab2024dinov2}, an image model that the pipeline never uses.
 Our contributions are the following:
 \begin{itemize}[nosep,leftmargin=*]
   \item \textbf{Generation maps.} We measure which electrodes and time windows the generated image depends on, and find that they are the same as for the encoder (\cref{sec:signal}).

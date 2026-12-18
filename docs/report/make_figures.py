@@ -35,25 +35,30 @@ ALLJ_GRID, ALLJ_X = FIGS / "E8-alljoined.jpg", [112 + 160 * i for i in range(8)]
 ROW_Y = [2 + 160 * i for i in range(5)]
 
 
-def pipeline():
+def pipeline(col=4):
+    """THINGS-EEG2 subject 4, test image `col` of the E6/E7 grid: seen | generated, plain and after the MLP (E6)."""
     fig = plt.figure(figsize=(FULL, 1.25))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, FULL)
     ax.set_ylim(0, 1.25)
     ax.axis("off")
-    seen = tile(THINGS_GRID, THINGS_X[0], ROW_Y[0])
-    made = tile(THINGS_GRID, THINGS_X[0], ROW_Y[2])  # the same image, snapped (E5)
-    y, h = 0.62, 0.62
+    seen, plain, mlp = (tile(THINGS_GRID, THINGS_X[col], ROW_Y[r]) for r in (0, 1, 3))
+    y, h, gap = 0.62, 0.52, 0.04
+    x_mlp = FULL - 0.05 - h
+    x_plain = x_mlp - gap - h
     ax.imshow(seen, extent=(0.05, 0.05 + h, y - h / 2, y + h / 2))
     ax.text(0.05, y + h / 2 + 0.06, "seen image", ha="left", va="bottom")
-    ax.imshow(made, extent=(FULL - 0.05 - h, FULL - 0.05, y - h / 2, y + h / 2))
-    ax.text(FULL - 0.05, y + h / 2 + 0.06, "generated image", ha="right", va="bottom")
+    ax.imshow(plain, extent=(x_plain, x_plain + h, y - h / 2, y + h / 2))
+    ax.imshow(mlp, extent=(x_mlp, x_mlp + h, y - h / 2, y + h / 2))
+    ax.text(FULL - 0.05, y + h / 2 + 0.06, "generated images", ha="right", va="bottom")
+    ax.text(x_plain + h / 2, 0.12, "plain", ha="center", va="center", fontsize=7, color=BLUE)
+    ax.text(x_mlp + h / 2, 0.12, "after MLP", ha="center", va="center", fontsize=7, color=ORANGE)
     boxes = [  # (x centre, width, title, detail, link number, highlight)
-        (1.29, 0.9, "EEG", "63 electrodes, 1 s", 1, False),
-        (2.36, 0.9, "Encoder", "ShallowCNN", 2, False),
-        (3.43, 0.9, "CLIP vector", "ViT-H/14, 1024-d", None, False),
-        (4.50, 0.9, "Hand-off", "snap or MLP", 3, True),
-        (5.57, 0.9, "Generator", "SDXL-Turbo +\nIP-Adapter", 4, False),
+        (1.16, 0.82, "EEG", "63 electrodes\n1 s", 1, False),
+        (2.16, 0.82, "Encoder", "ShallowCNN", 2, False),
+        (3.16, 0.82, "CLIP vector", "ViT-H/14, 1024-d", None, False),
+        (4.16, 0.82, "Hand-off", "snap or MLP", 3, True),
+        (5.16, 0.82, "Generator", "SDXL-Turbo +\nIP-Adapter", 4, False),
     ]
     names = {1: "signal", 2: "encoder", 3: "hand-off", 4: "generator"}
     edges = [0.05 + h]
@@ -66,7 +71,7 @@ def pipeline():
             ax.text(x, 0.12, f"link {link}: {names[link]}", ha="center", va="center", fontsize=7,
                     color=ORANGE if hl else BLUE)
         edges += [x - w / 2, x + w / 2]
-    edges.append(FULL - 0.05 - h)
+    edges.append(x_plain)
     for a, b in zip(edges[0::2], edges[1::2]):
         ax.add_patch(FancyArrowPatch((a + 0.03, y), (b - 0.03, y), arrowstyle="-|>", mutation_scale=7,
                                      color=GREY, lw=0.8))
