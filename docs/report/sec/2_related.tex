@@ -2,20 +2,11 @@
 \label{sec:related}
 
 \paragraph{EEG-to-image decoding.}
-Progress was for a long time hampered by datasets recorded in block designs, where all images of a category are shown together, so that decoders could exploit slow drifts of the signal instead of the visual response~\cite{li2021perils}.
-Two recent datasets avoid this confound and are the ones we rely on.
-THINGS-EEG2~\cite{gifford2022things} recorded 10 participants with 63 EEG channels at 1000\,Hz while they viewed more than 16,000 object images from the THINGS database~\cite{hebart2019things} in a rapid serial visual presentation, each image being shown for 100\,ms with a new image every 200\,ms, and it has become the standard benchmark for EEG-based image decoding.
-Alljoined-1~\cite{xu2024alljoined} recorded 8 participants with a 64-electrode BioSemi headset while they viewed natural scenes from the Natural Scenes Dataset~\cite{allen2022nsd}, themselves drawn from MS-COCO~\cite{lin2014coco}, with a slower presentation of 300\,ms per image followed by 300\,ms of blank screen.
-On these data, NICE~\cite{song2024nice} trains a small convolutional encoder, close to ShallowConvNet~\cite{schirrmeister2017deep}, to match CLIP~\cite{radford2021clip} image embeddings with a contrastive loss, and ATM~\cite{li2024atm} replaces it with a transformer encoder and generates images with SDXL and an IP-Adapter~\cite{ye2023ipadapter}.
-NeuroCLIP~\cite{wang2025neuroclip} keeps the CLIP backbone frozen but adapts the image side with learned visual prompt tokens and a projection head, and restricts the EEG to 17 occipital and parietal electrodes, reaching 63.2\% top-1 retrieval on THINGS-EEG2 with averaged repeats.
-Its best variant, however, is built on a ViT-B/32 image space and a learned projection of it, which the ViT-H/14 IP-Adapter used by current generators cannot read; it reports retrieval only.
-Between the decoded vector and the generator, MindEye~\cite{scotti2023mindeye} and ATM insert a diffusion prior that generates a plausible image embedding conditioned on the decoded one, as DALL-E~2 does for text~\cite{ramesh2022dalle2}.
-We reuse these ingredients and do not propose a new encoder; our contribution lies in the analysis of where such a pipeline loses information, and in a correction of the vector it passes to the generator.
+Early EEG decoding was confounded by block designs~\cite{li2021perils}, which THINGS-EEG2~\cite{gifford2022things,hebart2019things} and Alljoined-1~\cite{xu2024alljoined,allen2022nsd,lin2014coco} avoid.
+NICE~\cite{song2024nice} aligns a ShallowConvNet-like encoder~\cite{schirrmeister2017deep} with CLIP image embeddings.
+ATM~\cite{li2024atm} generates images with SDXL and an IP-Adapter~\cite{ye2023ipadapter}, through a diffusion prior as in MindEye~\cite{scotti2023mindeye} and DALL-E~2~\cite{ramesh2022dalle2}, and a blurry image decoded from the EEG.
+NeuroCLIP~\cite{wang2025neuroclip} reaches 63.2\% top-1 retrieval with a prompt-tuned CLIP, in a ViT-B/32 space that the generator cannot read.
 
 \paragraph{Explainability and embedding inversion.}
-Occlusion~\cite{zeiler2014visualizing} explains a model by measuring how much its score drops when part of the input is hidden.
-Perturbation maps of EEG decoders follow the same idea~\cite{schirrmeister2017deep} and have shown that decoders rely on physiologically plausible electrodes and frequency bands, but they explain the output of the decoder, not an image generated downstream from it.
-ATM~\cite{li2024atm} comes closest: it decodes from the electrodes of a single brain region, or from growing time windows, and shows the images generated in each case.
-Such ablations measure what a region or a window can carry on its own, which is a different question from what the images of a given pipeline depend on, and they are not compared with the corresponding encoder maps.
-MaskInversion~\cite{bousselham2024maskinversion} takes the reverse direction: it optimises an embedding at test time so that the explainability map of a frozen CLIP model matches a given mask, thereby improving the representation without modifying the model.
-We adopt its stance, which is to change the vector rather than the models, but not its target, since at test time we do not know the seen image and must therefore derive every correction from training images only.
+Perturbation maps~\cite{zeiler2014visualizing,schirrmeister2017deep} and ATM's region ablations explain the decoder, not the image generated downstream.
+MaskInversion~\cite{bousselham2024maskinversion} optimises an embedding while the model stays frozen; we adopt this stance without its target, since the seen image is unknown at test time, and learn our correction from training images only.

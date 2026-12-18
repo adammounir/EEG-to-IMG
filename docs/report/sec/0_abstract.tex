@@ -1,11 +1,15 @@
 \begin{abstract}
 EEG-to-image pipelines encode the brain response to a seen image into a CLIP image embedding, from which a pretrained diffusion model draws a new image.
 The generated images usually keep the category of the seen object, but rarely the object itself.
-Following the information through a plain pipeline on two public datasets, THINGS-EEG2 and Alljoined-1, we find that the encoded vector carries part of the seen object, mostly its category, but that the encoder, trained to tell images apart rather than to reproduce their embeddings, outputs vectors that do not resemble the real image embeddings the generator expects, so that some of this content is wasted.
+In this work, we follow the information through the four links of such a pipeline: the EEG signal, the encoder that maps it to a CLIP embedding, the hand-off of this embedding to the generator, and the generator itself.
+We use two public datasets, THINGS-EEG2 and Alljoined-1, and judge the generated images with DINOv2, an image model that the pipeline never uses.
+Occlusion maps show that the generated image relies on the same EEG as the encoder, namely posterior electrodes between 100 and 400\,ms after image onset.
+The encoded vector carries part of the seen object, mostly its category, but it does not resemble the real image embeddings the generator expects, so that part of this content is wasted.
+Improving the encoder's retrieval does not solve this: an encoder trained on another target retrieves the seen image twice as often, yet yields barely better images.
 We show that correcting the vector between the two frozen models recovers part of this loss.
 We propose a correction network, trained on the encoder's errors on held-out images, that modifies the encoded vector before generation.
 It requires no change to the encoder or the generator, and can be added to any pair in which the generator reads the space that the encoder predicts.
-On THINGS-EEG2, it raises image identification from 0.636 to 0.724, where chance is 0.5 and generating from the true embeddings gives 1.000.
-On Alljoined-1, it must be fine-tuned on the errors of the new encoder (0.633 to 0.676), and a training-free variant, which replaces the vector by its nearest real image embeddings, does better (0.712).
+On THINGS-EEG2, it raises the identification of the generated images from 0.636 to 0.724, where chance is 0.5 and images generated from the true embeddings reach 1.000.
+On Alljoined-1, it must be fine-tuned on the errors of the new encoder (0.633 to 0.676).
 Most of the gap to the true embeddings remains, and lies in what the encoded vector does not contain.
 \end{abstract}

@@ -2,34 +2,15 @@
 \label{sec:discussion}
 
 \paragraph{Retrieval is not generation.}
-NICE~\cite{song2024nice}, ATM~\cite{li2024atm} and NeuroCLIP~\cite{wang2025neuroclip} compare encoders mainly by their retrieval accuracy, and NeuroCLIP reaches 63.2\% top-1 on THINGS-EEG2, well above the 16.1\% of our plain encoder.
-We chose a plain encoder on purpose and do not claim that it competes with these models.
-Our results, however, show that a retrieval gain does not necessarily reach the images: an encoder that doubled retrieval produced no better images once its vector was translated for the generator (\cref{sec:encoder}), and, on the subject where we tested it, an encoder trained in the generator's raw space doubled retrieval without producing better images (\cref{sec:handoff}).
-NeuroCLIP faces the same situation, since its best variant aligns the EEG with a tuned ViT-B/32 space that the ViT-H/14 IP-Adapter cannot read, so that its retrieval gain would have to cross a hand-off before it could improve an image.
-Whether it would survive is an open question, and we suggest that new encoders be evaluated on generated images as well.
+NeuroCLIP reaches 63.2\% top-1 retrieval, far above our plain encoder (16.1\%, the value reported for NICE in~\cite{wang2025neuroclip}), but our results show that a retrieval gain must cross the hand-off before it reaches the images, and NeuroCLIP's ViT-B/32 space cannot even be read by the generator; new encoders should also be evaluated on generated images.
 
 \paragraph{Electrode selection.}
-The posterior electrodes selected by our generation map are exactly the 17 occipital and parietal electrodes that NeuroCLIP uses, and NeuroCLIP's ablation reports that the occipital electrodes alone even outperform all electrodes (55.2\% against 51.6\% top-1).
-ATM reaches the opposite conclusion, as all brain regions together give its best retrieval and its best images~\cite{li2024atm}, and so do we.
-On seven held-out THINGS-EEG2 subjects, restricting our encoder to these 17 electrodes lowers its averaged top-5 by 2.2 points, although not significantly ($p=0.17$), and additionally shortening the window to the 0.1--0.6\,s suggested by the maps lowers it by 6.1 points in total, so that most of the loss comes from the window.
-On single trials, by contrast, restricting both the electrodes and the window slightly helps (+0.6 points), which suggests that the discarded signal is mostly noise in a single trial but carries information that averaging makes usable.
-The disagreement with NeuroCLIP may come from the encoder: its best encoder is a single linear layer over every electrode and time point of its input, whose number of weights grows with the number of electrodes and which may therefore overfit more easily when given all of them, whereas the ShallowCNN shares its filters across time and has far fewer weights per electrode.
-We did not test this explanation, but the comparison shows that the benefit of a selection depends on the encoder.
+Our generation map selects exactly NeuroCLIP's 17 posterior electrodes, and NeuroCLIP finds that occipital electrodes alone outperform all electrodes (55.2\% against 51.6\% top-1).
+ATM, like us, finds all electrodes best~\cite{li2024atm}: on seven held-out subjects, these 17 electrodes lower our averaged top-5 by 2.2 points (n.s.), and the window suggested by the maps by 6.1 points in total, so the benefit of a selection depends on the encoder.
 
-\paragraph{Diffusion priors and the hand-off.}
-MindEye~\cite{scotti2023mindeye} and ATM pass the decoded vector through a diffusion prior before generation.
-ATM reports better images with its two-stage generator, which adds the prior together with a low-level pathway, and its prior is fine-tuned on pairs drawn from ImageNet, which contains over a million images.
-With the 33,000 pairs of THINGS-EEG2, our prior was below no correction at all on the validation images of subject 0 (2-way of at most 0.606 against 0.658), whereas a direct correction trained with a regression and a contrastive loss reached 0.682.
-This is consistent with the amount of training data being decisive, although the two settings differ in more than data: a prior learns the distribution of image embeddings, and needs many pairs to also learn its dependence on the EEG.
-Snapping avoids this requirement altogether: it needs no training, gives most of the gain on THINGS-EEG2 (0.714, against 0.724 for the learned correction), and the best images on Alljoined-1, where only 574 training images are available.
-In the data regimes typical of EEG, snapping and a direct correction are therefore strong baselines against which prior-based pipelines should be compared.
-
-\paragraph{Spatial information and absolute scores.}
-ATM uses the same generator family as ours, SDXL or SDXL-Turbo with an IP-Adapter, but also conditions it on a blurry image decoded from the EEG, which is consistent with our observation that pixel-level metrics barely move as long as the generator receives a single global vector (\cref{sec:benchmark}).
-ATM reports its reconstruction metrics for its best subject, whereas we report means over all subjects, so we compare methods within our pipeline rather than with published numbers; the corrections we propose act on the vector only and should remain compatible with such richer generators.
+\paragraph{Correction or prior.}
+ATM reports better images with a two-stage generator that adds a diffusion prior, fine-tuned on ImageNet-scale pairs, together with a low-level pathway.
+With the 33,000 pairs of THINGS-EEG2, our prior fell below no correction whereas the correction network improved the images, which suggests that a direct correction suits the data regimes of EEG; adding a regression term to the encoder's loss, as ATM does, is left to future work.
 
 \paragraph{Limitations.}
-We studied one encoder architecture and one generator; the weight of each link may differ for stronger encoders or richer generators.
-The Alljoined-1 results rest on three seeds, which is too few for a statistical test across seeds.
-The learned correction gained little on validation images (+0.024, within the interval) but much more on test images; test EEG averages 80 repeats against 4 for validation, which may explain the difference, but we did not test this hypothesis.
-Finally, snapping can only point to concepts present in the training set, so its gain reflects semantic closeness rather than the recovery of the exact object.
+We studied one encoder architecture and one generator, the Alljoined-1 results rest on three seeds, and the correction network must be retrained for each encoder.

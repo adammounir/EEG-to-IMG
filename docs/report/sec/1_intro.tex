@@ -2,44 +2,26 @@
 \label{sec:intro}
 
 Decoding what a person sees from their brain activity has progressed rapidly over the last few years.
-Using functional magnetic resonance imaging (fMRI), recent methods reconstruct seen images with striking fidelity~\cite{takagi2023high,scotti2023mindeye}, and even short videos~\cite{gong2024neuroclips}, largely by mapping brain responses into the embedding space of a pretrained vision--language model such as CLIP~\cite{radford2021clip} and letting a pretrained diffusion model draw from it.
-However, fMRI measures the slow haemodynamic response of the brain, which unfolds over several seconds, and it requires a scanner that is expensive, immobile and unsuited to everyday use.
-Electroencephalography (EEG) offers the opposite trade-off: it is cheap, portable and follows neural activity at the millisecond scale, which makes it a natural candidate for practical brain--computer interfaces, but the signal it records is weak and noisy, mainly because it is collected through the skull and the scalp.
+With functional magnetic resonance imaging (fMRI), recent methods reconstruct seen images with striking fidelity~\cite{takagi2023high,scotti2023mindeye}, and even short videos~\cite{gong2024neuroclips}, by mapping brain responses into the embedding space of a pretrained model such as CLIP~\cite{radford2021clip} and letting a diffusion model draw from it.
+fMRI, however, is slow, expensive and immobile.
+Electroencephalography (EEG) offers the opposite trade-off: it is cheap, portable and follows neural activity at the millisecond scale, which makes it a natural candidate for practical brain--computer interfaces.
 
-Indeed, EEG captures neuronal activity with electrodes placed on the head, each of which measures the difference of electric potential between its location and a reference.
-This potential does not originate from individual action potentials, which are too brief and too local to be seen from outside the head, but from the summed postsynaptic currents of large populations of cortical pyramidal neurons~\cite{buzsaki2012origin,nunez2006electric}.
-Because these neurons are aligned perpendicular to the cortical surface, their currents add up when they are activated synchronously, and a measurable signal at the scalp typically requires several square centimetres of cortex acting together.
-On its way to the electrodes, this signal is attenuated and spatially smeared by the cerebrospinal fluid, the skull and the scalp, so that each electrode records a mixture of many sources, with amplitudes of only a few to a few tens of microvolts~\cite{nunez2006electric}.
-The resulting recording therefore has an excellent temporal resolution but a coarse spatial one, and it is further contaminated by eye movements, muscle activity, line noise and the ongoing background activity of the brain, whose amplitude is often larger than that of the response of interest.
+EEG measures, with electrodes on the scalp, the summed postsynaptic currents of large populations of cortical pyramidal neurons that are activated synchronously~\cite{buzsaki2012origin,nunez2006electric}.
+On its way to the electrodes, this signal is attenuated and smeared by the skull and the scalp, so that each electrode records a mixture of many sources of only a few microvolts, contaminated by eye and muscle activity and by the ongoing activity of the brain.
+When a person views an image, the visual cortex produces a response over occipital and parietal electrodes within the first few hundred milliseconds~\cite{luck2014introduction}, and magnetoencephalography shows that the identity of the seen object becomes decodable within about 100\,ms~\cite{cichy2014resolving}.
+The information about the image is thus present in the signal, but with a low single-trial signal-to-noise ratio, which is usually raised by averaging repeated presentations of the same image.
 
-When a person views an image, the visual cortex produces an event-related response that is mostly visible over occipital and parietal electrodes and unfolds within the first few hundred milliseconds after image onset~\cite{luck2014introduction}.
-Magnetoencephalography (MEG), which records the same neural currents through their magnetic field, shows that the identity of the seen object becomes decodable from this response within about 100\,ms after onset, first in the form of low-level visual features and then of increasingly categorical representations~\cite{cichy2014resolving}.
-The information about the image is thus present in the signal, but in a single trial it is buried under the background activity, and the usual remedy is to average several repetitions of the same image, which raises the signal-to-noise ratio at the cost of recording time.
-The main obstacle to EEG-based visual decoding is therefore not the absence of information, but the low signal-to-noise ratio with which this information is recorded.
+On large datasets in which participants view thousands of natural images~\cite{gifford2022things,xu2024alljoined}, recent work maps the EEG onto the CLIP embedding of the seen image with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip}, and the best encoders now rank the seen image first among 200 candidates in most cases (63.2\% top-1~\cite{wang2025neuroclip}).
+A pretrained diffusion model can then draw a new image from the decoded vector~\cite{li2024atm,xu2024alljoined}.
+The generated images, however, usually keep the category of the seen object (a food, an animal, a vehicle), but rarely the object itself.
 
-Building on large datasets in which participants view thousands of natural images, recent work maps the EEG recorded while a person views an image to the CLIP embedding of that image with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip}.
-This alignment has progressed quickly: when the repetitions of a test image are averaged, the best encoders now rank the seen image first among 200 candidates in most cases (63.2\% top-1~\cite{wang2025neuroclip}).
-Going further, a pretrained diffusion model can draw an image from the decoded vector~\cite{li2024atm,xu2024alljoined}, turning retrieval among known images into the generation of new ones.
-The generated images, however, share a recurring pattern: they often keep the category of the seen one (a food, an animal, a vehicle), but rarely the object itself.
-
-Most papers improve one component of this pipeline, usually the encoder, and report the final images.
-However, when the generated images are poor, it is difficult to identify where the information was lost: it may be absent from the recorded signal, not extracted by the encoder, distorted when the decoded vector is handed to the generator, or discarded by the generator itself.
-Each of these hypotheses calls for a different remedy, and the final images alone cannot tell them apart.
-Thus, rather than proposing a new encoder, we developed a methodology to follow the information through the four links of a plain pipeline (\cref{fig:pipeline}):
-\begin{enumerate*}[label=(\arabic*)]
-  \item the \emph{signal}: which electrodes and moments carry the image;
-  \item the \emph{encoder}: how much of it reaches the vector;
-  \item the \emph{hand-off}: which vector is given to the generator;
-  \item the \emph{generator}: how much of its input it keeps.
-\end{enumerate*}
-We tested each link in turn, intervening on it while keeping the others fixed, in order to determine where the information is lost and how this loss can be reduced to generate better images.
-To avoid rewarding the generator's own input space, the images are judged by DINOv2~\cite{oquab2024dinov2}, an image model that the pipeline never uses.
-The main analysis is conducted on THINGS-EEG2~\cite{gifford2022things}, and every conclusion is then tested on Alljoined-1~\cite{xu2024alljoined}, which differs in headset, stimuli and amount of training data.
-
+Most papers improve the encoder and report only the final images, which cannot tell where the information was lost: it may be absent from the recorded signal, not extracted by the encoder, distorted when the decoded vector is handed to the generator, or discarded by the generator itself.
+Each of these hypotheses calls for a different remedy.
+Rather than proposing a new encoder, we follow the information through these four links of a plain pipeline (\cref{fig:pipeline}), intervening on one link at a time, on two public datasets recorded with different headsets, THINGS-EEG2~\cite{gifford2022things} and Alljoined-1~\cite{xu2024alljoined}, and we judge the images with DINOv2~\cite{oquab2024dinov2}, an image model that the pipeline never uses.
 Our contributions are the following:
 \begin{itemize}[nosep,leftmargin=*]
-  \item \textbf{Generation maps.} Explainability maps of EEG encoders explain the vector produced by the encoder, and region ablations~\cite{li2024atm} measure what a subset of electrodes can carry on its own; neither measures what the image generated by a given pipeline depends on. We map it directly, by measuring how the identification of the image drops when parts of the EEG are replaced, and compare this map with the encoder's: both rely on the same posterior electrodes and the same 100--400\,ms window (\cref{sec:signal}).
-  \item \textbf{Correcting the vector between two frozen models.} Inspired by MaskInversion~\cite{bousselham2024maskinversion}, which edits an embedding while the model stays frozen, we correct the decoded vector before it reaches the generator, using training images only. A training-free snapping onto the nearest real image embeddings and a correction learned from the encoder's errors give our best images on both datasets, without retraining the encoder or the generator (\cref{sec:handoff}).
-  \item \textbf{Negative results that locate the losses.} A better encoder does not help once its vector is translated into the generator's space (\cref{sec:encoder}), and corrections applied on the generator side fail (\cref{sec:generator}). Together with the positive results, they delimit where information is lost and where it can still be recovered.
+  \item \textbf{Generation maps.} We measure which electrodes and time windows the generated image depends on, and find that they are the same as for the encoder (\cref{sec:signal}).
+  \item \textbf{A loss at the hand-off.} The encoder outputs vectors that point to the right neighbourhood of images but do not resemble real image embeddings, so that the generator wastes part of their content, and improving the encoder's retrieval does not help (\cref{sec:encoder,sec:handoff}).
+  \item \textbf{A correction between two frozen models.} Inspired by MaskInversion~\cite{bousselham2024maskinversion}, we correct the vector before generation with a network trained on the encoder's errors, which improves the images on both datasets without using any test image (\cref{sec:handoff}).
 \end{itemize}
-Code and all results are available at \url{https://github.com/adammounir/EEG-to-IMG}.
+Code and results are available at \url{https://github.com/adammounir/EEG-to-IMG}.

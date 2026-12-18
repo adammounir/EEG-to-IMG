@@ -6,161 +6,92 @@
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}llcc@{}}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-Generated from & Link & THINGS-EEG2 & Alljoined-1 \\
+Generated from & THINGS-EEG2 & Alljoined-1 \\
 \midrule
-True CLIP embedding (ceiling) & -- & 1.000 & 0.999 \\
-Plain prediction & -- & 0.636 {\scriptsize$\pm$0.028} & 0.633 {\scriptsize$\pm$0.017} \\
+True CLIP embedding (ceiling) & 1.000 & 0.999 \\
+Plain prediction & 0.636 {\scriptsize$\pm$0.028} & 0.633 {\scriptsize$\pm$0.017} \\
 \midrule
-Snap, $K=20$ & 3 & 0.714 {\scriptsize$\pm$0.023} & \textbf{0.712} {\scriptsize$\pm$0.012} \\
-Learned correction & 3 & \textbf{0.724} {\scriptsize$\pm$0.020} & 0.621 {\scriptsize$\pm$0.016} \\
-\quad fine-tuned on Alljoined & 3 & -- & 0.676 {\scriptsize$\pm$0.012} \\
-DINOv2 encoder + snap$^\dagger$ & 2, 3 & 0.721 {\scriptsize$\pm$0.036} & \textbf{0.713} {\scriptsize$\pm$0.018} \\
-Generator-side correction & 4 & 0.715 {\scriptsize$\pm$0.033} & 0.657 {\scriptsize$\pm$0.031} \\
+Correction network & \textbf{0.724} {\scriptsize$\pm$0.020} & 0.621 {\scriptsize$\pm$0.016} \\
+\quad fine-tuned on Alljoined-1 & -- & 0.676 {\scriptsize$\pm$0.012} \\
+Snapping, $K=20$ & 0.714 {\scriptsize$\pm$0.023} & \textbf{0.712} {\scriptsize$\pm$0.012} \\
+DINOv2 encoder + snapping$^\dagger$ & 0.721 {\scriptsize$\pm$0.036} & \textbf{0.713} {\scriptsize$\pm$0.018} \\
+Generator-side correction & 0.715 {\scriptsize$\pm$0.033} & 0.657 {\scriptsize$\pm$0.031} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{\textbf{Image identification} (DINOv2 2-way, chance 0.5), mean $\pm$ SD over 10 subjects (THINGS-EEG2, 200 test images each) or 3 seeds (Alljoined-1, 192 test images). On Alljoined the learned correction is applied zero-shot, then fine-tuned. The generator-side correction starts from the learned one. $^\dagger$Neighbours are found in a DINOv2 space, so this judge may favour the row; see \cref{tab:benchmark}.}
+\caption{\textbf{Image identification} (DINOv2 2-way, chance 0.5), mean $\pm$ SD over 10 subjects (THINGS-EEG2, 200 test images) or 3 seeds (Alljoined-1, 192 test images). $^\dagger$Neighbours are found in a DINOv2 space, so this judge may favour the row.}
 \label{tab:main}
 \end{table}
 
-\subsection{The gap to a perfect decoder}
-\label{sec:gap}
-The plain pipeline reaches a DINOv2 2-way identification of 0.636 $\pm$ 0.028 over the 10 THINGS-EEG2 subjects (\cref{tab:main}).
-Every subject is above chance, with 95\% intervals that exclude 0.5, so the generated images do carry information about the seen ones; yet the score remains far from the ceiling of 1.000 reached when the generator receives the true CLIP embeddings.
-The examples of \cref{fig:examples} (second row) illustrate what survives: a flamingo becomes a black bird, a pile of jelly beans a pile of round coloured objects, and a bullet a thin dark stick.
-The category and the coarse shape are often preserved, whereas the identity of the object is not.
-The question is therefore not whether the EEG drives the images, but at which link the remaining information is lost.
+\subsection{The generator and the judge on their own}
+\label{sec:check}
+We first generated each of the 200 THINGS-EEG2 test images from its true CLIP embedding (\cref{fig:check}).
+The generator works, but it does not copy: the DINOv2 cosine similarity between a seen image and its generated image is $0.713 \pm 0.171$, and falls below 0.5 for 20 images.
+A generated image is nevertheless far closer to its own seen image than to the others (mean cosine 0.015), so that it wins 99.96\% of the 2-way comparisons and is ranked first among the 200 images in 97.5\% of cases.
+The generator thus preserves the identity of an image, though not all its details, and true embeddings define the ceiling (2-way 1.000).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{fig/maps.pdf}
-\caption{\textbf{Encoder and generation maps} (THINGS-EEG2, 10 subjects, mean $\pm$ s.e.m.). Share of the above-chance score removed when one scalp region (top) or one 100\,ms window (bottom) is replaced by another image's EEG. Blue: retrieval of the predicted vector. Orange: identification of the generated image.}
+\includegraphics[width=\linewidth]{fig/generator_check.pdf}
+\caption{\textbf{The generator from a perfect input.} Seen test images (top), images generated from their true CLIP embeddings (bottom), and their DINOv2 cosine, at the 10th to 90th percentiles of this similarity.}
+\label{fig:check}
+\end{figure}
+
+\subsection{The gap to a perfect decoder}
+\label{sec:gap}
+From the EEG, the plain pipeline reaches a 2-way score of 0.636 on THINGS-EEG2 and 0.633 on Alljoined-1 (\cref{tab:main}).
+Every subject is above chance, but far from the ceiling.
+The examples of \cref{fig:examples} show what survives: a flamingo becomes a black bird, a pile of jelly beans a pile of round coloured objects.
+The category and the coarse shape are preserved, the identity of the object is not.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{fig/maps.pdf}
+\caption{\textbf{Encoder and generation maps} (THINGS-EEG2, 10 subjects, mean $\pm$ s.e.m.): share of the above-chance score removed when one scalp region (top) or one 100\,ms window (bottom) is replaced by another image's EEG. Blue: predicted vector. Orange: generated image.}
 \label{fig:maps}
 \end{figure}
 
 \subsection{Link 1: the generator uses the same signal as the encoder}
 \label{sec:signal}
-If the generator relied on parts of the signal that the encoder does not use, or ignored parts that it does use, then explaining the encoder would not explain the images, and the loss could originate in a mismatch between the two.
-We therefore compare the encoder and generation maps (\cref{fig:maps}).
-Both point to the same signal: the parieto-occipital, occipital and parietal electrodes carry most of the information (normalised drops of 0.77 to 0.86), followed by the temporal ones (0.37 and 0.39), within a window between 100 and 400\,ms after onset.
-This topography and timing match the location and dynamics of the visual evoked response~\cite{luck2014introduction,cichy2014resolving}, which indicates that the encoder exploits genuine visual activity rather than artefacts such as eye movements, which would mostly affect frontal electrodes.
-The generation drop is significantly above zero for these four regions (Wilcoxon over subjects, $p \le 0.005$), so the images do depend on this signal.
-Moreover, no region or window differs between the two maps after correction for the 19 masks; the smallest uncorrected $p$ is 0.010, at 500--600\,ms, where late signal slightly helps retrieval but not the images.
-The generation map is about three times noisier than the encoder map, which is expected since a one-step generator turns small changes of its input into visibly different images.
-We conclude that the generator relies on no part of the signal that the encoder ignores: whatever is lost, it is not lost because the generator attends to the wrong part of the EEG.
-
-Using the maps as a preprocessing step, by restricting the input to the selected electrodes and window, does not improve decoding from averaged EEG, from which the images are generated (\cref{sec:discussion}).
-We therefore turn to what happens to the information once the encoder has read it.
-
-\begin{table}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Encoder target & CLIP & DINOv2 \\
-\midrule
-Retrieval, averaged top-1 (\%) & 16.1 {\scriptsize$\pm$5.0} & \textbf{34.2} {\scriptsize$\pm$8.2} \\
-Retrieval, averaged top-5 (\%) & 42.1 {\scriptsize$\pm$5.4} & \textbf{65.6} {\scriptsize$\pm$8.4} \\
-CLIP-space 2-way, after mapper & \textbf{0.811} {\scriptsize$\pm$0.034} & 0.724 {\scriptsize$\pm$0.025} \\
-Images, Inception 2-way & \textbf{0.583} {\scriptsize$\pm$0.011} & 0.577 {\scriptsize$\pm$0.017} \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{\textbf{A better encoder is not enough} (THINGS-EEG2, 10 subjects). Retrieval is measured in each encoder's own space. The DINOv2 route reaches the generator through a DINOv2$\to$CLIP mapper learned on images. Images are judged with Inception, since DINOv2 would favour this route. Ceilings: 0.992 (true CLIP), 0.949 (true DINOv2 through the mapper).}
-\label{tab:encoder}
-\end{table}
+The two maps, however, point to the same signal (\cref{fig:maps}): parieto-occipital, occipital and parietal electrodes (normalised drops of 0.77 to 0.86), then temporal ones, between 100 and 400\,ms after onset, as expected from the visual evoked response~\cite{luck2014introduction,cichy2014resolving}.
+The generation drop is significant for these regions (Wilcoxon, $p \le 0.005$), and no region or window differs between the two maps after correction for the 19 masks.
+No information is thus lost through a mismatch between what the encoder and the generator rely on.
+Restricting the input to the selected electrodes and window, on the other hand, does not improve decoding from averaged EEG (\cref{sec:discussion}).
 
 \subsection{Link 2: a better encoder is not enough}
 \label{sec:encoder}
-A natural suspect for the next link is the target of the encoder.
-CLIP embeddings are trained to align images with their captions and therefore emphasise semantic content, which may not be the content that EEG reflects best.
-To test this hypothesis, we trained the same encoder to predict DINOv2 features instead (layer 16 of DINOv2-L, mean over tokens), which are learned from images alone.
-Retrieval doubles: averaged top-1 rises from 16.1\% to 34.2\%, in every subject (\cref{tab:encoder}), which shows that the EEG is considerably easier to align with self-supervised visual features than with CLIP.
-The generator, however, only reads CLIP vectors, so the DINOv2 predictions must be translated, which we do with a mapper from DINOv2 to CLIP learned on images alone.
-This mapper is accurate on true features, which keep a CLIP-space 2-way of 0.995 once mapped.
-EEG predictions, on the other hand, do not survive it: once mapped, they become \emph{less} discriminative than the predictions of the CLIP encoder (0.724 against 0.811, in all 10 subjects), and the images they produce are no better (Inception 2-way 0.577 against 0.583, $p=0.28$; we use Inception here because DINOv2 would favour this route).
-A likely reason is that the mapper was trained on clean image features and receives noisy predictions, which lie in a different region of the space, where its behaviour is not constrained by training.
-The advantage of the better encoder is therefore lost after the encoder, at the moment its vector is handed over to the next model.
-This result, which we did not anticipate, shifts the question from how well the encoder decodes to how its output is passed on, which is the next link.
+CLIP emphasises semantic content, which may not be what EEG reflects best.
+Trained to predict DINOv2 features instead, the same encoder doubles its averaged top-1 retrieval, from 16.1\% to 34.2\%, in every subject.
+The generator, however, reads CLIP vectors, so the DINOv2 predictions must be translated by a mapper learned on images.
+This mapper is accurate on true features (CLIP-space 2-way 0.995), but the mapped EEG predictions become less discriminative than those of the CLIP encoder (0.724 against 0.811, in all 10 subjects), and their images are no better (Inception 2-way 0.577 against 0.583, $p=0.28$).
+The advantage of the better encoder is lost when its vector is handed to the next model.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{fig/examples.pdf}
-\caption{\textbf{Test images and what the pipeline draws from the EEG.} Rows use the same starting noise. Left: THINGS-EEG2, subject 4; the learned correction is trained on THINGS-EEG2. Right: Alljoined-1, seed 0; the correction is fine-tuned on Alljoined. Snapping can only return embeddings of training images, so it draws related content: on Alljoined, a bedroom becomes a bathroom and a skier a surfer.}
+\caption{\textbf{Test images and what the pipeline draws from the EEG.} Rows use the same starting noise. Left: THINGS-EEG2, subject 4. Right: Alljoined-1, seed 0, with the correction network fine-tuned on Alljoined-1. Bottom row: the DINOv2 encoder through the mapper (\cref{sec:encoder}). Snapping returns embeddings of training images, so it draws related content: a bedroom becomes a bathroom, a skier a surfer.}
 \label{fig:examples}
 \end{figure*}
 
-\subsection{Link 3: the hand-off is where the gains are}
+\subsection{Link 3: correcting the vector at the hand-off}
 \label{sec:handoff}
-An earlier experiment had already pointed in this direction.
-Training the encoder directly on raw CLIP targets, \ie in the space that the generator reads, doubles retrieval in that space for subject 0 (top-1 from 6.5\% to 13.5\%), yet the images are no better (0.574 against 0.589).
-Inspecting the predictions reveals why: the raw model ignores the component that all real image embeddings share, as its predictions have a cosine of 0.07 with the mean image embedding, against 0.62 for real embeddings, and the generator turns such vectors into abstract, painterly images.
-A vector can therefore be closer to the right image in the sense of retrieval and still be a poor input for the generator, which needs inputs that resemble real image embeddings.
+A vector can point to the right image and still be a poor input for the generator: an encoder trained in the raw CLIP space doubles retrieval for subject 0, yet its predictions ignore the component shared by all real image embeddings (cosine 0.07 with their mean, against 0.62), and its images are no better (0.574 against 0.589).
 
-This observation suggests leaving both models untouched and correcting the vector between them.
-\emph{Snapping} (\cref{eq:snap}), the simplest such correction, improves the images in every subject, from 0.636 to 0.714 ($p=0.002$), without any training (\cref{tab:main}).
-The gain is the same on Alljoined, from 0.633 to 0.712, in all three seeds, despite the different headset, stimuli and amount of training data.
-The EEG prediction is thus a good pointer to a neighbourhood of images, but a poor input on its own; averaging the real embeddings of this neighbourhood keeps the information that the prediction carries while restoring the statistics that the generator expects.
+We therefore correct the vector between the two frozen models.
+The \emph{correction network} gives the best images on THINGS-EEG2: 0.724, better than the plain prediction in all 10 subjects ($p=0.002$), with top-1 identification doubling from 3.7\% to 7.8\% (\cref{tab:main,fig:examples}).
+On the validation images of subject 0, it outperforms a diffusion prior trained on the same pairs (0.682 against at most 0.606), which even falls below no correction (0.658).
+Its gain does not come from pulling each vector towards its target, since the corrected vectors are further from their true embeddings than the plain predictions (cosine 0.25 against 0.40): the network keeps the directions that distinguish one image from another and discards those that mislead the generator.
+Trained on the errors of the THINGS-EEG2 encoders, it fails zero-shot on Alljoined-1 (0.621), where both headset and images change, and improves every seed once fine-tuned on 574 cross-validated pairs (0.676).
 
-The \emph{learned correction} goes one step further and gives the best images on THINGS-EEG2: 0.724 $\pm$ 0.020, better than the plain prediction in all 10 subjects ($p=0.002$) and than snapping in 7 of 10 ($p=0.049$), with top-1 identification doubling from 3.7\% to 7.8\%.
-On the validation images of subject 0, it also outperforms a diffusion prior, the usual tool for this step (0.682 against at most 0.606), which even falls below no correction (0.658; \cref{sec:discussion}).
-The gain does not come from making the vectors more realistic, however: the corrected vectors are further from their true embeddings than the plain predictions (cosine 0.25 against 0.40), yet they give better images.
-This suggests that the correction does not simply pull each prediction towards its target, but keeps the directions that distinguish one image from another while discarding those that mislead the generator.
+The training-free \emph{snapping} (\cref{eq:snap}) confirms that the problem lies at the hand-off: it improves every subject, from 0.636 to 0.714 ($p=0.002$), and gives the same gain on Alljoined-1 (0.633 to 0.712), where it is the best method.
+The number of neighbours matters little ($K=5$, 10 and 20 give 0.697, 0.710 and 0.714).
+The EEG prediction is thus a good pointer to a neighbourhood of images, but a poor input on its own.
+Since test concepts never appear in training, the neighbours remain related concepts rather than the seen object.
 
-Because it is trained on the errors of the THINGS-EEG2 encoders, the learned correction is tied to them.
-On Alljoined, it fails zero-shot (0.621, below the plain prediction), which is consistent with the change of both headset and images: in CLIP space, Alljoined test images are farther from the THINGS-EEG2 training images (mean nearest-neighbour cosine 0.62) than from the Alljoined training images (0.69).
-Fine-tuned on 574 cross-validated Alljoined pairs, it improves every seed (0.676), but snapping, which needs no training, remains better there, as can be expected when only a few hundred pairs are available to learn the errors of a new encoder.
-
-Finally, snapping gives the better encoder of \cref{sec:encoder} a second chance, because it does not require a mapper: the neighbours are found in the DINOv2 space of the encoder, and their CLIP embeddings are averaged.
-The images improve only slightly over snapping with the CLIP encoder (0.721 against 0.714, 5 of 10 subjects), although the gain is clearer on the distance metrics of \cref{tab:benchmark}.
-Since test concepts never appear in the training set, the neighbours remain related concepts rather than the seen object, whichever space is used to find them (\cref{fig:examples}).
-Once the hand-off works, a better encoder therefore adds little, which suggests that the limit has moved to what the training images and the generator can express.
-
-\subsection{Link 4: the generator is the remaining limit}
+\subsection{Link 4: the generator is the next limit}
 \label{sec:generator}
-Even after correction, information is lost inside the generator.
-The vectors of the learned correction identify their image with a CLIP-space 2-way of 0.93, whereas the images drawn from them reach only 0.72.
-On validation images, the CLIP embedding of a generated image has a cosine of only 0.385 with the vector it was drawn from, which means that the generator does not faithfully reproduce even the information it receives.
-We tried to close this gap from outside the generator, in the spirit of MaskInversion.
-A test-time loop moves the input by the error between its target, the corrected vector (never the true image), and the CLIP embedding of the image it produces.
-This loop diverges: after one step of size 0.25, DINOv2 2-way falls from 0.682 to 0.672, and after four steps to 0.520, close to chance.
-The generator thus does not respond to a change of its input with a corresponding change of its output, so that an error measured in its output space cannot simply be fed back to its input.
-A correction learned through a neural emulator of the generator fails as well: it looks excellent on the emulator (emulated 2-way from 0.83 to 0.94) but changes nothing on real images (0.715 against 0.724, \cref{tab:main}), presumably because the optimisation exploits regions where the emulator and the generator disagree.
-A genuine inversion would require gradients through SDXL, which our 16\,GB GPU could not afford, and fine-tuning the generator on EEG predictions therefore appears as the natural next step.
-
-\begin{table*}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4.2pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}lcccccccc|cc|cc@{}}
-\toprule
-& \multicolumn{8}{c|}{THINGS-EEG2, raw scores} & \multicolumn{2}{c|}{THINGS-EEG2} & \multicolumn{2}{c}{Alljoined-1} \\
-Method & PixCorr$\uparrow$ & SSIM$\uparrow$ & Alex(2)$\uparrow$ & Alex(5)$\uparrow$ & Incep$\uparrow$ & CLIP$\uparrow$ & Eff$\downarrow$ & SwAV$\downarrow$ & low & high & low & high \\
-\midrule
-Chance & 0.053 & 0.290 & 0.500 & 0.500 & 0.500 & 0.500 & 0.978 & 0.687 & 0\% & 0\% & 0\% & 0\% \\
-Plain prediction & 0.086 & 0.312 & 0.716 & 0.783 & 0.645 & 0.666 & 0.942 & 0.624 & 40\% & 21\% & 30\% & 20\% \\
-DINOv2 route (link 2) & 0.089 & 0.326 & 0.673 & 0.755 & 0.632 & 0.663 & 0.934 & 0.595 & 43\% & 22\% & -- & -- \\
-Snap, $K=20$ & 0.091 & 0.323 & 0.713 & 0.800 & 0.696 & 0.735 & 0.897 & 0.578 & 46\% & 31\% & 38\% & \textbf{32\%} \\
-Learned correction & 0.088 & 0.305 & \textbf{0.762} & \textbf{0.840} & 0.706 & 0.753 & 0.910 & 0.589 & 43\% & 32\% & \textbf{44\%} & 25\% \\
-DINOv2 encoder + snap & \textbf{0.096} & \textbf{0.333} & 0.723 & 0.805 & \textbf{0.710} & 0.739 & \textbf{0.883} & \textbf{0.562} & \textbf{52\%} & \textbf{34\%} & 41\% & \textbf{32\%} \\
-Generator-side correction & 0.082 & 0.302 & 0.753 & 0.833 & 0.690 & \textbf{0.758} & 0.914 & 0.590 & 40\% & 31\% & 40\% & 25\% \\
-True CLIP embedding & 0.245 & 0.350 & 0.931 & 0.991 & 0.999 & 1.000 & 0.388 & 0.267 & 100\% & 100\% & 100\% & 100\% \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{\textbf{The papers' eight metrics}~\cite{scotti2023mindeye}, mean over 10 subjects (THINGS-EEG2) or 3 seeds (Alljoined-1). AlexNet, Inception and CLIP are 2-way identification; EffNet-B and SwAV are distances. The last four columns rescale each metric from chance (0\%, measured on unrelated pairs) to the true-embedding ceiling (100\%), then average the four low-level (PixCorr, SSIM, AlexNet) and the four high-level metrics. On Alljoined, the learned correction is the fine-tuned one.}
-\label{tab:benchmark}
-\end{table*}
-
-\subsection{Comparison on standard metrics}
-\label{sec:benchmark}
-To relate our results to the literature, we finally report the eight metrics introduced by MindEye~\cite{scotti2023mindeye} (\cref{tab:benchmark}), which confirm the ranking obtained with DINOv2.
-Since the raw values of these metrics have very different ranges, we rescale each of them from chance to a perfect decoder and average the low-level and the high-level metrics separately.
-On this scale, the high-level score rises from about 20\% for the plain prediction to about a third on both datasets, and every clear gain comes from the hand-off.
-Pixel-level metrics, by contrast, barely move.
-This is expected, since the generator draws from a single global vector, which carries little information about the spatial layout of the seen image; recovering the layout would require conditioning the generator on a spatial representation decoded from the EEG as well.
+Even after correction, information is lost inside the generator: the corrected vectors identify their image with a CLIP-space 2-way of 0.93, whereas their images reach 0.72, and the CLIP embedding of a generated image has a cosine of only 0.385 with the vector it was drawn from.
+Corrections applied from outside the generator, by a test-time loop or through a learned emulator of the generator, did not improve the images (\cref{tab:main}).
+On the eight metrics of MindEye~\cite{scotti2023mindeye}, rescaled from chance (0\%) to the true embeddings (100\%), the high-level score rises from 21\% to 32\% on THINGS-EEG2, whereas pixel-level metrics barely move, as expected from a single global vector.

@@ -117,7 +117,7 @@ def maps():
 
 def examples(n_things=6, n_allj=4):
     """First columns of the grids made in E6/E7 (THINGS-EEG2, subject 4) and E8 (Alljoined, seed 0)."""
-    rows = ["seen", "plain (E2)", "snap (E5)", "learned\ncorrection\n(E6 / E8)", "DINOv2\nroute (E7)"]
+    rows = ["seen", "plain", "snapping", "correction\nnetwork", "DINOv2\nencoder\n+ mapper"]
     label_w, gap, pad = 0.62, 0.12, 0.02
     s = (FULL - label_w - gap - pad * (n_things + n_allj)) / (n_things + n_allj)
     head = 0.16
@@ -161,7 +161,7 @@ def seen_paths():
     return torch.load(THINGS, mmap=True, weights_only=False)["image_paths"]
 
 
-def square(path, size=256):
+def square(path, size=200):
     """Centre square of an image, resized."""
     im = Image.open(path).convert("RGB")
     s = min(im.size)
@@ -203,7 +203,7 @@ def grid(rows, labels, col_titles=None, label_w=0.5, under=None, width=COL, pad=
     """Images in rows (lists of PIL images), a label left of each row, optional titles above and text under."""
     n = len(rows[0])
     s = (width - label_w - pad * n) / n
-    head = 0.17 if col_titles else 0.02
+    head = 0.2 if col_titles else 0.02
     foot = 0.14 if under else 0.0
     H = head + len(rows) * (s + pad) + foot
     fig = plt.figure(figsize=(width, H))
@@ -249,7 +249,7 @@ def generator_check(percentiles=(10, 30, 50, 70, 90)):
     rows = [[square(paths[i]) for i in ids], [square(TRUE / f"{i}.png") for i in ids]]
     under = [f"{c['cos_own'][k]:.2f}" for k in picks]
     titles = [f"P{p}\n{c['concepts'][k]}" for p, k in zip(percentiles, picks)]
-    fig = grid(rows, ["seen", "generated\n(true\nembedding)"], titles, label_w=0.5, under=under)
+    fig = grid(rows, ["seen", "generated"], titles, label_w=0.55, under=under)
     fig.savefig(OUT / "generator_check.pdf", dpi=300)
     plt.close(fig)
     for p, k in zip(percentiles, picks):
