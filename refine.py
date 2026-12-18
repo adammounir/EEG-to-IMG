@@ -17,6 +17,8 @@ unchanged):
 For method selection without touching the test set, the held-out validation images of the first THINGS run are also
 refined and saved (<run>/refined-<method>-val.pt): generate and score them before reading any test image score.
 Writes <run>/refined-<method>.pt ({ids, emb}) for every run, for `generate.py --embeddings`, and refine-<method>.pt.
+refine-report.json: CLIP-space scores of every method (and of the true embeddings, method "true"), with cos_mean and
+cos_nn (cosine with the mean and the nearest training-image embedding) to show how real the embeddings look.
 """
 import argparse
 import json
@@ -194,14 +196,22 @@ def train_prior(x, y, x_val, y_val, mean, std, device, epochs=400, patience=40):
     return prior.eval()
 
 
-def describe(name, emb, true):
-    """CLIP-space agreement of refined embeddings with the true ones, as in the earlier checks."""
+def describe(name, emb, true, bank=None):
+    """CLIP-space agreement of refined embeddings with the true ones, as in the earlier checks.
+
+    bank (training-image embeddings): also how real the embeddings look, cosine with the mean training image (cos_mean)
+    and with the nearest training image (cos_nn).
+    """
     tw, rank = two_way(emb, true)
     sim = F.normalize(emb, dim=-1) @ F.normalize(true, dim=-1).T
     off = ~torch.eye(len(sim), dtype=torch.bool)
-    return {"method": name, "two_way": tw.mean().item(), "top1": (rank < 1).float().mean().item(),
-            "top5": (rank < 5).float().mean().item(), "cos_own": sim.diag().mean().item(),
-            "cos_other": sim[off].mean().item()}
+    out = {"method": name, "two_way": tw.mean().item(), "top1": (rank < 1).float().mean().item(),
+           "top5": (rank < 5).float().mean().item(), "cos_own": sim.diag().mean().item(),
+           "cos_other": sim[off].mean().item()}
+    if bank is not None:
+        out["cos_mean"] = F.cosine_similarity(emb, bank.mean(0, keepdim=True)).mean().item()
+        out["cos_nn"] = (F.normalize(emb, dim=-1) @ F.normalize(bank, dim=-1).T).max(1).values.mean().item()
+    return out
 
 
 def main():
@@ -257,7 +267,8 @@ def main():
         for name, f in refiners.items():
             out = f(val_x)
             torch.save({"ids": val_ids, "emb": out}, first / f"refined-{name}-val.pt")
-            report.append({"run": str(first), "split": "heldout-val", **describe(name, out, things["image_emb"][val_ids])})
+            report.append({"run": str(first), "split": "heldout-val",
+                           **describe(name, out, things["image_emb"][val_ids], train_imgs)})
             r = report[-1]
             print(f"held-out val {name:9s} 2-way {r['two_way']:.3f} top1 {r['top1']:.3f} cos own {r['cos_own']:.3f} "
                   f"other {r['cos_other']:.3f}", flush=True)
@@ -267,9 +278,12 @@ def main():
         datasets += [(run, alljoined, run_embeddings(run, alljoined, "test", device)) for run in args.alljoined_runs]
     with torch.no_grad():
         for run, data, (ids, emb) in datasets:
+            bank = data["image_emb"][data["stim"]["train"].unique()]
+            true = data["image_emb"][ids]  # reference row: how real embeddings score
+            report.append({"run": str(run), "split": "test", **describe("true", true, true, bank)})
             for name, f in refiners.items():
                 out = f(emb)
-                report.append({"run": str(run), "split": "test", **describe(name, out, data["image_emb"][ids])})
+                report.append({"run": str(run), "split": "test", **describe(name, out, true, bank)})
                 if name != "none":
                     torch.save({"ids": ids, "emb": out}, run / f"refined-{name}.pt")
                 r = report[-1]

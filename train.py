@@ -5,8 +5,10 @@
     python train.py --data data/things-eeg2_clip-vit-h.pt --subject 0 1 2 3 4 5 6 7 8 9
     python train.py --data data/things-eeg2_clip-vit-h.pt --demean --align --subject-layer       # one model, all subjects
     python train.py --data ... --encoder mapcnn --map-runs runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub*
+    python train.py --data data/things-eeg2_clip-vit-h.pt --loss mix --clip-weight 0.5 0.1 --subject 0   # CLIP + cosine
 
-Several values per flag run the whole grid. Each run writes runs/<data file name>/<encoder>-<loss>-seed<seed>[-sub<subject>]/.
+Several values per flag run the whole grid. Each run writes runs/<data file name>/<encoder>-<loss>-seed<seed>[-sub<subject>]/
+(<loss> = mix<clip weight> for --loss mix).
 """
 import argparse
 import json
@@ -31,6 +33,8 @@ def parse_args():
                    help="other image embeddings to predict (a .pt with image_emb, one row per image of --data)")
     p.add_argument("--encoder", nargs="+", default=["cnn"], choices=MODELS)
     p.add_argument("--loss", nargs="+", default=["clip"], choices=LOSSES)
+    p.add_argument("--clip-weight", nargs="+", type=float, default=[0.5],
+                   help="--loss mix: weight of the CLIP loss, the rest goes to the cosine to the target (losses.MixedLoss)")
     p.add_argument("--seed", nargs="+", type=int, default=[0])
     p.add_argument("--subject", nargs="+", type=int, default=[None], help="one model per subject (index into data['subjects'])")
     p.add_argument("--channels", nargs="+", default=None, help="keep only these EEG channels (names, case ignored)")
@@ -98,9 +102,11 @@ def retrieval_scores(pred, stim, subject, images):
     return scores
 
 
-def run(args, data, encoder, loss_name, seed, device, subject=None):
+def run(args, data, encoder, loss_name, seed, device, subject=None, clip_weight=None):
     set_seed(seed)
-    name = f"{encoder}-{loss_name}-seed{seed}" + ("" if subject is None else f"-sub{subject}")
+    loss_kw = {} if clip_weight is None else {"clip_weight": clip_weight}
+    label = loss_name if clip_weight is None else f"{loss_name}{clip_weight:g}"
+    name = f"{encoder}-{label}-seed{seed}" + ("" if subject is None else f"-sub{subject}")
     if args.channels:  # a selection never overwrites a full run; give --out for two selections of the same size
         name += f"-{len(args.channels)}ch"
     if args.window:
@@ -146,7 +152,7 @@ def run(args, data, encoder, loss_name, seed, device, subject=None):
                                                            data["meta"]["sfreq"], args.map_init, args.map_floor)
     model = build_model(encoder, n_chans, n_times, images.shape[1],
                         n_subjects if args.subject_layer else None, **kw).to(device)
-    criterion = build_loss(loss_name).to(device)
+    criterion = build_loss(loss_name, **loss_kw).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     decay = [p for p in model.parameters() if p.ndim >= 2]
     no_decay = [p for p in model.parameters() if p.ndim < 2] + list(criterion.parameters())
@@ -209,7 +215,7 @@ def run(args, data, encoder, loss_name, seed, device, subject=None):
         torch.save({"pred": test_pred.half().cpu(), "stim": data["stim"]["test"],
                     "subject": data["subject"]["test"]}, out / "test_preds.pt")
     result = {
-        "encoder": encoder, "loss": loss_name, "seed": seed, "subject": subject, "n_params": n_params,
+        "encoder": encoder, "loss": label, "seed": seed, "subject": subject, "n_params": n_params,
         "best_epoch": best_epoch, "val": val, "test": test, "test_per_subject": per_subject, "map": map_info,
         "history": history,
         "args": json.loads(json.dumps(vars(args), default=str)),  # paths (also in lists) as strings
@@ -233,9 +239,10 @@ def main():
         args.out = Path("runs") / Path(args.targets or args.data).stem
     for encoder in args.encoder:
         for loss_name in args.loss:
-            for seed in args.seed:
-                for subject in args.subject:
-                    run(args, data, encoder, loss_name, seed, device, subject)
+            for clip_weight in args.clip_weight if loss_name == "mix" else [None]:
+                for seed in args.seed:
+                    for subject in args.subject:
+                        run(args, data, encoder, loss_name, seed, device, subject, clip_weight)
 
 
 if __name__ == "__main__":

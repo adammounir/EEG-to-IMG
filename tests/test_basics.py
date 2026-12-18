@@ -14,11 +14,11 @@ from data import (SPLITS, check_splits, euclidean_align, hold_out_subject, make_
 from generate import snap, snap_raw, to_clip_space  # noqa: E402
 from score import benchmark, bootstrap_ci, score  # noqa: E402
 from occlusion import map_weights, other_image_trials, regions, windows  # noqa: E402
-from refine import Prior, Refiner, fit_ridge, train_mlp  # noqa: E402
+from refine import Prior, Refiner, describe, fit_ridge, train_mlp  # noqa: E402
 from bridge import fit_mappers  # noqa: E402
 from adapt import make_fold  # noqa: E402
 from invert import train_g  # noqa: E402
-from losses import ClipLoss, CosineMSE  # noqa: E402
+from losses import ClipLoss, CosineMSE, MixedLoss  # noqa: E402
 from metrics import average_repeats, retrieval  # noqa: E402
 from models import ShallowCNN, build_model, encode  # noqa: E402
 
@@ -34,6 +34,33 @@ def test_losses():
     assert CosineMSE()(y, y).item() == pytest.approx(0.0, abs=1e-6)
     clip = ClipLoss()
     assert clip(y, y).item() < clip(torch.randn(16, 32), y).item()
+
+
+def test_mixed_loss():
+    z, y, stim = torch.randn(16, 32), torch.randn(16, 32), torch.arange(16)
+    clip, cosine = ClipLoss()(z, y, stim), CosineMSE()(z, y)
+    assert MixedLoss(1.0)(z, y, stim).item() == pytest.approx(clip.item())
+    assert MixedLoss(0.0)(z, y, stim).item() == pytest.approx(cosine.item())
+    assert MixedLoss(0.3)(z, y, stim).item() == pytest.approx(0.3 * clip.item() + 0.7 * cosine.item())
+    # the cosine term pulls each prediction toward its own target, not only away from the others
+    assert MixedLoss(0.5)(y, y, stim).item() < MixedLoss(0.5)(2 * y + y.mean(0), y, stim).item()
+
+
+def test_mixed_loss_training_run(tmp_path):
+    cmd = [sys.executable, str(ROOT / "train.py"), "--data", "synthetic", "--loss", "mix", "--clip-weight", "0.3",
+           "--epochs", "2", "--out", str(tmp_path), "--device", "cpu"]
+    subprocess.run(cmd, check=True, capture_output=True)
+    result = json.loads((tmp_path / "cnn-mix0.3-seed0" / "metrics.json").read_text())
+    assert result["loss"] == "mix0.3" and "temperature" in result["history"][0]
+
+
+def test_describe_realism():
+    bank = torch.randn(50, 8) + 3
+    true = bank[:10]
+    r = describe("true", true, true, bank)
+    assert r["two_way"] == 1.0 and r["cos_own"] == pytest.approx(1.0) and r["cos_nn"] == pytest.approx(1.0)
+    assert r["cos_mean"] > describe("off", true - bank.mean(0), true, bank)["cos_mean"]
+    assert "cos_nn" not in describe("x", true, true)  # without a bank: the old fields only
 
 
 def test_clip_ignores_duplicate_images():

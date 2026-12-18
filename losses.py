@@ -40,8 +40,23 @@ class ClipLoss(nn.Module):
         return loss
 
 
-LOSSES = {"mse": CosineMSE, "clip": ClipLoss}
+class MixedLoss(nn.Module):
+    """clip_weight * ClipLoss + (1 - clip_weight) * CosineMSE: tell the images apart and match the target vector (ATM)."""
+
+    def __init__(self, clip_weight=0.5):
+        super().__init__()
+        self.clip, self.cosine, self.clip_weight = ClipLoss(), CosineMSE(), clip_weight
+
+    @property
+    def temperature(self):
+        return self.clip.temperature
+
+    def forward(self, z, y, stim=None):
+        return self.clip_weight * self.clip(z, y, stim) + (1 - self.clip_weight) * self.cosine(z, y)
 
 
-def build_loss(name):
-    return LOSSES[name]()
+LOSSES = {"mse": CosineMSE, "clip": ClipLoss, "mix": MixedLoss}
+
+
+def build_loss(name, **kw):
+    return LOSSES[name](**kw)
