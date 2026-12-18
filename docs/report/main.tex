@@ -1,0 +1,47 @@
+% Report of the EEG-to-IMG project, on the CVPR author kit (https://github.com/cvpr-org/author-kit).
+% Build: latexmk -pdf main.tex   (or upload this folder to Overleaf)
+% Figures: python docs/report/make_figures.py
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[pagenumbers]{cvpr}   % final version, with page numbers, no line ruler
+
+\input{preamble}
+\usepackage{adjustbox}  % shrinks a table only if it is wider than the column
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\def\confName{CVPR}
+\def\confYear{2027}
+
+\title{Where Does EEG-to-Image Generation Lose Information?}
+
+\author{Julien \TODO{surname} \qquad Adam Mounir \qquad Kenzo Dubreuil\\
+CentraleSup\'elec, Universit\'e Paris-Saclay\\
+{\small Deep Learning course project}
+}
+
+\begin{document}
+\maketitle
+% Page 1: title, then the abstract across the full page width, then the teaser figure,
+% then the two-column body. Both are `strip' environments (package cuted, see preamble.tex).
+\begin{strip}
+\begin{minipage}{\textwidth}  % starts in vertical mode, so the heading sits on its own line
+\input{sec/0_abstract}
+\end{minipage}
+\end{strip}
+\input{fig/teaser}
+\input{sec/1_intro}
+\input{sec/2_related}
+\input{sec/3_method}
+\input{sec/4_results}
+\input{sec/5_discussion}
+\input{sec/6_conclusion}
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+\end{document}

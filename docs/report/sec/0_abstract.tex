@@ -1,0 +1,11 @@
+\begin{abstract}
+EEG-to-image pipelines encode the brain response to a seen image into a CLIP image embedding, from which a pretrained diffusion model draws a new image.
+The generated images usually keep the category of the seen object, but rarely the object itself.
+Following the information through a plain pipeline on two public datasets, THINGS-EEG2 and Alljoined-1, we find that the encoded vector carries part of the seen object, mostly its category, but that the encoder, trained to tell images apart rather than to reproduce their embeddings, outputs vectors that do not resemble the real image embeddings the generator expects, so that some of this content is wasted.
+We show that correcting the vector between the two frozen models recovers part of this loss.
+We propose a correction network, trained on the encoder's errors on held-out images, that modifies the encoded vector before generation.
+It requires no change to the encoder or the generator, and can be added to any pair in which the generator reads the space that the encoder predicts.
+On THINGS-EEG2, it raises image identification from 0.636 to 0.724, where chance is 0.5 and generating from the true embeddings gives 1.000.
+On Alljoined-1, it must be fine-tuned on the errors of the new encoder (0.633 to 0.676), and a training-free variant, which replaces the vector by its nearest real image embeddings, does better (0.712).
+Most of the gap to the true embeddings remains, and lies in what the encoded vector does not contain.
+\end{abstract}

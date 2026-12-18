@@ -1,0 +1,55 @@
+\section{Method}
+\label{sec:method}
+
+\paragraph{Data.}
+On THINGS-EEG2~\cite{gifford2022things}, we use 63 electrodes and the first second after image onset, resampled to 120\,Hz.
+Since a new image appears every 200\,ms in this dataset, the window also contains the responses to the following images; because the presentation order is randomised, these responses are not correlated with the image of interest and act as additional noise rather than as a confound.
+For each subject, we split the 16,540 training images by image into 13,232 training and 3,308 validation images, so that no image appears in two splits, and we keep aside the 200 test images, which show concepts never seen in training and are repeated 80 times each.
+Decoding a test image therefore requires generalising to an object category absent from the training set, a stricter setting than recognising known categories.
+On Alljoined-1~\cite{xu2024alljoined}, we use the 64 electrodes at 120\,Hz, pool the 8 subjects into a single model, and split the images into 574 training, 194 validation and 192 test images, each with 4 to 8 repeats.
+With about 30 times fewer training images than THINGS-EEG2, together with a different headset and a different type of stimuli, this dataset serves to test whether our conclusions transfer, and we report the mean over three training seeds to account for the larger variance of such a small training set.
+On both datasets, the test EEG of an image is averaged over its repeats before decoding, which, for noise uncorrelated across trials, raises the signal-to-noise ratio in proportion to the square root of the number of repeats.
+
+\paragraph{Pipeline.}
+The encoder is a ShallowCNN close to ShallowConvNet and NICE~\cite{schirrmeister2017deep,song2024nice}: a temporal convolution (40 filters of 25 samples), a spatial convolution over all electrodes, batch normalisation, ELU, average pooling, dropout, and a linear layer, for a total of 0.7\,M parameters.
+This standard baseline is small enough for the data available per subject, and its temporal and spatial filters act on the same axes as our occlusion masks.
+It is trained from scratch, one model per subject on THINGS-EEG2, to predict the CLIP ViT-H/14 embedding (1024-d) of the seen image, z-scored per dimension.
+We use this CLIP model because it defines the input space of the IP-Adapter that conditions our generator, so that the predicted vector can be passed to the generator without any translation.
+The loss is the CLIP contrastive loss with a learned temperature, in which repeats of the same image are removed from the negatives, since pushing apart two trials of the same image would penalise the encoder for being consistent.
+We train with AdamW (learning rate $3\cdot10^{-4}$, weight decay 0.05, batch 128) and keep the epoch with the best validation retrieval.
+At inference, the prediction is mapped back to raw CLIP space by undoing the z-scoring and setting its norm to the mean norm of the training embeddings, so that it has the scale the IP-Adapter expects.
+The generator is SDXL-Turbo~\cite{sauer2023add} with the ViT-H IP-Adapter~\cite{ye2023ipadapter}, kept frozen, run in one step at $512^2$ pixels with an empty prompt and the same starting noise for every image.
+Two generated images therefore differ only through the vectors they were drawn from.
+
+\paragraph{Evaluation.}
+CLIP is part of the pipeline, so judging the images with CLIP would reward the generator's input space rather than the resemblance between the generated and the seen image.
+We therefore judge with DINOv2-L~\cite{oquab2024dinov2}, a self-supervised image model that is trained without text and never used by the pipeline.
+For each generated image, we compute the share of the other seen test images that are less similar to it than its own seen image, using the cosine similarity of DINOv2 features; this 2-way identification score has a chance level of 0.5.
+Images generated from the true CLIP embeddings reach 1.000 on THINGS-EEG2 and 0.999 on Alljoined, which shows that the generator and the judge together preserve almost all the identity of an image, and which defines the ceiling of a perfect decoder.
+We report 95\% bootstrap intervals over images and Wilcoxon signed-rank tests over subjects, and in \cref{sec:benchmark} we also report the eight metrics of MindEye~\cite{scotti2023mindeye} to allow comparison with the literature.
+Every method and hyperparameter is chosen on validation images, and test images are scored once.
+
+\paragraph{Generation maps (link 1).}
+To identify which parts of the signal drive the generated image, we hide one of 9 scalp regions, or one 100\,ms window, in every test trial.
+Rather than setting the hidden part to zero, which would produce an input unlike any seen during training, we replace it by the same part of a trial of another image, so that the signal keeps its statistics but loses what is specific to the image.
+The \emph{encoder map} is the resulting drop of the CLIP-space 2-way score of the predictions, and the \emph{generation map} is the drop of the DINOv2 2-way score of the images generated from them.
+Since the two scores have different ranges above chance, each drop is divided by the unmasked score minus 0.5, which expresses it as the share of the above-chance information that the mask removes and places both maps on the same scale.
+
+\paragraph{Corrections of the hand-off (link 3).}
+The hand-off is the step at which the predicted vector $\hat z$ is given to the generator.
+Both of our corrections act on $\hat z$ alone, leave the encoder and the generator unchanged, and use training images only, since the seen image is unknown at test time.
+\emph{Snapping} replaces $\hat z$ by the mean of the real image embeddings closest to it:
+\begin{equation}
+  v = \frac{1}{K}\sum_{i \in \mathcal{N}_K(\hat z)} y_i ,
+  \label{eq:snap}
+\end{equation}
+where $\mathcal{N}_K(\hat z)$ holds the $K=20$ training images whose z-scored CLIP embeddings are closest to $\hat z$ (cosine), and $y_i$ are their raw CLIP embeddings.
+The neighbours are searched in the z-scored space, in which the encoder was trained, while the average is taken in the raw space that the generator reads, so that the result is a combination of genuine image embeddings and shares their statistics.
+$K$ was fixed in advance, and snapping requires no training.
+
+The \emph{learned correction} is a residual MLP (two blocks of width 2048) from raw CLIP space to raw CLIP space, trained to map predictions to the true embeddings of their images.
+Its training pairs (prediction, true embedding) must be out of sample, since predictions on the encoder's own training images are overfitted and do not reflect the errors it makes on new images.
+Validation images provide such pairs, because the encoder never trained on them, and the 10 THINGS-EEG2 encoders give 33,080 of them.
+The loss is the mean squared error in normalised space plus a contrastive term (temperature 0.05), the first pulling each prediction towards its target and the second keeping corrected vectors of different images apart.
+On 330 held-out validation images, this model is chosen over ridge regression, an MLP trained with the squared error alone, and a conditional diffusion prior as in DALL-E~2 and MindEye, with classifier-free guidance $w \in \{1,3,6\}$.
+Alljoined has no spare validation predictions, so we obtain out-of-sample pairs by 5-fold cross-validation over its 574 training images, where an encoder trained on four folds predicts the fifth, and we fine-tune the THINGS-EEG2 correction on these pairs (learning rate $10^{-4}$).

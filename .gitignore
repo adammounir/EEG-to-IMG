@@ -5,7 +5,8 @@ __pycache__/
 .venv/
 *.pt
 
-docs/
+docs/*
+!docs/report/
 .ipynb_checkpoints/
 .env
 CLAUDE.local.md

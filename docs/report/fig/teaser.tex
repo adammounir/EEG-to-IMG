@@ -1,0 +1,8 @@
+\begin{strip}
+\centering
+\includegraphics[width=\linewidth]{fig/pipeline.pdf}
+\captionsetup{hypcap=false}
+\captionof{figure}{\textbf{The pipeline and its four links.} An encoder trained from scratch maps the EEG to a CLIP image embedding. A frozen generator draws an image from it. We ask at which link the seen image is lost. Our corrections act on the hand-off only: the encoder and the generator are not changed. The generated image here comes from snapping (\cref{sec:handoff}).}
+\captionsetup{hypcap=true}
+\label{fig:pipeline}
+\end{strip}

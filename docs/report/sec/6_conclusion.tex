@@ -1,0 +1,7 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Following the information through the four links of a plain EEG-to-image pipeline, on two datasets recorded with different headsets, locates the largest recoverable loss at the hand-off.
+The generated image depends on the same EEG as the encoder, so no information is lost through a mismatch between what the two rely on; a better encoder barely changes the images; and correcting the vector between the encoder and the generator yields every clear gain we measured, without retraining either model or using any test image.
+With this correction, the EEG takes the generated images about a third of the way from chance to a perfect decoder: the category of the seen object survives, but its exact identity rarely does.
+Since the generator then keeps only part of its input, recovering the identity will require adapting the generator to imperfect EEG predictions rather than improving the encoder alone.
