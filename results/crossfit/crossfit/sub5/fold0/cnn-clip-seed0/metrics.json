@@ -1,0 +1,334 @@
+{
+ "encoder": "cnn",
+ "loss": "clip",
+ "seed": 0,
+ "subject": null,
+ "n_params": 717344,
+ "best_epoch": 19,
+ "val": {
+  "trial": {
+   "top1": 0.004266786389052868,
+   "top5": 0.016393443569540977,
+   "inv_norm_rank": 0.7416790127754211,
+   "n_candidates": 3308
+  },
+  "avg_repeats": {
+   "top1": 0.009975816123187542,
+   "top5": 0.036577992141246796,
+   "inv_norm_rank": 0.8366137742996216,
+   "n_candidates": 3308
+  }
+ },
+ "test": {
+  "trial": {
+   "top1": 0.004663744010031223,
+   "top5": 0.0198675487190485,
+   "inv_norm_rank": 0.7438127398490906,
+   "n_candidates": 2647
+  },
+  "avg_repeats": {
+   "top1": 0.010578013025224209,
+   "top5": 0.0453343391418457,
+   "inv_norm_rank": 0.8375733494758606,
+   "n_candidates": 2647
+  }
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 4.902543350608049,
+   "val_top1": 0.0005988472257740796,
+   "val_top5": 0.0019462534692138433,
+   "val_inv_norm_rank": 0.5490982532501221,
+   "val_n_candidates": 3308,
+   "temperature": 0.07558123777885545
+  },
+  {
+   "epoch": 2,
+   "train_loss": 4.7397982645891386,
+   "val_top1": 0.0014971180353313684,
+   "val_top5": 0.006587319541722536,
+   "val_inv_norm_rank": 0.6578377485275269,
+   "val_n_candidates": 3308,
+   "temperature": 0.07636133618938744
+  },
+  {
+   "epoch": 3,
+   "train_loss": 4.571833474907333,
+   "val_top1": 0.0019462534692138433,
+   "val_top5": 0.008533572778105736,
+   "val_inv_norm_rank": 0.6854733228683472,
+   "val_n_candidates": 3308,
+   "temperature": 0.07137864549283161
+  },
+  {
+   "epoch": 4,
+   "train_loss": 4.466612797297404,
+   "val_top1": 0.0014222621684893966,
+   "val_top5": 0.00950669962912798,
+   "val_inv_norm_rank": 0.7003493905067444,
+   "val_n_candidates": 3308,
+   "temperature": 0.06455729526446687
+  },
+  {
+   "epoch": 5,
+   "train_loss": 4.375397802113059,
+   "val_top1": 0.002095965202897787,
+   "val_top5": 0.009955835528671741,
+   "val_inv_norm_rank": 0.7111257910728455,
+   "val_n_candidates": 3308,
+   "temperature": 0.05816609412672089
+  },
+  {
+   "epoch": 6,
+   "train_loss": 4.289768781490668,
+   "val_top1": 0.002470244886353612,
+   "val_top5": 0.011902088299393654,
+   "val_inv_norm_rank": 0.7195545434951782,
+   "val_n_candidates": 3308,
+   "temperature": 0.05244346319230857
+  },
+  {
+   "epoch": 7,
+   "train_loss": 4.216674843234216,
+   "val_top1": 0.002095965202897787,
+   "val_top5": 0.01152780931442976,
+   "val_inv_norm_rank": 0.7233497500419617,
+   "val_n_candidates": 3308,
+   "temperature": 0.04770770296393277
+  },
+  {
+   "epoch": 8,
+   "train_loss": 4.1435161150858075,
+   "val_top1": 0.002021109452471137,
+   "val_top5": 0.012575792148709297,
+   "val_inv_norm_rank": 0.7262060642242432,
+   "val_n_candidates": 3308,
+   "temperature": 0.043662987970875464
+  },
+  {
+   "epoch": 9,
+   "train_loss": 4.084275309911031,
+   "val_top1": 0.0027696683537214994,
+   "val_top5": 0.013174639083445072,
+   "val_inv_norm_rank": 0.7308116555213928,
+   "val_n_candidates": 3308,
+   "temperature": 0.04048370290968893
+  },
+  {
+   "epoch": 10,
+   "train_loss": 4.02046803728549,
+   "val_top1": 0.002919380320236087,
+   "val_top5": 0.013548918068408966,
+   "val_inv_norm_rank": 0.7321078181266785,
+   "val_n_candidates": 3308,
+   "temperature": 0.037642723250223074
+  },
+  {
+   "epoch": 11,
+   "train_loss": 3.9693952177812952,
+   "val_top1": 0.002919380320236087,
+   "val_top5": 0.014596900902688503,
+   "val_inv_norm_rank": 0.7327157258987427,
+   "val_n_candidates": 3308,
+   "temperature": 0.03536094517794962
+  },
+  {
+   "epoch": 12,
+   "train_loss": 3.915254754934482,
+   "val_top1": 0.0022456771694123745,
+   "val_top5": 0.013024927116930485,
+   "val_inv_norm_rank": 0.7346755862236023,
+   "val_n_candidates": 3308,
+   "temperature": 0.03336678361536961
+  },
+  {
+   "epoch": 13,
+   "train_loss": 3.867225152289796,
+   "val_top1": 0.002844524336978793,
+   "val_top5": 0.012351224198937416,
+   "val_inv_norm_rank": 0.7340140342712402,
+   "val_n_candidates": 3308,
+   "temperature": 0.031758163830930275
+  },
+  {
+   "epoch": 14,
+   "train_loss": 3.8177983718004054,
+   "val_top1": 0.0030690920539200306,
+   "val_top5": 0.014147765934467316,
+   "val_inv_norm_rank": 0.7358671426773071,
+   "val_n_candidates": 3308,
+   "temperature": 0.030253988130101474
+  },
+  {
+   "epoch": 15,
+   "train_loss": 3.7830866154082523,
+   "val_top1": 0.0031439480371773243,
+   "val_top5": 0.014372333884239197,
+   "val_inv_norm_rank": 0.7356384992599487,
+   "val_n_candidates": 3308,
+   "temperature": 0.02916559349141228
+  },
+  {
+   "epoch": 16,
+   "train_loss": 3.7440153624483212,
+   "val_top1": 0.0036679392214864492,
+   "val_top5": 0.014821468852460384,
+   "val_inv_norm_rank": 0.737845778465271,
+   "val_n_candidates": 3308,
+   "temperature": 0.028122666336532015
+  },
+  {
+   "epoch": 17,
+   "train_loss": 3.707389290461283,
+   "val_top1": 0.003593083471059799,
+   "val_top5": 0.014147765934467316,
+   "val_inv_norm_rank": 0.7379928231239319,
+   "val_n_candidates": 3308,
+   "temperature": 0.027193894154148874
+  },
+  {
+   "epoch": 18,
+   "train_loss": 3.666420112113039,
+   "val_top1": 0.0038925069384276867,
+   "val_top5": 0.01474661286920309,
+   "val_inv_norm_rank": 0.7379022240638733,
+   "val_n_candidates": 3308,
+   "temperature": 0.026388899235081902
+  },
+  {
+   "epoch": 19,
+   "train_loss": 3.6288870594458666,
+   "val_top1": 0.004266786389052868,
+   "val_top5": 0.016393443569540977,
+   "val_inv_norm_rank": 0.7416790127754211,
+   "val_n_candidates": 3308,
+   "temperature": 0.025550124858808327
+  },
+  {
+   "epoch": 20,
+   "train_loss": 3.59994491774165,
+   "val_top1": 0.0035182274878025055,
+   "val_top5": 0.01452204491943121,
+   "val_inv_norm_rank": 0.7380449175834656,
+   "val_n_candidates": 3308,
+   "temperature": 0.024964452339374617
+  },
+  {
+   "epoch": 21,
+   "train_loss": 3.5675232567473087,
+   "val_top1": 0.003742795204743743,
+   "val_top5": 0.01474661286920309,
+   "val_inv_norm_rank": 0.7380449771881104,
+   "val_n_candidates": 3308,
+   "temperature": 0.024285322148952335
+  },
+  {
+   "epoch": 22,
+   "train_loss": 3.540192097247004,
+   "val_top1": 0.003293659770861268,
+   "val_top5": 0.013399207033216953,
+   "val_inv_norm_rank": 0.7372186779975891,
+   "val_n_candidates": 3308,
+   "temperature": 0.023841270889328407
+  },
+  {
+   "epoch": 23,
+   "train_loss": 3.513911499948559,
+   "val_top1": 0.004266786389052868,
+   "val_top5": 0.015046036802232265,
+   "val_inv_norm_rank": 0.7378134727478027,
+   "val_n_candidates": 3308,
+   "temperature": 0.023354950632304212
+  },
+  {
+   "epoch": 24,
+   "train_loss": 3.4826989901993803,
+   "val_top1": 0.003443371504545212,
+   "val_top5": 0.01452204491943121,
+   "val_inv_norm_rank": 0.736845850944519,
+   "val_n_candidates": 3308,
+   "temperature": 0.02285570600550799
+  },
+  {
+   "epoch": 25,
+   "train_loss": 3.4604495456832614,
+   "val_top1": 0.003443371504545212,
+   "val_top5": 0.01362377405166626,
+   "val_inv_norm_rank": 0.7382527589797974,
+   "val_n_candidates": 3308,
+   "temperature": 0.0223987179249469
+  },
+  {
+   "epoch": 26,
+   "train_loss": 3.4427389427573383,
+   "val_top1": 0.003443371504545212,
+   "val_top5": 0.015270603820681572,
+   "val_inv_norm_rank": 0.7343652248382568,
+   "val_n_candidates": 3308,
+   "temperature": 0.0221120264847661
+  },
+  {
+   "epoch": 27,
+   "train_loss": 3.4126117465024937,
+   "val_top1": 0.004191930405795574,
+   "val_top5": 0.014821468852460384,
+   "val_inv_norm_rank": 0.7353782057762146,
+   "val_n_candidates": 3308,
+   "temperature": 0.021763757329921456
+  },
+  {
+   "epoch": 28,
+   "train_loss": 3.3932793882792582,
+   "val_top1": 0.003443371504545212,
+   "val_top5": 0.013773486018180847,
+   "val_inv_norm_rank": 0.7359968423843384,
+   "val_n_candidates": 3308,
+   "temperature": 0.02146611122361436
+  },
+  {
+   "epoch": 29,
+   "train_loss": 3.377298891901256,
+   "val_top1": 0.004341642372310162,
+   "val_top5": 0.014896324835717678,
+   "val_inv_norm_rank": 0.7344844341278076,
+   "val_n_candidates": 3308,
+   "temperature": 0.021187940403421476
+  }
+ ],
+ "args": {
+  "data": "$TMPDIR/sub5-fold0.pt",
+  "targets": null,
+  "encoder": [
+   "cnn"
+  ],
+  "loss": [
+   "clip"
+  ],
+  "seed": [
+   0
+  ],
+  "subject": [
+   null
+  ],
+  "channels": null,
+  "window": null,
+  "align": false,
+  "epochs": 60,
+  "patience": 10,
+  "batch_size": 128,
+  "lr": 0.0003,
+  "weight_decay": 0.05,
+  "monitor": "top5",
+  "no_zscore": false,
+  "save_preds": false,
+  "out": "runs/crossfit/sub5/fold0",
+  "device": null,
+  "stream": false
+ },
+ "data": {
+  "dataset": "gifford2022",
+  "target": "h94/IP-Adapter/models/image_encoder",
+  "sfreq": 120.0
+ }
+}

@@ -24,6 +24,8 @@ CPU memory and sends it to the GPU one batch at a time.
 | `prep-things1.sh` (CPU node) | Downloads THINGS-EEG1 (OpenNeuro ds003825, subjects 1-48) and the THINGS images, and prepares `data/things-eeg1_clip-vit-h.pt` with NeuralBench's THINGS-EEG2 preprocessing (`prep_things1.py`). Then `drop_concepts.py` removes from train and val every image of a THINGS-EEG2 test concept. Submits `clip-t1.sh` (CLIP embeddings of the images, `clip_things.py`, on a GPU) meanwhile | `data/things-eeg1_clip-vit-h.pt` (16 GB) |
 | `transfer-eeg1.sh <stage> [seeds]` | Stages `pre`: train on THINGS-EEG1; `eeg2`: fine-tune it on THINGS-EEG2; `aj`: fine-tune it on Alljoined; `aj2`: fine-tune the EEG1 -> EEG2 model on Alljoined. The 58 channels common to the three datasets | `runs/transfer/things-eeg1-58ch`, `things-eeg2-ft-eeg1`, `alljoined1-ft-eeg1`, `alljoined1-ft-eeg1-eeg2` |
 | `transfer.sh` | Pre-train on THINGS-EEG2 (all subjects, the 59 channels common with Alljoined), then fine-tune on Alljoined (`--init`, seeds 0-2) | `runs/transfer/things-eeg2-59ch`, `runs/transfer/alljoined1-ft` |
+| `crossfit.sh ["<subjects>"]` | Worker: for each THINGS-EEG2 subject and each of the 5 folds of its training images, `crossfit.py fold` then `train.py` (one encoder that never saw that fold). Several workers can run at once: each claims a (subject, fold) with a lock folder | `runs/crossfit/sub<s>/fold<k>` (50 encoders) |
+| `crossfit-fit.sh` | Once the 50 encoders exist: `crossfit.py fit`, the refiners trained on validation pairs only vs validation + cross-fitted pairs | `runs/crossfit-refine/report.json` |
 
 For example:
 
@@ -41,6 +43,11 @@ for s in 0 1 2; do
   sbatch -p gpu_tp,gpu_inter,gpu_prod_long -t 1:30:00 -J t1-aj$s -o ../../runs/logs/%x-%j.out --dependency=afterok:$pre transfer-eeg1.sh aj $s
   sbatch -p gpu_tp,gpu_inter,gpu_prod_long -t 1:30:00 -J t1-aj2-$s -o ../../runs/logs/%x-%j.out --dependency=afterok:$eeg2 transfer-eeg1.sh aj2 $s
 done
+
+# Cross-fitting (THINGS-EEG2)
+for i in 1 2 3 4; do sbatch -p gpu_prod_long -t 8:00:00 -J cf$i -o ../../runs/logs/%x-%j.out crossfit.sh; done
+sbatch -p gpu_tp -t 2:00:00 -J cf-tp -o ../../runs/logs/%x-%j.out crossfit.sh
+sbatch -p gpu_inter --constraint=dani -t 2:00:00 -J cf-fit -o ../../runs/logs/%x-%j.out --dependency=afterany:<worker jobs> crossfit-fit.sh
 ```
 
 The THINGS images come in a password-protected zip (see the THINGS database for the password):
@@ -48,4 +55,4 @@ The THINGS images come in a password-protected zip (see the THINGS database for 
 images (research use only, no redistribution). The EEG1 jobs peaked at 30 GB of RAM (pre-training, `--stream`),
 the GPU nodes' cap. These scripts ran from `~/jobs/`; their paths were changed to this folder afterwards.
 
-Results, summarised: [`results/combine-datasets/`](../../results/combine-datasets/README.md) and [`results/transfer-eeg1/`](../../results/transfer-eeg1/README.md).
+Results, summarised: [`results/combine-datasets/`](../../results/combine-datasets/README.md), [`results/transfer-eeg1/`](../../results/transfer-eeg1/README.md) and [`results/crossfit/`](../../results/crossfit/README.md).
