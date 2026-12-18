@@ -52,6 +52,7 @@ As % of the way from chance (0 %) to the generator's ceiling with the true embed
 | E10 generator-side correction | 3 | 0.055 ± 0.008 | 0.247 ± 0.018 | 0.690 ± 0.016 | 0.771 ± 0.007 | 0.648 ± 0.012 | 0.706 ± 0.036 | 0.922 ± 0.014 | 0.569 ± 0.016 |
 | E16 MLP, zero-shot | 3 | 0.055 ± 0.010 | 0.225 ± 0.023 | 0.641 ± 0.024 | 0.685 ± 0.011 | 0.625 ± 0.017 | 0.648 ± 0.010 | 0.949 ± 0.003 | 0.569 ± 0.003 |
 | E16 MLP adapted to Alljoined (E8 choice) | 3 | 0.074 ± 0.009 | 0.250 ± 0.036 | 0.683 ± 0.037 | 0.763 ± 0.009 | 0.659 ± 0.022 | 0.701 ± 0.019 | 0.934 ± 0.009 | 0.576 ± 0.008 |
+| E16 MLP from scratch on Alljoined (768 pairs) | 3 | 0.067 ± 0.006 | 0.265 ± 0.031 | 0.689 ± 0.025 | 0.777 ± 0.008 | 0.691 ± 0.044 | 0.714 ± 0.025 | 0.918 ± 0.016 | 0.556 ± 0.004 |
 | Ceiling: true CLIP embeddings | 1 | 0.214 | 0.281 | 0.920 | 0.981 | 0.996 | 0.999 | 0.425 | 0.244 |
 
 Better than the plain prediction (same subjects/seeds), Wilcoxon p when n ≥ 6:
@@ -67,18 +68,20 @@ Better than the plain prediction (same subjects/seeds), Wilcoxon p when n ≥ 6:
 | E10 generator-side correction | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 |
 | E16 MLP, zero-shot | 0/3 | 0/3 | 1/3 | 0/3 | 2/3 | 1/3 | 1/3 | 1/3 |
 | E16 MLP adapted to Alljoined (E8 choice) | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 |
+| E16 MLP from scratch on Alljoined (768 pairs) | 1/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
 
-As % of the way from chance (0 %) to the generator's ceiling with the true embedding (100 %); chance of PixCorr, SSIM, EffNet-B, SwAV measured on unrelated pairs: pixcorr 0.027, ssim 0.219, effnet 0.979, swav 0.643:
+As % of the way from chance (0 %) to the generator's ceiling with the true embedding (100 %); chance of PixCorr, SSIM, EffNet-B, SwAV measured on unrelated pairs: pixcorr 0.026, ssim 0.220, effnet 0.979, swav 0.644:
 
 | Method | PixCorr | SSIM | AlexNet(2) | AlexNet(5) | Inception | CLIP | EffNet-B | SwAV | Low level | High level |
 |---|---|---|---|---|---|---|---|---|---|---|
-| E2 plain prediction | 21 % | 23 % | 34 % | 42 % | 25 % | 29 % | 6 % | 19 % | **30 %** | **20 %** |
-| E5 snap, K = 20 | 28 % | 33 % | 39 % | 51 % | 37 % | 38 % | 19 % | 32 % | **38 %** | **32 %** |
-| E6 MLP, zero-shot | 13 % | 22 % | 38 % | 41 % | 23 % | 31 % | 6 % | 15 % | **29 %** | **19 %** |
-| E8 MLP fine-tuned on Alljoined | 16 % | 62 % | 45 % | 55 % | 31 % | 41 % | 11 % | 18 % | **45 %** | **25 %** |
-| E9 Euclidean alignment | 21 % | 40 % | 41 % | 47 % | 32 % | 33 % | 8 % | 20 % | **37 %** | **23 %** |
-| E9 alignment + E5 snap | 26 % | 31 % | 37 % | 50 % | 40 % | 38 % | 20 % | 32 % | **36 %** | **32 %** |
-| E12 DINOv2 encoder + snap | 32 % | 49 % | 36 % | 48 % | 38 % | 41 % | 19 % | 32 % | **41 %** | **32 %** |
-| E10 generator-side correction | 15 % | 44 % | 45 % | 56 % | 30 % | 41 % | 10 % | 19 % | **40 %** | **25 %** |
-| E16 MLP, zero-shot | 15 % | 10 % | 34 % | 38 % | 25 % | 30 % | 5 % | 18 % | **24 %** | **20 %** |
-| E16 MLP adapted to Alljoined (E8 choice) | 25 % | 49 % | 44 % | 55 % | 32 % | 40 % | 8 % | 17 % | **43 %** | **24 %** |
+| E2 plain prediction | 21 % | 22 % | 34 % | 42 % | 25 % | 29 % | 6 % | 19 % | **30 %** | **20 %** |
+| E5 snap, K = 20 | 29 % | 32 % | 39 % | 51 % | 37 % | 38 % | 19 % | 32 % | **38 %** | **32 %** |
+| E6 MLP, zero-shot | 14 % | 20 % | 38 % | 41 % | 23 % | 31 % | 6 % | 16 % | **28 %** | **19 %** |
+| E8 MLP fine-tuned on Alljoined | 17 % | 61 % | 45 % | 55 % | 31 % | 41 % | 11 % | 18 % | **45 %** | **25 %** |
+| E9 Euclidean alignment | 21 % | 39 % | 41 % | 47 % | 32 % | 33 % | 8 % | 20 % | **37 %** | **23 %** |
+| E9 alignment + E5 snap | 26 % | 30 % | 37 % | 50 % | 40 % | 38 % | 20 % | 32 % | **36 %** | **33 %** |
+| E12 DINOv2 encoder + snap | 32 % | 48 % | 36 % | 48 % | 38 % | 41 % | 19 % | 33 % | **41 %** | **32 %** |
+| E10 generator-side correction | 15 % | 43 % | 45 % | 56 % | 30 % | 41 % | 10 % | 19 % | **40 %** | **25 %** |
+| E16 MLP, zero-shot | 15 % | 8 % | 34 % | 38 % | 25 % | 30 % | 5 % | 19 % | **24 %** | **20 %** |
+| E16 MLP adapted to Alljoined (E8 choice) | 26 % | 48 % | 44 % | 55 % | 32 % | 40 % | 8 % | 17 % | **43 %** | **24 %** |
+| E16 MLP from scratch on Alljoined (768 pairs) | 22 % | 73 % | 45 % | 57 % | 38 % | 43 % | 11 % | 22 % | **49 %** | **29 %** |

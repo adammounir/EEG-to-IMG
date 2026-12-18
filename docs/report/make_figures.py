@@ -1,9 +1,11 @@
 """Figures of the report, from files tracked in git (results/).
 
-    python docs/report/make_figures.py      # writes docs/report/fig/{pipeline,maps,examples}.pdf (needs data/generated/e16-*)
-    python docs/report/make_figures.py generator_cosines snap_k generator_check   # E15, needs data/ (images)
+    python docs/report/make_figures.py      # the report's figures: fig/{pipeline,examples,pairs}.pdf (needs data/generated/e16-*)
+    python docs/report/make_figures.py vectors   # E16: scores of the test vectors, read by pairs (CPU, needs runs/)
+    python docs/report/make_figures.py maps generator_cosines snap_k generator_check   # E3, E15: not in the report any more
 
-generator_cosines embeds images with DINOv2 (GPU if any) and writes docs/experiments/E15-generator-cosines.json.
+vectors writes docs/experiments/E16-vectors.json. generator_cosines embeds images with DINOv2 (GPU if any) and writes
+docs/experiments/E15-generator-cosines.json.
 """
 import json
 import sys
@@ -41,10 +43,11 @@ E16_THINGS, E16_ALLJ = "data/generated/e16-mlp-sub4", "data/generated/e16v-alljo
 
 def pipeline(col=4):
     """THINGS-EEG2 subject 4, test image `col` of the E6/E7 grid: seen | generated, plain and after the MLP (E16)."""
-    fig = plt.figure(figsize=(FULL, 1.25))
+    low, high = 0.05, 1.09  # no empty band above and below
+    fig = plt.figure(figsize=(FULL, high - low))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, FULL)
-    ax.set_ylim(0, 1.25)
+    ax.set_ylim(low, high)
     ax.axis("off")
     seen, plain = (tile(THINGS_GRID, THINGS_X[col], ROW_Y[r]) for r in (0, 1))
     mlp = square(ROOT / E16_THINGS / f"{THINGS_IDS[col]}.png", 156)
@@ -58,23 +61,21 @@ def pipeline(col=4):
     ax.text(FULL - 0.05, y + h / 2 + 0.06, "generated images", ha="right", va="bottom")
     ax.text(x_plain + h / 2, 0.12, "plain", ha="center", va="center", fontsize=7, color=BLUE)
     ax.text(x_mlp + h / 2, 0.12, "after MLP", ha="center", va="center", fontsize=7, color=ORANGE)
-    boxes = [  # (x centre, width, title, detail, link number, highlight)
-        (1.16, 0.82, "EEG", "63 electrodes\n1 s", 1, False),
-        (2.16, 0.82, "Encoder", "ShallowCNN", 2, False),
-        (3.16, 0.82, "CLIP vector", "ViT-H/14, 1024-d", None, False),
-        (4.16, 0.82, "Hand-off", "snap or MLP", 3, True),
-        (5.16, 0.82, "Generator", "SDXL-Turbo +\nIP-Adapter", 4, False),
+    boxes = [  # (x centre, width, title, detail, label under the box, highlight)
+        (1.16, 0.82, "EEG", "63 electrodes\n1 s", None, False),
+        (2.16, 0.82, "Encoder", "ShallowCNN", "frozen", False),
+        (3.16, 0.82, "Plain vector", "CLIP ViT-H/14,\n1024-d", None, False),
+        (4.16, 0.82, "MLP", "trained on the\nencoder's errors", "our correction", True),
+        (5.16, 0.82, "Generator", "SDXL-Turbo +\nIP-Adapter", "frozen", False),
     ]
-    names = {1: "signal", 2: "encoder", 3: "hand-off", 4: "generator"}
     edges = [0.05 + h]
-    for x, w, title, detail, link, hl in boxes:
+    for x, w, title, detail, label, hl in boxes:
         ax.add_patch(FancyBboxPatch((x - w / 2, y - 0.25), w, 0.5, boxstyle="round,pad=0.0,rounding_size=0.06",
                                     fc="#fdeee8" if hl else "#eef3fa", ec=ORANGE if hl else BLUE, lw=1.0))
         ax.text(x, y + 0.08, title, ha="center", va="center", fontweight="bold", fontsize=8)
         ax.text(x, y - 0.11, detail, ha="center", va="center", fontsize=6.5, color=GREY, linespacing=0.95)
-        if link:
-            ax.text(x, 0.12, f"link {link}: {names[link]}", ha="center", va="center", fontsize=7,
-                    color=ORANGE if hl else BLUE)
+        if label:
+            ax.text(x, 0.12, label, ha="center", va="center", fontsize=7, color=ORANGE if hl else BLUE)
         edges += [x - w / 2, x + w / 2]
     edges.append(x_plain)
     for a, b in zip(edges[0::2], edges[1::2]):
@@ -126,9 +127,10 @@ def maps():
 
 
 def examples(n_things=6, n_allj=4):
-    """First columns of the grids made in E6/E7 (THINGS-EEG2, subject 4) and E8 (Alljoined, seed 0); MLP row: E16."""
-    rows = ["seen", "plain", "snapping", "correction\nnetwork", "DINOv2\nencoder\n+ mapper"]
-    label_w, gap, pad = 0.62, 0.12, 0.02
+    """First columns of the grids made in E6 (THINGS-EEG2, subject 4) and E8 (Alljoined, seed 0): test images at regular
+    intervals; MLP row: E16."""
+    rows = ["seen", "plain", "after MLP"]
+    label_w, gap, pad = 0.6, 0.12, 0.02
     s = (FULL - label_w - gap - pad * (n_things + n_allj)) / (n_things + n_allj)
     head = 0.16
     H = head + len(rows) * (s + pad)
@@ -139,23 +141,17 @@ def examples(n_things=6, n_allj=4):
     ax.axis("off")
     x_things = [label_w + i * (s + pad) for i in range(n_things)]
     x_allj = [label_w + n_things * (s + pad) + gap + i * (s + pad) for i in range(n_allj)]
+    sets = [("THINGS-EEG2, subject 4", x_things, THINGS_GRID, THINGS_X, E16_THINGS, THINGS_IDS),
+            ("Alljoined-1", x_allj, ALLJ_GRID, ALLJ_X, E16_ALLJ, ALLJ_IDS)]
     for r, name in enumerate(rows):
         top = H - head - r * (s + pad)
-        ax.text(label_w - 0.05, top - s / 2, name, ha="right", va="center", fontsize=7, linespacing=0.95)
-        for i, x in enumerate(x_things):
-            im = square(ROOT / E16_THINGS / f"{THINGS_IDS[i]}.png", 156) if r == 3 else tile(THINGS_GRID, THINGS_X[i], ROW_Y[r])
-            ax.imshow(im, extent=(x, x + s, top - s, top))
-        for i, x in enumerate(x_allj):
-            if r < 4:
-                im = square(ROOT / E16_ALLJ / f"{ALLJ_IDS[i]}.png", 156) if r == 3 else tile(ALLJ_GRID, ALLJ_X[i], ROW_Y[r])
+        ax.text(label_w - 0.05, top - s / 2, name, ha="right", va="center", fontsize=7)
+        for _, xs, path, grid_x, e16, ids in sets:
+            for i, x in enumerate(xs):
+                im = square(ROOT / e16 / f"{ids[i]}.png", 156) if r == 2 else tile(path, grid_x[i], ROW_Y[r])
                 ax.imshow(im, extent=(x, x + s, top - s, top))
-            elif i == 0:
-                ax.text(x_allj[0] + (x_allj[-1] + s - x_allj[0]) / 2, top - s / 2, "not run on Alljoined",
-                        ha="center", va="center", fontsize=7, color=GREY)
-    ax.text((x_things[0] + x_things[-1] + s) / 2, H - head / 2, "THINGS-EEG2, subject 4", ha="center",
-            va="center", fontweight="bold", fontsize=7.5)
-    ax.text((x_allj[0] + x_allj[-1] + s) / 2, H - head / 2, "Alljoined-1, seed 0", ha="center", va="center",
-            fontweight="bold", fontsize=7.5)
+    for title, xs, *_ in sets:
+        ax.text((xs[0] + xs[-1] + s) / 2, H - head / 2, title, ha="center", va="center", fontweight="bold", fontsize=7.5)
     fig.savefig(OUT / "examples.pdf", dpi=300)
     plt.close(fig)
 
@@ -164,6 +160,120 @@ GEN = ROOT / "data/generated"  # git-ignored: the E15 figures need the images
 THINGS = ROOT / "data/things-eeg2_clip-vit-h.pt"
 COSINES = ROOT / "docs/experiments/E15-generator-cosines.json"
 TRUE = GEN / "things-eeg2_clip-vit-h-true-test"
+
+
+VECTORS = ROOT / "docs/experiments/E16-vectors.json"
+CURVE = ["pairs0.0625", "pairs0.125", "pairs0.25", "pairs0.5", "main"]  # random shares of all the pairs, then all
+
+
+def vectors():
+    """E16: every score of the THINGS-EEG2 test vectors quoted in the report, per subject, in raw CLIP space."""
+    import torch
+    import torch.nn.functional as F
+    from safetensors import safe_open
+
+    sys.path.insert(0, str(ROOT))
+    from generate import snap, to_clip_space
+    from refine import Refiner, describe
+
+    things = torch.load(THINGS, mmap=True, weights_only=False)
+    P = torch.load(ROOT / "runs/e16/pairs.pt", mmap=True, weights_only=False)
+    emb, stim = things["image_emb"], things["stim"]["train"]
+    bank = emb[stim.unique()]
+    n_pairs = {r["config"]: r["n_pairs"] for r in json.loads((ROOT / "runs/e16/report.json").read_text()) if "n_pairs" in r}
+    ids, plain = zip(*(P["test"][r] for r in P["runs"]))
+    out = {"subjects": [s.split("/")[1] for s in things["subjects"]], "vectors": {}, "minus_mean": {}, "curve": {}}
+    norm = lambda t: (t - P["mean"]) / P["std"]  # the space where the MLP is trained
+
+    def add(part, name, vecs, **extra):
+        """refine.describe per subject, the cosine with the target in normalised space, and that between two images."""
+        rows = []
+        for i, v in zip(ids, vecs):
+            sim = F.normalize(v, dim=-1) @ F.normalize(v, dim=-1).T
+            between = sim[~torch.eye(len(sim), dtype=torch.bool)].mean().item()
+            own = F.cosine_similarity(norm(v), norm(emb[i])).mean().item()
+            rows.append({**describe(name, v, emb[i], bank), "cos_own_norm": own, "cos_between": between})
+        out[part][name] = {**extra, **{k: [r[k] for r in rows] for k in rows[0] if k != "method"}}
+        print(part, name, *(f"{k} {np.mean(v):.4f}" for k, v in out[part][name].items() if isinstance(v, list)))
+
+    def snapped(s, run):
+        """As generate.py --average --snap 20, without reading the EEG."""
+        d = {"image_emb": emb, "stim": {"train": stim[things["subject"]["train"] == s]}}
+        p = torch.load(ROOT / run / "test_preds.pt")
+        found, inverse = p["stim"].unique(return_inverse=True)
+        assert torch.equal(found, ids[s])
+        total = torch.zeros(len(found), emb.shape[1]).index_add_(0, inverse, p["pred"].float())
+        return to_clip_space(snap(total / torch.bincount(inverse)[:, None], d, 20), d, zscored=False)
+
+    with torch.no_grad():
+        add("vectors", "plain", plain)
+        add("vectors", "snap20", [snapped(s, r) for s, r in enumerate(P["runs"])])
+        for beta in (0.25, 0.5, 0.75, 1.0):  # is the correction only the removal of what all embeddings share?
+            add("minus_mean", str(beta), [v - beta * P["mean"] for v in plain])
+        for name in [*CURVE, "val-only", "seed1", "seed2"]:
+            net = Refiner(P["mean"], P["std"])
+            net.load_state_dict(torch.load(ROOT / f"runs/e16/nets/{name}.pt", map_location="cpu"))
+            mlp = [net.eval()(v) for v in plain]
+            add("curve", name, mlp, n_pairs=n_pairs[name])
+            if name == "main":
+                add("vectors", "mlp", mlp)
+                main = mlp[0]
+        # the generator's input layer (linear + LayerNorm) on the MLP's vectors, as they are and with the norm of real ones
+        path = next(Path.home().glob(".cache/huggingface/hub/models--h94--IP-Adapter/snapshots/*/sdxl_models/ip-adapter_sdxl_vit-h.safetensors"))
+        with safe_open(path, "pt") as f:
+            W, b, g, c = (f.get_tensor(f"image_proj.{k}").float() for k in ("proj.weight", "proj.bias", "norm.weight", "norm.bias"))
+        tokens = lambda x: F.layer_norm((x @ W.T + b).view(len(x), -1, len(g)), (len(g),), g, c)
+        real = bank.norm(dim=1).mean()
+        out["norm"] = {"mlp": main.norm(dim=1).mean().item(), "real": real.item(), "cos_tokens_rescaled": F.cosine_similarity(
+            tokens(main), tokens(main / main.norm(dim=1, keepdim=True) * real), dim=-1).mean().item()}
+    own = [json.loads((ROOT / r / "metrics.json").read_text())["test"]["avg_repeats"] for r in P["runs"]]
+    out["encoder_space"] = {k: [m[k] for m in own] for k in ("top1", "top5")}
+    print("norm", out["norm"], "encoder space", {k: round(float(np.mean(v)), 4) for k, v in out["encoder_space"].items()})
+    VECTORS.write_text(json.dumps(out, indent=1))
+
+
+def pairs():
+    """E16: top-1 of the corrected test vectors vs number of training pairs (left); DINOv2 2-way of the images (right)."""
+    V = json.loads(VECTORS.read_text())
+    top = lambda part, name: 100 * np.array(V[part][name]["top1"])
+    images = lambda folder: np.array([json.loads((ROOT / "results/generated" / folder.format(s) / "scores.json").read_text())["two_way"]
+                                      for s in range(10)])
+    plain = "things-eeg2_clip-vit-h-cnn-clip-seed0-sub{}-avg"
+    fig, (a, b) = plt.subplots(1, 2, figsize=(COL, 1.75), gridspec_kw={"width_ratios": [1.25, 1]})
+    thin = {"color": ORANGE, "lw": 0.5, "alpha": 0.35, "zorder": 1}  # one subject
+    note = {"fontsize": 6, "color": GREY, "zorder": 2, "bbox": {"fc": "white", "ec": "none", "alpha": 0.85, "pad": 0.6}}
+    thick = {"color": ORANGE, "lw": 1.4, "ms": 3.5, "zorder": 3}  # mean
+
+    n = [V["curve"][k]["n_pairs"] for k in CURVE]
+    y = np.array([top("curve", k) for k in CURVE])
+    a.plot(n, y, **thin)
+    a.plot(n, y.mean(1), "o-", **thick)
+    a.plot([n[-1]] * 2, [top("curve", k).mean() for k in ("seed1", "seed2")], "o", mfc="white", mec=ORANGE, ms=3, mew=0.8, zorder=4)
+    a.plot(V["curve"]["val-only"]["n_pairs"], top("curve", "val-only").mean(), "s", color=BLUE, ms=3.5, zorder=4)
+    for value, style, text in ((top("vectors", "plain").mean(), "--", "plain vector"),
+                               (100 * np.mean(V["encoder_space"]["top1"]), ":", "encoder's space")):
+        a.axhline(value, color=GREY, lw=0.9, ls=style)
+        a.text(n[-1] * 1.1, value - 0.6, text, ha="right", va="top", **note)
+    a.set_xscale("log", base=2)
+    a.set_xticks(n, [f"{v / 1000:.0f}k" for v in n])
+    a.minorticks_off()
+    a.set_ylim(0, None)
+    a.set_xlabel("training pairs")
+    a.set_ylabel("vectors: top-1 (%)")
+
+    y = np.array([images(f) for f in (plain + "-test", "e6-mlp-sub{}", "e16-mlp-sub{}")])
+    b.plot(range(3), y, **thin)
+    b.plot(range(3), y.mean(1), "o-", **thick)
+    snap = images(plain + "-snap20-test").mean()
+    b.axhline(snap, color=GREY, lw=0.9, ls="--")
+    b.text(-0.2, snap + 0.004, "snapping", ha="left", va="bottom", **note)
+    b.set_xticks(range(3), ["plain", "30k", "162k"])
+    b.set_xlim(-0.25, 2.25)
+    b.set_xlabel("training pairs")
+    b.set_ylabel("images: DINOv2 2-way")
+    fig.tight_layout(pad=0.3, w_pad=0.8)
+    fig.savefig(OUT / "pairs.pdf")
+    plt.close(fig)
 
 
 def seen_paths():
@@ -270,6 +380,6 @@ def generator_check(percentiles=(10, 30, 50, 70, 90)):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for name in sys.argv[1:] or ["pipeline", "maps", "examples"]:
+    for name in sys.argv[1:] or ["pipeline", "examples", "pairs"]:
         globals()[name]()
     print("wrote", *sorted(p.name for p in OUT.glob("*.pdf")))

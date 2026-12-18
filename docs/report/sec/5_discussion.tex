@@ -1,21 +1,30 @@
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Retrieval is not generation.}
-NeuroCLIP reaches 63.2\% top-1 retrieval, far above our plain encoder (16.1\%, the value reported for NICE in~\cite{wang2025neuroclip}), but our results show that a retrieval gain must cross the hand-off before it reaches the images, and NeuroCLIP's ViT-B/32 space cannot even be read by the generator; new encoders should also be evaluated on generated images.
+\paragraph{What is still lost.}
+Most of the gap to the true embeddings remains.
+Part of it lies in the corrected vector, which ranks the seen image first in one case out of five.
+Another part is lost in the drawing: the corrected vectors have a 2-way score of 0.93 in CLIP space, but their images only 0.76 for the CLIP metric.
+These vectors remain unlike real embeddings (cosine with the closest training embedding: 0.36, against 0.72 for true ones), which may explain this second loss.
 
-\paragraph{Electrode selection.}
-Our generation map selects exactly NeuroCLIP's 17 posterior electrodes, and NeuroCLIP finds that occipital electrodes alone outperform all electrodes (55.2\% against 51.6\% top-1).
-ATM, like us, finds all electrodes best~\cite{li2024atm}: on seven held-out subjects, these 17 electrodes lower our averaged top-5 by 2.2 points (n.s.), and the window suggested by the maps by 6.1 points in total, so the benefit of a selection depends on the encoder.
+\paragraph{Better retrieval is not enough.}
+Trained to predict DINOv2 features, our encoder doubles its top-1 retrieval (34.2\% against 16.1\%), but its predictions, once translated into CLIP vectors, do not give better images (Inception 0.632 against 0.645).
+Encoders should also be judged on the images.
 
-\paragraph{More recordings.}
-Pre-training the encoder on THINGS-EEG2 helps the small dataset: on the 59 electrodes shared by both headsets, Alljoined-1 retrieval rises from 1.89\% to 2.65\% averaged top-1 (chance 0.52\%), every pre-trained seed above every seed trained from scratch.
-Pre-training on THINGS-EEG1~\cite{grootswagers2022things}, with 48 subjects instead of 10, gives the same gain (2.69\%), and does not improve THINGS-EEG2 itself (7.45\% against 7.20\%, one seed).
-More recordings thus do not lift this encoder, which points to what a 0.7\,M-parameter network extracts from noisy single trials rather than to the amount of EEG; we did not generate images from these encoders.
+\paragraph{Published results.}
+ATM~\cite{li2024atm} reports subject 8 only, with an attention-based encoder, a diffusion prior, a blurry image decoded from the EEG and a caption.
+With a ShallowCNN and the MLP, we obtain similar scores on deep features, and better ones than ATM with the NICE encoder, which is closer to ours (\cref{tab:main}), but we remain behind ATM on the pixels, which the blurry image targets.
+This is only an indication: the protocols differ, and subject 8 is also our best subject.
 
-\paragraph{Correction or prior.}
-ATM reports better images with a two-stage generator that adds a diffusion prior, fine-tuned on ImageNet-scale pairs, together with a low-level pathway.
-With the 33,000 pairs of THINGS-EEG2, our prior fell below no correction whereas the correction network improved the images, and five times more pairs from cross-fitting improve the correction network but leave the prior below no correction (CLIP-space 2-way 0.742 against 0.803), which suggests that a direct correction suits the data regimes of EEG; adding a regression term to the encoder's loss, as ATM does, is left to future work.
+\paragraph{Designing the encoder and the correction together.}
+The MLP learns the errors of one encoder, so the two form a pair, but we train them one after the other: the encoder is optimised for retrieval alone, and the MLP can only use what the encoder has kept.
+A natural next step is to train both together, with the gradient of the corrected vector flowing back into the encoder, so that it learns to keep what the MLP can use.
+The loss would combine the contrastive term with a regression towards the true embedding, as ATM does for its encoder, and one encoder per subject could share a single MLP.
+The main difficulty is overfitting, since our MLP works because it learns from errors on images that the encoder has not seen; alternating the updates on separate folds, as in our cross-fitting, could preserve this property.
+The fair test is against the same two networks trained in sequence, on the generated images and not only on retrieval.
 
 \paragraph{Limitations.}
-We studied one encoder architecture and one generator, the Alljoined-1 results rest on three seeds, and the correction network must be retrained for each encoder.
+We studied one encoder architecture, one generator and one starting noise.
+The MLP must be trained again for each new encoder, and the effect of the number of pairs was measured on images at two sizes only.
+We did not test a linear correction with the contrastive loss, so the roles of this loss and of the non-linearity are not separated.
+On Alljoined-1, we have three encoder seeds and one MLP.

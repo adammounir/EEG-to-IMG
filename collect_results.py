@@ -86,6 +86,7 @@ METHODS = {  # dataset -> [(method, folder pattern, group = subject or seed)], t
         ("E10 generator-side correction", r"e10-alljoined-seed(\d)\b.*"),
         ("E16 MLP, zero-shot", r"e16-alljoined-zeroshot-seed(\d)"),
         ("E16 MLP adapted to Alljoined (E8 choice)", r"e16-alljoined-e8-[\w-]+-seed(\d)"),
+        ("E16 MLP from scratch on Alljoined (768 pairs)", r"e16v-alljoined-mlp-seed(\d)"),
         ("E16 generator-side correction", r"e16-e10-alljoined-seed(\d)\b.*"),
         ("Ceiling: true CLIP embeddings", r"alljoined1_clip-vit-h-true-all-test()")]}
 

@@ -1,6 +1,7 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Following the information through a plain EEG-to-image pipeline, on two datasets, shows that the encoded vector carries mostly the category of the seen object, and that part of this content is wasted because the vector does not resemble a real image embedding.
-Correcting the vector between the frozen encoder and generator recovers part of this loss on both datasets, without using any test image.
-Most of the gap to a perfect decoder remains, in what the encoded vector does not contain and in what the generator does not reproduce.
+The vector that links an EEG encoder to an image generator can be corrected without changing either of them.
+An MLP that has learned the errors of the encoder improves the low-level and high-level features of the generated images on two datasets, without training on any test image, and it gets better as it sees more errors.
+Most of the gap to the true embeddings remains.
+Since the correction is tied to the encoder it corrects, the most promising direction is to design the two together, so that the encoder learns to extract from the EEG the image features that the generator can use.

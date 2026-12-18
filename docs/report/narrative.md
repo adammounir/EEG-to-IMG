@@ -1,134 +1,49 @@
-# Story: follow the information
+# Story: learning to correct the vector
 
-## Introduction
+**Message.** One vector links the EEG encoder to the image generator.
+The encoder makes errors in this vector, and these errors can be learned.
+An MLP corrects the vector without changing either model, and it improves when it sees more errors.
 
-EEG can drive an image generator: an encoder turns the EEG into an image vector, and a generator draws from it.
-The images often keep the category of what was seen, but rarely the exact object.
-So information is lost somewhere between the brain and the image.
-Our question: where is it lost, and where can it be recovered?
+## The argument, section by section
 
-Our pipeline:
+1. **Introduction.** At best, the images keep the category of what was seen. The encoder knows more than its vector shows: the seen image is first for 16.1 % of the test images in the encoder's own space, and for 7.2 % in the CLIP space that the generator reads. So we correct the vector.
+2. **Method.** The MLP learns from pairs (plain vector, true embedding) on images that the encoder was not trained on: its validation images, then cross-fitting, which gives five times more pairs without new recordings.
+3. **The MLP improves the images (4.2).** Six of the eight metrics in all 10 subjects, low-level and high-level; PixCorr does not change, SSIM decreases. DINOv2: 0.636 → 0.738. In the normalised space where it is trained, the MLP moves each vector closer to its target (cosine 0.08 → 0.15). It also removes much of what all embeddings share, so in raw CLIP space the vectors of different images move apart.
+4. **Simpler corrections (4.3).** Better than snapping (0.714) in all 10 subjects for DINOv2. Ridge regression and diffusion prior do not help.
+5. **More pairs (4.4).** Every doubling improves the vectors. The images gain less: 0.724 → 0.738.
+6. **Another headset (4.5).** 768 pairs are enough on Alljoined-1 (0.633 → 0.711), but the MLP of THINGS-EEG2 does not transfer.
+7. **Discussion.** Most of the gap remains. Next step: design the encoder and the correction together.
 
-`EEG signal → encoder (ShallowCNN) → CLIP vector → generator (SDXL-Turbo + IP-Adapter) → image`
+## Where each number comes from
 
-It has four links where information can be lost:
+| In the report | Source |
+|---|---|
+| Table 1, eight metrics | `data/generated/<folder>/benchmark.json` (`score.py --benchmark`) |
+| Table 1, DINOv2 | `data/generated/<folder>/scores.json` (`score.py`) |
+| Folders, THINGS-EEG2 | plain `things-eeg2_clip-vit-h-cnn-clip-seed0-sub*-avg-test`, snapping `things-eeg2_clip-vit-h-cnn-clip-seed0-sub*-avg-snap20-test`, MLP 30k `e6-mlp-sub*`, MLP 162k `e16-mlp-sub*`, true `things-eeg2_clip-vit-h-true-test` |
+| Folders, Alljoined-1 | plain `e6-alljoined-none-seed*`, snapping `e5-alljoined-snap20-seed*`, MLP `e16v-alljoined-mlp-seed*`, true `alljoined1_clip-vit-h-true-all-test` |
+| Table 1, ATM | arXiv 2403.07721v7, Table 7, subject 8 |
+| Test vectors (4.2, 4.3, 4.4, Figure 3 left, Discussion) | `docs/experiments/E16-vectors.json` (`make_figures.py vectors`) |
+| Held-out scores by number of pairs and network size (4.4) | `runs/e16/report.json`, split `heldout-val` |
+| Ridge, prior and plain vectors in CLIP space (4.3), held-out plain vectors 0.775 (4.4) | `results/crossfit/crossfit-refine/report.json`; prior: best of three guidance weights |
+| Ridge and prior on images (4.3) | `data/generated/refine-val-sub0-*` (E6) |
+| Alljoined-1 variants (4.5) | `e16-alljoined-zeroshot-seed*` 0.612, `e16v-alljoined-ft-mlp-seed*` 0.664, `e16-alljoined-e8-ft-mlp-seed*` 0.678 |
+| DINOv2 encoder (Discussion) | E7: `runs/things-eeg2_dinov2-l16`, `data/generated/e7-dino-route-sub*` |
+| p-values | two-sided Wilcoxon signed-rank tests over the 10 subjects; Holm over the eight metrics |
 
-1. the signal: which electrodes and moments carry the image;
-2. the encoder: how much of it reaches the vector;
-3. the hand-off: which vector we give the generator;
-4. the generator: how much of its input it keeps.
+## Questions a reviewer may ask
 
-We test each link in turn.
-Data: THINGS-EEG2 (10 subjects, ~16,500 training images), and Alljoined-1 (another headset, about 30× fewer images) to check that results transfer.
-Score: 2-way identification of the generated image by DINOv2, an image model the pipeline does not use.
-Chance is 0.5. A perfect decoder (images from the true CLIP vector) reaches 1.000.
+- *Does snapping use the seen image?* No. It averages the 20 training images nearest to the prediction, so it can only return a blend of the training images.
+- *Why does SSIM decrease?* Not explained. The report states it and claims no gain on the pixels.
+- *Why does the raw cosine with the target fall (0.40 → 0.25) if the loss pulls towards the target?* The loss is computed in the normalised space, where the cosine rises (0.08 → 0.15, 10 of 10 subjects). In raw space the cosine is dominated by the part common to all embeddings, which the MLP reduces (cosine with the mean embedding 0.52 → 0.16).
+- *Is the gain only a change of norm or of mean?* No. The generator's input layer normalises the vector, so its norm has no effect (cosine 0.9998 between the tokens with and without rescaling). Subtracting a share of the mean embedding gives a top-1 of 11.0 % at best, against 20.0 % with the MLP.
+- *Is the MLP at its limit?* Not on the test vectors (+0.008 for the last doubling). On the held-out validation images, the last doubling gives +0.003. A larger network does not help.
+- *Do more pairs improve the images?* Measured at two sizes only: 8 of 10 subjects, p = 0.037. On the 330 held-out images of subject 1, the sizes cannot be told apart (interval about ±0.03).
+- *Was the test set used to choose the method?* Not on THINGS-EEG2: the recipe was fixed on validation images. On Alljoined-1, the network trained from scratch was tried last, after the test scores of the others; the variant chosen on validation images gives 0.678.
+- *Why 21 M parameters?* Not needed: width 512 (2.1 M) gives the same held-out score (0.884).
+- *Subject numbers?* Our files use indices in text order: 0 = subject 1, 1 = subject 10, 2 to 9 = the subject's own number. The report uses the dataset's numbers.
 
-## Act 1. The gap (E2)
+## Left out of the report
 
-The plain pipeline scores 0.636 on 10 subjects. A perfect decoder scores 1.000.
-Every subject is above chance, but far from the ceiling.
-The category survives (food, animals, vehicles). The exact object rarely does.
-Where is the rest lost?
-
-Figure: seen vs generated images (`E2-grid.jpg`).
-
-## Act 2. Link 1, the signal: not lost here (E3, E4)
-
-We replace one scalp region or one 100 ms window with another image's EEG, and measure the drop.
-We do it for the encoder's vector and for the generated image.
-Both depend on the same signal: posterior electrodes, 100–400 ms after onset. This matches the visual cortex.
-The two maps match within noise. The generator relies on no other part of the signal.
-Keeping only the most informative electrodes does not help: all electrodes stay best (E4).
-
-Figure: encoder vs generation maps (`E3-maps.png`).
-
-## Act 3. Link 2, the encoder: a better encoder is not enough (E7)
-
-Decoding into DINOv2 instead of CLIP doubles retrieval (averaged top-1 16 → 34 %).
-But the generator reads CLIP vectors.
-Translated to CLIP, the advantage is lost: the images do not improve (E7).
-So the gain is lost after the encoder, when the vector is handed to the generator.
-This is the surprise of the story.
-
-## Act 4. Link 3, the hand-off: this is where the gain is (E1, E5, E6, E8, E12)
-
-Clue (E1): training in the generator's raw space doubles retrieval there, but the images do not improve (subject 0: 0.589 → 0.574).
-Its vectors do not look like real image vectors.
-So the generator needs realistic inputs.
-
-Our idea: correct the vector itself, and leave the encoder and the generator unchanged.
-It comes from MaskInversion, which optimises an embedding at test time while the model stays frozen.
-MaskInversion knows its target. We do not: the seen image is unknown at test time.
-So every correction uses training images only.
-
-Snapping is the simplest version: the mean of the 20 real training-image vectors nearest to the prediction. No training (E5).
-Images improve in every subject: 0.636 → 0.714. Same gain on Alljoined: 0.633 → 0.712.
-The learned version is an MLP trained on the encoder's errors, on images it never trained on (E6).
-It gives the best images on THINGS-EEG2: 0.724, all 10 subjects.
-On validation images, it beats a diffusion prior, the usual tool for this step.
-But it learns how THINGS encoders err.
-On Alljoined it fails zero-shot (0.621), and works once fine-tuned on Alljoined training images (0.676, E8). Snapping stays best there.
-A better encoder adds little once the hand-off works.
-Snapping from the DINOv2 encoder gives only slightly better images than from the CLIP encoder (E12).
-
-Figure: seen | plain | snapped | corrected (`E6-E7-sub4.jpg`, `E8-alljoined.jpg`).
-Animation: the prediction moving onto the cloud of real image vectors.
-
-## Act 5. Link 4, the generator: a limit we cannot move from outside (E10)
-
-Even corrected, information is lost inside the generator.
-The MLP's vectors score 0.93 in CLIP space. Their images score 0.72.
-A generated image keeps only part of its input (cosine 0.385 with it).
-A test-time loop on the generator's input, the closest to MaskInversion, diverges (E10).
-A correction learned through an emulator of the generator fails too.
-Next step: fine-tune the generator on EEG predictions.
-
-## Act 6. The scoreboard (E11)
-
-The papers' 8 metrics confirm the ranking.
-Rescaled from chance (0 %) to a perfect decoder (100 %), high-level scores rise from about 20 % to about a third, on both datasets.
-
-| High-level share | THINGS-EEG2 | Alljoined |
-|---|---|---|
-| Plain (E2) | 21 % | 20 % |
-| Snap (E5) | 31 % | 32 % |
-| Learned correction (E6 / E8) | 32 % | 25 % |
-| DINOv2 encoder + snap (E12) | 34 % | 32 % |
-
-The clear gains all come from the hand-off.
-
-## Conclusion
-
-Following the information link by link answers our question.
-
-- Signal: the image uses the same EEG as the encoder.
-- Encoder: a twice better encoder barely changes the images.
-- Hand-off: correcting the vector gives every clear gain, on both datasets.
-- Generator: it keeps only part of its input. This is the next limit.
-
-Our approach is original in two ways.
-First, we map what drives the generated image, not only the encoder. To our knowledge, this had not been measured.
-Second, we improve the images without retraining the encoder or the generator: we correct the vector between them.
-The idea comes from MaskInversion, which optimises an embedding while the model stays frozen.
-But at test time we do not know the seen image.
-So we correct from training images only: their nearest vectors (snapping), or the encoder's errors on them (learned correction).
-This gives the best images of all our methods, on both datasets, and never uses a test image.
-
-The EEG takes the images about a third of the way to a perfect decoder.
-The category survives. The exact object rarely does.
-
----
-
-## Notes for the team
-
-Left out of the main text (appendix, one line each):
-
-- E6b, MLP then snapping: the two gains do not add up.
-- E9, alignment of subjects: small effect, three seeds, fits no link.
-- E4 details: the held-out subjects, the 0.1–0.6 s window.
-
-Why this arc works:
-
-- Every act answers the same question: where is the information lost?
-- The failures carry the story: E3, E4 and E7 rule out a link; E10 locates the last limit.
-- It ends on one claim and one honest limit: fix the hand-off; the generator keeps only part of its input.
+- Encoder and generation maps (E3), electrode selection (E4), MLP then snapping (E6b), alignment of subjects (E9), generator-side correction (E10), number of neighbours and generator check (E15), pre-training on other recordings: measured, but beside the message. See `docs/experiments/`.
+- E17 (another encoder with the MLP): images for 5 subjects out of 10 only, not scored.

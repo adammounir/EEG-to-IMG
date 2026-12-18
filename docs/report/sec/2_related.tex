@@ -4,9 +4,10 @@
 \paragraph{EEG-to-image decoding.}
 Early EEG decoding was confounded by block designs~\cite{li2021perils}, which THINGS-EEG2~\cite{gifford2022things,hebart2019things} and Alljoined-1~\cite{xu2024alljoined,allen2022nsd,lin2014coco} avoid.
 NICE~\cite{song2024nice} aligns a ShallowConvNet-like encoder~\cite{schirrmeister2017deep} with CLIP image embeddings.
-ATM~\cite{li2024atm} generates images with SDXL and an IP-Adapter~\cite{ye2023ipadapter}, through a diffusion prior as in MindEye~\cite{scotti2023mindeye} and DALL-E~2~\cite{ramesh2022dalle2}, and a blurry image decoded from the EEG.
-NeuroCLIP~\cite{wang2025neuroclip} reaches 63.2\% top-1 retrieval with a prompt-tuned CLIP, in a ViT-B/32 space that the generator cannot read.
+NeuroCLIP~\cite{wang2025neuroclip} reaches 63.2\% top-1 retrieval with a prompt-tuned CLIP, but in a ViT-B/32 space that our generator cannot read.
+ATM~\cite{li2024atm} also generates images, with SDXL and an IP-Adapter~\cite{ye2023ipadapter}.
 
-\paragraph{Explainability and embedding inversion.}
-Perturbation maps~\cite{zeiler2014visualizing,schirrmeister2017deep} and ATM's region ablations explain the decoder, not the image generated downstream.
-MaskInversion~\cite{bousselham2024maskinversion} optimises an embedding while the model stays frozen; we adopt this stance without its target, since the seen image is unknown at test time, and learn our correction from training images only.
+\paragraph{Between the encoder and the generator.}
+MindEye~\cite{scotti2023mindeye} and ATM pass the decoded vector through a diffusion prior, introduced for text by DALL-E~2~\cite{ramesh2022dalle2}, which samples a plausible image embedding given the decoded one.
+MaskInversion~\cite{bousselham2024maskinversion} optimises an embedding towards a known target while the model stays frozen.
+We also change the vector, not the model, but the target is unknown at test time, so we learn the correction beforehand, from training images only.

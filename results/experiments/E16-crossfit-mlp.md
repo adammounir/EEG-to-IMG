@@ -45,4 +45,37 @@
 
 *Alljoined-1* (3 seeds, 192 test images): main zero-shot 0.612 ± 0.016 (E6 0.621). E8 with main as start, chosen on validation images (none 0.647, ridge 0.625, things-mlp 0.623, mlp 0.649, **ft-mlp 0.669**): test 0.678 ± 0.016 (E8 0.676). E16b, asked by the user after these results, Adam's recipe on Alljoined (`adapt.py --val-pairs`: the 574 cross-fitted training pairs + the seed-0 encoder's 194 validation pairs, 768 pairs, 10 % held out to stop), from scratch: **0.711 ± 0.013** (0.726, 0.701, 0.706; top-1 4.7 %, top-5 15.8 %), above plain in every seed; the same pairs from main (ft-mlp): 0.664. No validation image is left to choose between them; one network for the 3 seeds.
 
+**Added for the report (2026-12-18, 23:15).** `python docs/report/make_figures.py vectors` (CPU, nothing trained) scores the THINGS-EEG2 *test* vectors of the networks above, per subject, in raw CLIP space. Output: `E16-vectors.json`, drawn by `make_figures.py pairs` (Figure 3 of the report).
+
+*Number of pairs, test vectors* (mean over 10 subjects; gain over the previous size, subjects improved, Wilcoxon p).
+
+| Pairs | 2-way | Top-1 | Gain in 2-way |
+|---|---|---|---|
+| 0 (plain vectors) | 0.811 | 7.2 % | |
+| 10,131 | 0.905 | 13.9 % | |
+| 20,262 | 0.912 | 14.2 % | +0.007, 9/10, p = 0.004 |
+| 40,525 | 0.918 | 16.8 % | +0.006, 9/10, p = 0.006 |
+| 81,050 | 0.926 | 18.0 % | +0.008, 10/10, p = 0.002 |
+| 162,100, seeds 0 / 1 / 2 | 0.934 / 0.930 / 0.932 | 20.0 / 19.3 / 18.7 % | +0.008, 10/10, p = 0.002 |
+| 29,780, validation pairs only | 0.926 | 17.9 % | |
+
+*What the MLP changes* (test vectors, mean over 10 subjects).
+
+| | Plain | Snapping | MLP (main) | True embedding |
+|---|---|---|---|---|
+| 2-way in CLIP space | 0.811 | 0.743 | 0.934 | 1 |
+| Cosine with its own true embedding, normalised space (where the MLP is trained) | 0.081 | 0.197 | 0.149 | 1 |
+| Cosine with its own true embedding, raw CLIP space | 0.396 | 0.639 | 0.247 | 1 |
+| Cosine with the mean training embedding | 0.519 | 0.888 | 0.162 | 0.620 |
+| Cosine with the nearest training embedding | 0.501 | 0.807 | 0.363 | 0.718 |
+| Cosine between the vectors of two images | 0.508 | 0.798 | 0.225 | 0.391 |
+
+The MLP moves each vector closer to its target in the normalised space (10/10 subjects, p = 0.002). In raw CLIP space the same cosine falls, because the MLP removes much of what all embeddings share; the vectors of different images then move apart. In its own z-scored space, the encoder has a top-1 of 16.1 %; the MLP's vectors reach 20.0 % in raw CLIP space (9/10 subjects, p = 0.016).
+
+*Controls.* Subtracting a share of the mean training embedding from the plain vectors gives a top-1 of 11.0 % at best (share 0.75, chosen on the test images): the MLP does more than centring. The norm of the MLP's vectors (12.1, against 22.2 for real embeddings) does not matter: the IP-Adapter's input layer gives the same tokens after rescaling (cosine 0.9998).
+
+*Eight metrics of the from-scratch Alljoined MLP of E16b* (3 seeds): PixCorr 0.067, SSIM 0.265, AlexNet(2) 0.689, AlexNet(5) 0.777, Inception 0.691, CLIP 0.714, EffNet-B 0.918, SwAV 0.556. Better than plain in the three seeds for all but PixCorr (1/3).
+
+*Reading.* The conclusion below ("close to its limit") rests on the held-out validation images (+0.003 for the last doubling). On the test vectors, averaged over 80 repeats instead of 4, every doubling still gains 0.006 to 0.008. The report therefore says that more pairs help, that the images gain less than the vectors (0.724 → 0.738), and that the curve may flatten beyond.
+
 **Conclusion.** Five times more pairs give slightly better images on THINGS-EEG2 (0.724 → 0.738, 8/10 subjects). The study shows the network close to its limit: in CLIP space, each doubling of the pairs gains less (+0.003 for the last); width, depth and dropout change nothing; only the contrastive term matters much. On the images, every setting is within the interval and the seed spread (0.677–0.698); the CLIP-space ranking does not predict the image ranking. On Alljoined, the network must be trained on the errors of the Alljoined encoder: from scratch on 768 Alljoined pairs it reaches snapping's level (0.711 vs 0.712), whereas starting from the THINGS-EEG2 network does worse. E8's from-scratch MLP (574 cross-fitted pairs only) was no better than none on validation images; the difference here is the 194 validation pairs, predicted by the full encoder, whose errors match the test encoders'. Not tested separately.

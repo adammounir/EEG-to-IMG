@@ -1,27 +1,21 @@
 \section{Introduction}
 \label{sec:intro}
 
-Decoding what a person sees from their brain activity has progressed rapidly over the last few years.
-With functional magnetic resonance imaging (fMRI), recent methods reconstruct seen images with striking fidelity~\cite{takagi2023high,scotti2023mindeye}, and even short videos~\cite{gong2024neuroclips}, by mapping brain responses into the embedding space of a pretrained model such as CLIP~\cite{radford2021clip} and letting a diffusion model draw from it.
-The alignment between brains and AI models now also works in the opposite direction: Meta's TRIBE predicts the fMRI response of people watching the TV series \emph{Friends} from its video, sound and dialogue~\cite{dascoli2026tribe}, and TRIBE v2 extends this prediction to 720 subjects~\cite{dascoli2026tribev2}.
-fMRI, however, is slow, expensive and immobile.
-Electroencephalography (EEG) offers the opposite trade-off: it is cheap, portable and follows neural activity at the millisecond scale, which makes it a natural candidate for practical brain--computer interfaces.
+With functional magnetic resonance imaging (fMRI), recent methods reconstruct the images that a person sees with striking fidelity~\cite{takagi2023high,scotti2023mindeye}, by mapping brain responses into the embedding space of a pretrained model such as CLIP~\cite{radford2021clip} and letting a diffusion model draw from it.
+Electroencephalography (EEG) is cheaper, portable and follows brain activity at the millisecond scale, which makes it a natural candidate for brain--computer interfaces.
+But its signal is much weaker: each electrode records a mixture of many cortical sources, smeared by the skull~\cite{buzsaki2012origin,nunez2006electric}, so the responses to repeated presentations are usually averaged~\cite{luck2014introduction}.
 
-EEG measures, with electrodes on the scalp, the summed postsynaptic currents of large populations of cortical pyramidal neurons that are activated synchronously~\cite{buzsaki2012origin,nunez2006electric}.
-On its way to the electrodes, this signal is attenuated and smeared by the skull and the scalp, so that each electrode records a mixture of many sources of only a few microvolts, contaminated by eye and muscle activity and by the ongoing activity of the brain.
-When a person views an image, the visual cortex produces a response over occipital and parietal electrodes within the first few hundred milliseconds~\cite{luck2014introduction}, and magnetoencephalography shows that the identity of the seen object becomes decodable within about 100\,ms~\cite{cichy2014resolving}.
-The information about the image is thus present in the signal, but with a low single-trial signal-to-noise ratio, which is usually raised by averaging repeated presentations of the same image.
+On large datasets of natural images~\cite{gifford2022things,xu2024alljoined}, recent encoders map the EEG onto the CLIP embedding of the seen image with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip}, and a pretrained diffusion model can draw a new image from the predicted vector~\cite{li2024atm}.
+At best, this image keeps the category of the seen object; it rarely shows the object itself.
 
-On large datasets in which participants view thousands of natural images~\cite{gifford2022things,xu2024alljoined}, recent work maps the EEG onto the CLIP embedding of the seen image with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip}, and the best encoders now rank the seen image first among 200 candidates in most cases (63.2\% top-1~\cite{wang2025neuroclip}).
-A pretrained diffusion model can then draw a new image from the decoded vector~\cite{li2024atm,xu2024alljoined}.
-The generated images, however, usually keep the category of the seen object (a food, an animal, a vehicle), but rarely the object itself.
-
-Most papers improve the encoder and report only the final images, which cannot tell where the information was lost. It may be absent from the recorded signal, not extracted by the encoder, distorted when the decoded vector is handed to the generator, or discarded by the generator itself.
-Each of these hypotheses can be studied by following the information through these four links of a plain pipeline (\cref{fig:pipeline}), intervening on one link at a time, on two public datasets recorded with different headsets, THINGS-EEG2~\cite{gifford2022things} and Alljoined-1~\cite{xu2024alljoined}, and we judge the images with DINOv2~\cite{oquab2024dinov2}, an image model that the pipeline never uses.
+We study the vector that passes from one model to the other.
+The encoder is trained to rank images, not to feed a generator, and part of what it has learned is hidden in this vector: our encoder ranks the seen image first for 16.1\% of the test images in its own space, but for only 7.2\% in the CLIP space that the generator reads.
+We therefore keep both models frozen and correct the vector with an MLP (\cref{fig:pipeline}).
+The errors of an encoder can be observed on images that it was not trained on, and a network can learn to undo them.
 Our contributions are the following:
 \begin{itemize}[nosep,leftmargin=*]
-  \item \textbf{Generation maps.} We measure which electrodes and time windows the generated image depends on, and find that they are the same as for the encoder (\cref{sec:signal}).
-  \item \textbf{A loss at the hand-off.} The encoder outputs vectors that point to the right neighbourhood of images but do not resemble real image embeddings, so that the generator wastes part of their content, and improving the encoder's retrieval does not help (\cref{sec:encoder,sec:handoff}).
-  \item \textbf{A correction between two frozen models.} Inspired by MaskInversion~\cite{bousselham2024maskinversion}, we correct the vector before generation with a network trained on the encoder's errors, which improves the images on both datasets without using any test image (\cref{sec:handoff}).
+  \item \textbf{A learned correction between two frozen models.} On THINGS-EEG2, it improves six of the eight standard metrics in all 10 subjects, low-level and high-level, and identifies the seen image better than simpler corrections (\cref{sec:mlp,sec:baselines}).
+  \item \textbf{More errors, better correction.} Cross-fitting gives five times more training pairs without any new recording, and the corrected vectors improve each time their number doubles (\cref{sec:pairs}).
+  \item \textbf{A second headset.} On Alljoined-1, 768 pairs are enough to improve the images, but the correction must be learned again on the new recordings (\cref{sec:alljoined}).
 \end{itemize}
-Code and results are available at \url{https://github.com/adammounir/EEG-to-IMG}.
+Code: \url{https://github.com/adammounir/EEG-to-IMG}.
