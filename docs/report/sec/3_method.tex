@@ -2,18 +2,18 @@
 \label{sec:method}
 
 \paragraph{Data.}
-THINGS-EEG2~\cite{gifford2022things} contains the EEG of 10 subjects who viewed photographs of objects; we use 63 electrodes and the first second after image onset at 120\,Hz.
-For each subject, the 16,540 training images (at least 4 repeats) are split by image into 13,232 for training and 3,308 for validation; the 200 test images (at least 80 repeats) belong to concepts absent from training.
-Alljoined-1~\cite{xu2024alljoined} was recorded with another headset (64 electrodes).
+THINGS-EEG2~\cite{gifford2022things} records 63-electrode EEG from 10 subjects viewing object photographs, from which we take the first second after image onset at 120\,Hz.
+For each subject, the 16,540 training images (at least 4 repeats) are split by image into 13,232 training and 3,308 validation images, while the 200 test images (at least 80 repeats) belong to concepts absent from training.
+Alljoined-1~\cite{xu2024alljoined} uses a different 64-electrode headset.
 We pool its 8 subjects (3 to 8 repeats per image), split the images into 574 for training, 194 for validation and 192 for testing, and train the encoder with three seeds.
 At test time, the predictions of the encoder are averaged over all the trials of an image, hence also over the subjects on Alljoined-1.
 
 \paragraph{Pipeline.}
-The encoder is a ShallowCNN close to ShallowConvNet and NICE~\cite{schirrmeister2017deep,song2024nice}: temporal and spatial convolutions, pooling and a linear layer (0.7\,M parameters).
-It is trained from scratch, for each subject on THINGS-EEG2 and for all subjects together on Alljoined-1, to predict the CLIP ViT-H/14 embedding of the seen image (1024-d, normalised per dimension) with the CLIP contrastive loss.
-Repeats of the same image are removed from the negatives, and the epoch with the best validation retrieval is kept.
-The prediction is then expressed in the raw CLIP space that the generator reads, by undoing the normalisation and setting the norm to the training mean; we call the result the \emph{plain vector} $\hat x$.
-The generator is SDXL-Turbo~\cite{sauer2023add} with the ViT-H IP-Adapter~\cite{ye2023ipadapter}, in one step at $512^2$ pixels, with an empty prompt and the same starting noise for every image, so that two images differ only through their vectors.
+The encoder is a ShallowCNN based on ShallowConvNet and NICE~\cite{schirrmeister2017deep,song2024nice}, combining temporal and spatial convolutions, pooling and a linear projection (0.7\,M parameters).
+It is trained from scratch, per subject on THINGS-EEG2 and pooled across subjects on Alljoined-1, to predict the per-dimension normalised 1024-d CLIP ViT-H/14 embedding of the stimulus with the CLIP contrastive loss.
+Repeats of the same image are excluded from the negatives, and the epoch with the highest validation retrieval is kept.
+To express predictions in the raw CLIP space expected by the generator, we undo the normalisation and set the norm to the training mean, yielding the \emph{plain vector} $\hat x$.
+The generator is SDXL-Turbo~\cite{sauer2023add} with the ViT-H IP-Adapter~\cite{ye2023ipadapter}, run in one step at $512^2$ pixels with an empty prompt and fixed starting noise so that two images differ solely through their vectors.
 
 \paragraph{Learning the correction.}
 The correction $c_\theta$ is a residual MLP.
@@ -32,28 +32,28 @@ It is trained on pairs $(\hat x_i, y_i)$ of a plain vector and the true embeddin
   \label{eq:loss}
 \end{equation}
 with $c_i = c_\theta(\hat x_i)$, $D=1024$, $B=256$ and $\tau=0.05$.
-The first term pulls each vector towards its target; the second keeps the vectors of different images apart.
+The first term pulls each vector towards its target, while the second separates vectors belonging to different images.
 
 \paragraph{Training pairs.}
-The MLP must see the errors that the encoder makes on new images, since its predictions for its own training images are too good.
-We obtain such errors in two ways, averaging over the repeats of each image.
-\emph{Validation pairs}: the encoder of each subject predicts its 3,308 validation images, which only served to choose its best epoch.
-A tenth of them is held out to stop the training of the MLP, which leaves 29,780 pairs over the 10 subjects.
-\emph{Cross-fitted pairs}: for each subject, five more encoders are trained, each without one fifth of the training images, which it then predicts.
-This gives 132,320 pairs, one per training image and subject, and costs computation but no new recording.
-A single MLP is trained on the 162,100 pairs of all subjects.
-On Alljoined-1, the same recipe gives 768 pairs (574 cross-fitted and 194 from validation, a tenth of them held out), on which another MLP is trained from scratch and applied to the three encoders.
+The MLP needs to observe how the encoder errs on unseen images, since predictions on the encoder's own training images are overly optimistic.
+We collect such pairs in two ways, averaging predictions over repeats of each image.
+For \emph{validation pairs}, each subject's encoder predicts its 3,308 validation images, which served only to choose its best epoch.
+Holding out 10\% of these images to stop MLP training leaves 29,780 pairs across the 10 subjects.
+For \emph{cross-fitted pairs}, we train five additional encoders per subject, each omitting one fifth of the training images and predicting that held-out fold.
+This yields 132,320 pairs (one per training image and subject) at the cost of extra compute rather than new recordings.
+A single MLP is trained on all 162,100 pairs pooled across subjects.
+On Alljoined-1, the same recipe gives 768 pairs (574 cross-fitted and 194 from validation, with 10\% held out), on which a separate MLP is trained from scratch and applied to all three encoders.
 No test image is used for training.
 
 \paragraph{Baselines.}
-\emph{Snapping} replaces the prediction by the mean embedding of its 20 nearest training images, found in the encoder's space; it needs no training, and the number 20 was fixed in advance.
+\emph{Snapping} replaces each prediction with the mean embedding of its 20 nearest training images in the encoder's space. It requires no training, and $K=20$ was fixed in advance.
 We also train a ridge regression and a conditional diffusion prior, as in DALL-E~2 and MindEye~\cite{ramesh2022dalle2,scotti2023mindeye}, on the same pairs as the MLP.
 
 \paragraph{Evaluation.}
 We report the eight metrics of MindEye~\cite{scotti2023mindeye}.
-Four are called low-level: pixel correlation (PixCorr), structural similarity (SSIM), and 2-way identification from layers 2 and 5 of AlexNet.
-Four are called high-level: 2-way identification from Inception and CLIP, and distances between EfficientNet and SwAV features (lower is better).
-The 2-way score of a generated image is the share of the other seen test images that are less similar to it than its own seen image (chance 0.5).
-As CLIP is also the space of the pipeline, we add an independent judge, DINOv2-L~\cite{oquab2024dinov2}, with the same 2-way score and the top-1 identification.
-On THINGS-EEG2, we compare methods over the 10 subjects with two-sided Wilcoxon signed-rank tests (smallest $p$: 0.002), corrected over the eight metrics (Holm); the recipe of the MLP was fixed on validation images, before any of its test images was generated.
-On Alljoined-1, three seeds do not allow a test, so we count the seeds in which a method is better.
+The four low-level metrics are pixel correlation (PixCorr), structural similarity (SSIM), and 2-way identification from layers 2 and 5 of AlexNet.
+The four high-level metrics are 2-way identification from Inception and CLIP, together with distances between EfficientNet and SwAV features (lower is better).
+For a generated image, the 2-way score is the proportion of other test stimuli that are less similar to it than its own target image (chance 0.5).
+Because CLIP is also the space of the pipeline, we add an independent evaluation backbone, DINOv2-L~\cite{oquab2024dinov2}, reporting both 2-way and top-1 identification.
+On THINGS-EEG2, we compare methods across the 10 subjects with two-sided Wilcoxon signed-rank tests (minimum $p=0.002$), corrected over the eight metrics with Holm's method. The MLP recipe was fixed on validation images before any test images were generated.
+On Alljoined-1, three seeds are too few for a significance test, so we count how many seeds favour each method.

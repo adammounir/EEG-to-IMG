@@ -5,13 +5,13 @@ With functional magnetic resonance imaging (fMRI), recent methods reconstruct th
 Electroencephalography (EEG) is cheaper, portable and follows brain activity at the millisecond scale, which makes it a natural candidate for brain--computer interfaces.
 But its signal is much weaker: each electrode records a mixture of many cortical sources, smeared by the skull~\cite{buzsaki2012origin,nunez2006electric}, so the responses to repeated presentations are usually averaged~\cite{luck2014introduction}.
 
-On large datasets of natural images~\cite{gifford2022things,xu2024alljoined}, recent encoders map the EEG onto the CLIP embedding of the seen image with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip}, and a pretrained diffusion model can draw a new image from the predicted vector~\cite{li2024atm}.
-At best, this image keeps the category of the seen object; it rarely shows the object itself.
+On large natural-image datasets~\cite{gifford2022things,xu2024alljoined}, recent encoders map EEG onto the CLIP embedding of the stimulus with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip}, and a pretrained diffusion model generates an image from the predicted vector~\cite{li2024atm}.
+At best, the output preserves the category of the stimulus, and rarely shows the object itself.
 
-We study the vector that passes from one model to the other.
-The encoder is trained to rank images, not to feed a generator, and part of what it has learned is hidden in this vector: our encoder ranks the seen image first for 16.1\% of the test images in its own space, but for only 7.2\% in the CLIP space that the generator reads.
-We therefore keep both models frozen and correct the vector with an MLP (\cref{fig:pipeline}).
-The errors of an encoder can be observed on images that it was not trained on, and a network can learn to undo them.
+We focus on the vector passed from the encoder to the generator.
+Because the encoder is trained for image retrieval rather than generation, part of what it learns is poorly reflected in that vector. Our encoder ranks the target image first for 16.1\% of test images in its own normalised space, but for only 7.2\% in the CLIP space read by the generator.
+We keep both models frozen and insert an MLP to correct this vector (\cref{fig:pipeline}).
+Because an encoder's systematic errors can be observed on images it was not trained on, a separate network can learn to compensate for them.
 Our contributions are the following:
 \begin{itemize}[nosep,leftmargin=*]
   \item \textbf{A learned correction between two frozen models.} On THINGS-EEG2, it improves six of the eight standard metrics in all 10 subjects, low-level and high-level, and identifies the seen image better than simpler corrections (\cref{sec:mlp,sec:baselines}).

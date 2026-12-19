@@ -2,7 +2,7 @@
 \centering
 \includegraphics[width=\linewidth]{fig/pipeline.pdf}
 \captionsetup{hypcap=false}
-\captionof{figure}{\textbf{Learning to correct the vector between two frozen models.} An encoder maps the EEG to a CLIP image embedding (the plain vector), from which a generator draws an image. We insert an MLP between them, trained on the errors that the encoder makes on images it was not trained on. Right: a THINGS-EEG2 test image of subject 4 drawn from the plain vector and after the MLP, with the same starting noise.}
+\captionof{figure}{\textbf{Learning to correct the vector between two frozen models.} An encoder maps the EEG to a CLIP image embedding (the plain vector), from which a generator produces an image. We insert an MLP between them, trained on the encoder's errors on images it was not trained on. On the right, a THINGS-EEG2 test image from subject 4 generated from the plain vector and after MLP correction, using the same starting noise.}
 \captionsetup{hypcap=true}
 \label{fig:pipeline}
 \end{strip}

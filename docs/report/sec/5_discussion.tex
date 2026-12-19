@@ -8,23 +8,24 @@ Another part is lost in the drawing: the corrected vectors have a 2-way score of
 These vectors remain unlike real embeddings (cosine with the closest training embedding: 0.36, against 0.72 for true ones), which may explain this second loss.
 
 \paragraph{Better retrieval is not enough.}
-Trained to predict DINOv2 features, our encoder doubles its top-1 retrieval (34.2\% against 16.1\%), but its predictions, once translated into CLIP vectors, do not give better images (Inception 0.632 against 0.645).
-Encoders should also be judged on the images.
+When trained to predict DINOv2 features, our encoder doubles its top-1 retrieval (34.2\% vs.\ 16.1\%), yet translating its predictions into CLIP vectors does not improve the generated images (Inception 0.632 vs.\ 0.645).
+Encoders should therefore be evaluated on generated images as well.
 
 \paragraph{Published results.}
-ATM~\cite{li2024atm} reports subject 8 only, with an attention-based encoder, a diffusion prior, a blurry image decoded from the EEG and a caption.
-With a ShallowCNN and the MLP, we obtain similar scores on deep features, and better ones than ATM with the NICE encoder, which is closer to ours (\cref{tab:main}), but we remain behind ATM on the pixels, which the blurry image targets.
-This is only an indication: the protocols differ, and subject 8 is also our best subject.
+ATM~\cite{li2024atm} reports subject 8 alone, combining an attention-based encoder, a diffusion prior, a blurry image decoded from EEG and a caption.
+With a ShallowCNN and the MLP, we obtain comparable scores on deep features and surpass ATM with the NICE encoder, which is closer to ours (\cref{tab:main}), while trailing ATM on pixels targeted by its blurry reconstruction.
+This comparison is only indicative, as the protocols differ and subject 8 is also our strongest subject.
 
 \paragraph{Designing the encoder and the correction together.}
-The MLP learns the errors of one encoder, so the two form a pair, but we train them one after the other: the encoder is optimised for retrieval alone, and the MLP can only use what the encoder has kept.
-A natural next step is to train both together, with the gradient of the corrected vector flowing back into the encoder, so that it learns to keep what the MLP can use.
-The loss would combine the contrastive term with a regression towards the true embedding, as ATM does for its encoder, and one encoder per subject could share a single MLP.
-The main difficulty is overfitting, since our MLP works because it learns from errors on images that the encoder has not seen; alternating the updates on separate folds, as in our cross-fitting, could preserve this property.
-The fair test is against the same two networks trained in sequence, on the generated images and not only on retrieval.
+Because the MLP learns the errors of a specific encoder, the two act as a coupled pair, yet we train them sequentially.
+The encoder is optimised purely for retrieval, leaving the MLP limited to whatever information the encoder retains.
+A natural next step is joint training, letting gradients from the corrected vector flow back into the encoder so it preserves features useful for generation.
+The loss would combine the contrastive term with regression towards the true embedding, as ATM does for its encoder, with per-subject encoders sharing a single MLP.
+The main difficulty is overfitting, since the MLP relies on observing errors on images the encoder has not trained on. Alternating updates on separate folds, as in cross-fitting, could preserve this property.
+A fair test should compare joint training against the same two networks trained in sequence, on generated images as well as retrieval.
 
 \paragraph{Limitations.}
 We studied one encoder architecture, one generator and one starting noise.
-The MLP must be trained again for each new encoder, and the effect of the number of pairs was measured on images at two sizes only.
-We did not test a linear correction with the contrastive loss, so the roles of this loss and of the non-linearity are not separated.
-On Alljoined-1, we have three encoder seeds and one MLP.
+The MLP must be retrained for each new encoder, and the effect of training set size on images was measured at two sizes only.
+Because we did not test a linear correction with the contrastive loss, the roles of this loss and of non-linearity remain coupled.
+On Alljoined-1, we have three encoder seeds and a single MLP.

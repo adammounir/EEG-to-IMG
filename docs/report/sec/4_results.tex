@@ -10,7 +10,7 @@
 \toprule
 & \multicolumn{4}{c}{Low-level} & \multicolumn{4}{c}{High-level} & \multicolumn{2}{c}{DINOv2} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(l){10-11}
-Images drawn from & PixCorr$\uparrow$ & SSIM$\uparrow$ & Alex(2)$\uparrow$ & Alex(5)$\uparrow$ & Incep$\uparrow$ & CLIP$\uparrow$ & Eff$\downarrow$ & SwAV$\downarrow$ & 2-way$\uparrow$ & Top-1 (\%)$\uparrow$ \\
+Images generated from & PixCorr$\uparrow$ & SSIM$\uparrow$ & Alex(2)$\uparrow$ & Alex(5)$\uparrow$ & Incep$\uparrow$ & CLIP$\uparrow$ & Eff$\downarrow$ & SwAV$\downarrow$ & 2-way$\uparrow$ & Top-1 (\%)$\uparrow$ \\
 \midrule
 \multicolumn{11}{@{}l}{\emph{THINGS-EEG2, 10 subjects}} \\
 Plain vector & 0.086 & 0.312 & 0.716 & 0.783 & 0.645 & 0.666 & 0.942 & 0.624 & 0.636 & 3.8 \\
@@ -34,31 +34,31 @@ MLP, 162k pairs (ours) & 0.110 & 0.284 & 0.770 & 0.875 & 0.740 & 0.769 & 0.885 &
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{\textbf{Generated test images against the seen ones}, mean over subjects (200 test images) or seeds (192 test images). AlexNet, Inception, CLIP and DINOv2 2-way: identification scores, chance 0.5; EfficientNet (Eff) and SwAV: distances. The MLP is trained on the validation pairs only (30k) or with the cross-fitted pairs (162k). Chance: images compared with the seen images of other trials. Bold: best of each dataset, true embeddings excluded. Standard deviations, except for top-1: at most 0.035 over subjects and 0.044 over seeds.}
+\caption{\textbf{Evaluation of generated test images against target stimuli}, averaged over 10 subjects on THINGS-EEG2 (200 test images) and 3 seeds on Alljoined-1 (192 test images). AlexNet, Inception, CLIP and DINOv2 2-way are identification scores (chance 0.5), while EfficientNet (Eff) and SwAV are feature distances. The MLP is trained either on validation pairs only (30k) or with cross-fitted pairs included (162k). Chance compares generated images with stimuli from other trials. Bold marks the best method per dataset excluding true embeddings. Standard deviations (excluding top-1) are at most 0.035 across subjects and 0.044 across seeds.}
 \label{tab:main}
 \end{table*}
 
 \subsection{The gap to a perfect vector}
 \label{sec:gap}
-Images drawn from the true CLIP embeddings are almost always identified by DINOv2 (2-way 1.000, top-1 97.5\% on THINGS-EEG2, \cref{tab:main}), and give the ceiling of the pipeline.
-The plain vectors are far from it, with a 2-way score of 0.636 on THINGS-EEG2 and 0.633 on Alljoined-1.
-On THINGS-EEG2, every subject is above chance, but the closest seen image is the right one in only 3.8\% of cases.
-In \cref{fig:examples}, a flamingo becomes a black bird and jelly beans become coloured tins: something of the image is kept, but not the object.
+Images generated from true CLIP embeddings are almost always identified by DINOv2 (2-way 1.000, top-1 97.5\% on THINGS-EEG2, \cref{tab:main}), establishing the pipeline's ceiling.
+Plain vectors fall far short, with a 2-way score of 0.636 on THINGS-EEG2 and 0.633 on Alljoined-1.
+On THINGS-EEG2, every subject scores above chance, yet the closest stimulus is the true one in only 3.8\% of cases.
+In \cref{fig:examples}, a flamingo turns into a black bird and jelly beans into coloured tins, preserving coarse attributes without recovering the object.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{fig/examples.pdf}
-\caption{\textbf{Seen images and what is drawn from the EEG}, with the plain vector and after the MLP (162k pairs on THINGS-EEG2, 768 pairs on Alljoined-1, first seed). The test images are taken at regular intervals, not selected.}
+\caption{\textbf{Target stimuli and EEG reconstructions} from the plain vector and after the MLP (162k pairs on THINGS-EEG2, 768 pairs on Alljoined-1, first seed). Test images are taken at regular intervals without selection.}
 \label{fig:examples}
 \end{figure*}
 
 \subsection{The MLP improves the images}
 \label{sec:mlp}
 On THINGS-EEG2, the MLP improves six of the eight metrics in all 10 subjects (corrected $p=0.016$, \cref{tab:main}).
-The gain concerns low-level features (AlexNet(5) from 0.783 to 0.843) as well as high-level ones (CLIP from 0.666 to 0.758).
-The two pixel metrics do not follow: PixCorr does not change ($p=0.32$) and SSIM decreases in all subjects, from 0.312 to 0.294.
-The independent judge confirms the gain: the DINOv2 2-way score rises from 0.636 to 0.738 in all subjects ($p=0.002$), which closes 28\% of the gap to the true embeddings, and the seen image is ranked first twice as often (7.8\% against 3.8\%).
-In \cref{fig:examples}, the jelly beans become bowls of coloured fruit, the orchid yellow flowers in vases, and the flamingo an orange shape on two thin legs, whereas the aircraft carrier and the bullet are still missed.
+These gains span both low-level features (AlexNet(5) from 0.783 to 0.843) and high-level ones (CLIP from 0.666 to 0.758).
+The two pixel-level metrics behave differently, with PixCorr unchanged ($p=0.32$) and SSIM decreasing across all subjects from 0.312 to 0.294.
+DINOv2 confirms the improvement, with 2-way identification rising from 0.636 to 0.738 in all subjects ($p=0.002$), closing 28\% of the gap to true embeddings, and top-1 identification doubling from 3.8\% to 7.8\%.
+In \cref{fig:examples}, the jelly beans become bowls of coloured fruit, the orchid turns into yellow flowers in vases, and the flamingo becomes an orange shape on two thin legs, while the aircraft carrier and the bullet remain missed.
 
 \paragraph{What the MLP changes.}
 In the CLIP space that the generator reads, the corrected vector ranks the seen image first for 20.0\% of the test images, against 7.2\% for the plain vector.
@@ -70,22 +70,22 @@ Subtracting a share of the mean embedding is not enough: it gives a top-1 of 11.
 
 \subsection{Comparison with simpler corrections}
 \label{sec:baselines}
-Snapping also improves the images without any training (DINOv2 0.714), which confirms that the vector is a weak point of the pipeline.
-The MLP goes further for DINOv2, in all 10 subjects ($p=0.002$), and for AlexNet(2), AlexNet(5) and CLIP, whereas snapping is better for SSIM and EfficientNet (corrected $p\le0.03$); the other three metrics do not differ significantly.
-Averaging 20 training images erases part of what distinguishes the seen image from its neighbours: the CLIP-space 2-way score falls from 0.811 to 0.743, whereas the MLP raises it to 0.934.
-Snapping can also only return a blend of the training images, whereas the purpose of generation is to draw an image that is in no database.
+Snapping also improves the images without any training (DINOv2 0.714), confirming that the intermediate vector is a weak point of the pipeline.
+The MLP outperforms snapping on DINOv2 across all 10 subjects ($p=0.002$), as well as on AlexNet(2), AlexNet(5) and CLIP. Snapping scores higher on SSIM and EfficientNet (corrected $p\le0.03$), while the remaining three metrics show no significant difference.
+Averaging 20 training embeddings blurs what separates the target image from its neighbours, pulling the CLIP-space 2-way score down from 0.811 to 0.743, compared with 0.934 after the MLP.
+Snapping is also restricted to blends of training images, while generation aims to synthesise images outside any database.
 
 The other learned corrections do not help.
-In CLIP space, the ridge regression (0.659) and the prior (at most 0.742) fall below the plain vectors (0.803, mean over the 50 cross-fitted encoders), whereas the MLP reaches 0.923.
-On images (DINOv2, 330 held-out images of subject 1, 95\% interval about $\pm0.03$), the ridge regression (0.644) and the prior (at most 0.606) do not beat the plain vectors (0.658) either.
+In CLIP space, ridge regression (0.659) and the diffusion prior (at most 0.742) fall below the plain vectors (0.803, averaged over the 50 cross-fitted encoders), while the MLP reaches 0.923.
+On generated images (DINOv2 on 330 held-out images of subject 1, 95\% interval about $\pm0.03$), neither ridge regression (0.644) nor the prior (at most 0.606) beats the plain vectors (0.658).
 
-\subsection{More errors to learn from, better correction}
+\subsection{More pairs, better correction}
 \label{sec:pairs}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig/pairs.pdf}
-\caption{\textbf{Effect of the number of training pairs} (THINGS-EEG2 test images; thin lines: subjects, thick line: mean). Left: corrected vectors that rank the seen image first in CLIP space, for random shares of all the pairs. White dots: two other seeds. Blue square: validation pairs only. Right: images, with the validation pairs (30k) and all the pairs (162k).}
+\caption{\textbf{Effect of training set size} on THINGS-EEG2 test images (thin lines show individual subjects, thick line shows the mean). Left, top-1 retrieval of corrected vectors in CLIP space across random subsets of all pairs, with white dots for two extra seeds and a blue square for validation pairs only. Right, DINOv2 2-way image scores for plain vectors, validation pairs (30k), and all pairs (162k).}
 \label{fig:pairs}
 \end{figure}
 
@@ -97,16 +97,16 @@ The 29,780 validation pairs are worth 81,050 random ones (0.926 for both), proba
 The gain reaches the images, but it is smaller (\cref{fig:pairs}, right).
 With all the pairs instead of the validation pairs only, the DINOv2 score rises from 0.724 to 0.738 (8 of 10 subjects, $p=0.037$), and the MLP is better than snapping in all 10 subjects instead of 7, but none of the eight metrics improves significantly and SSIM decreases.
 
-A larger network does not replace more pairs: widths of 512 to 4096 and one to four blocks give the same held-out CLIP-space score (0.882 to 0.884).
-Without the contrastive term, it falls to 0.653, below the plain vectors (0.775).
+Scaling network size does not substitute for additional pairs. Widths of 512 to 4096 and depths of one to four blocks all yield nearly identical held-out CLIP-space scores (0.882 to 0.884).
+Removing the contrastive term drops the score to 0.653, below the plain vectors (0.775).
 
 \subsection{Another headset, fewer pairs}
 \label{sec:alljoined}
-On Alljoined-1, an MLP trained from scratch on 768 pairs raises the DINOv2 score from 0.633 to 0.711 and improves seven of the eight metrics, all but PixCorr, in the three seeds (\cref{tab:main}).
-It equals snapping for DINOv2 (0.712); it is better in the three seeds for SSIM and the two AlexNet layers, and worse for EfficientNet and SwAV.
+On Alljoined-1, an MLP trained from scratch on 768 pairs raises DINOv2 2-way from 0.633 to 0.711 and improves seven of the eight metrics (all but PixCorr) across all three seeds (\cref{tab:main}).
+It matches snapping on DINOv2 (0.712), beating it across all three seeds on SSIM and both AlexNet layers while trailing on EfficientNet and SwAV.
 
-The correction does not transfer from one dataset to the other.
-Applied unchanged, the MLP of THINGS-EEG2 gives 0.612, below the plain vectors; fine-tuned on the same 768 pairs, it gives 0.664.
-The MLP thus learns the errors of the encoders that it was trained on, and not a general property of EEG.
-No validation image was left to choose between these variants, and the one trained from scratch was the last to be tried, so their ranking should be confirmed on new data.
-The variant first selected on validation images, fine-tuned on the 574 cross-fitted pairs alone, gives 0.678.
+The correction does not transfer across datasets.
+Applied unchanged, the THINGS-EEG2 MLP drops to 0.612, below the plain vectors, and fine-tuning it on the same 768 pairs reaches 0.664.
+The MLP therefore adapts to the specific errors of the encoders it was trained on rather than a general property of EEG.
+Because no validation images remained to compare these variants and the from-scratch model was tried last, their ranking should be confirmed on new data.
+The variant originally selected on validation images, fine-tuned on the 574 cross-fitted pairs alone, gives 0.678.
