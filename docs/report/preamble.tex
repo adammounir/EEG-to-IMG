@@ -16,8 +16,9 @@
 %% caption and (global) spacing overrides
 %%
 \usepackage{caption} %< for "\captionof" commands (teaser)
-% \setlength{\abovecaptionskip}{.5em} % space above caption
-% \setlength{\belowcaptionskip}{1em} % space below caption
+\captionsetup{font=footnotesize} % 8pt captions (matches subcaption size in cvpr.sty)
+\setlength{\abovecaptionskip}{.4em} % space above caption
+\setlength{\belowcaptionskip}{.4em} % space below caption
 
 %%
 %% Inline annotations; for predefined colors, refer to "dvipsnames" in the xcolor package:
@@ -36,12 +37,12 @@
 %% Work harder in optimizing text layout. Typically shrinks text by 1/6 of page, enable
 %% it at the very end of the writing process, when you are just above the page limit.
 %%
-% \usepackage{microtype}
+\usepackage{microtype}
 
 %%
 %% Fine-tune paragraph spacing.
 %%
-% \renewcommand{\paragraph}[1]{\vspace{.5em}\noindent\textbf{#1.}}
+\renewcommand{\paragraph}[1]{\vspace{.35em}\noindent\textbf{#1}\hspace{0.5em}}
 
 %%
 %% Globally adjusts space between figure and caption.

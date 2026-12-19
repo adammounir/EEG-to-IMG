@@ -41,7 +41,7 @@ THINGS_IDS, ALLJ_IDS = [0, 25, 50, 75, 100, 125, 150, 175], [4, 138, 257, 358, 4
 E16_THINGS, E16_ALLJ = "data/generated/e16-mlp-sub4", "data/generated/e16v-alljoined-mlp-seed0"
 
 
-def pipeline(col=4):
+def pipeline(col=3):
     """THINGS-EEG2 subject 4, test image `col` of the E6/E7 grid: seen | generated, plain and after the MLP (E16)."""
     low, high = 0.05, 1.09  # no empty band above and below
     fig = plt.figure(figsize=(FULL, high - low))
@@ -81,7 +81,7 @@ def pipeline(col=4):
     for a, b in zip(edges[0::2], edges[1::2]):
         ax.add_patch(FancyArrowPatch((a + 0.03, y), (b - 0.03, y), arrowstyle="-|>", mutation_scale=7,
                                      color=GREY, lw=0.8))
-    fig.savefig(OUT / "pipeline.pdf")
+    fig.savefig(OUT / "pipeline.pdf", dpi=300)
     plt.close(fig)
 
 

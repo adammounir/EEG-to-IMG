@@ -26,15 +26,10 @@ Snapping & \textbf{0.080} & 0.240 & 0.664 & 0.745 & 0.685 & 0.692 & \textbf{0.87
 MLP, 768 pairs & 0.067 & \textbf{0.265} & \textbf{0.689} & \textbf{0.777} & \textbf{0.691} & \textbf{0.714} & 0.918 & 0.556 & 0.711 & 4.7 \\
 \emph{Chance} & 0.033 & 0.220 & 0.5 & 0.5 & 0.5 & 0.5 & 0.979 & 0.637 & 0.5 & 0.5 \\
 \emph{True embedding} & 0.214 & 0.281 & 0.920 & 0.981 & 0.996 & 0.999 & 0.425 & 0.244 & 0.999 & 84.9 \\
-\midrule
-\multicolumn{11}{@{}l}{\emph{THINGS-EEG2, subject 8 only, against published results (the protocols differ)}} \\
-ATM~\cite{li2024atm} & 0.160 & 0.345 & 0.776 & 0.866 & 0.734 & 0.786 & -- & 0.582 & -- & -- \\
-ATM with the NICE encoder & 0.142 & 0.276 & 0.739 & 0.832 & 0.659 & 0.722 & -- & 0.612 & -- & -- \\
-MLP, 162k pairs (ours) & 0.110 & 0.284 & 0.770 & 0.875 & 0.740 & 0.769 & 0.885 & 0.563 & 0.770 & 9.5 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{\textbf{Evaluation of generated test images against target stimuli}, averaged over 10 subjects on THINGS-EEG2 (200 test images) and 3 seeds on Alljoined-1 (192 test images). AlexNet, Inception, CLIP and DINOv2 2-way are identification scores (chance 0.5), while EfficientNet (Eff) and SwAV are feature distances. The MLP is trained either on validation pairs only (30k) or with cross-fitted pairs included (162k). Chance compares generated images with stimuli from other trials. Bold marks the best method per dataset excluding true embeddings. Standard deviations (excluding top-1) are at most 0.035 across subjects and 0.044 across seeds.}
+\caption{\textbf{Evaluation of generated test images against target stimuli}, averaged over 10 subjects on THINGS-EEG2 (200 images) and 3 seeds on Alljoined-1 (192 images). AlexNet, Inception, CLIP and DINOv2 2-way are identification scores (chance 0.5); Eff and SwAV are feature distances. MLP is trained on validation pairs only (30k) or with cross-fitted pairs (162k). Chance compares generated images with other trials. Bold marks the best method per dataset excluding true embeddings (SD $\le 0.035$ across subjects, $\le 0.044$ across seeds, excluding top-1).}
 \label{tab:main}
 \end{table*}
 
@@ -102,11 +97,10 @@ Removing the contrastive term drops the score to 0.653, below the plain vectors 
 
 \subsection{Another headset, fewer pairs}
 \label{sec:alljoined}
-On Alljoined-1, an MLP trained from scratch on 768 pairs raises DINOv2 2-way from 0.633 to 0.711 and improves seven of the eight metrics (all but PixCorr) across all three seeds (\cref{tab:main}).
+On Alljoined-1, the correction learned on THINGS-EEG2 does not transfer across datasets.
+Applied unchanged, the THINGS-EEG2 MLP drops DINOv2 2-way to 0.612, below the plain vectors (0.633).
+Fine-tuning it on Alljoined-1 gives only a modest gain, reaching 0.678 on the 574 cross-fitted pairs alone (the variant originally selected on validation images) and 0.664 when all 768 pairs are included.
+In contrast, training a separate MLP from scratch on the same 768 pairs raises DINOv2 2-way from 0.633 to 0.711 and improves seven of the eight metrics (all but PixCorr) across all three seeds (\cref{tab:main}).
 It matches snapping on DINOv2 (0.712), beating it across all three seeds on SSIM and both AlexNet layers while trailing on EfficientNet and SwAV.
-
-The correction does not transfer across datasets.
-Applied unchanged, the THINGS-EEG2 MLP drops to 0.612, below the plain vectors, and fine-tuning it on the same 768 pairs reaches 0.664.
-The MLP therefore adapts to the specific errors of the encoders it was trained on rather than a general property of EEG.
 Because no validation images remained to compare these variants and the from-scratch model was tried last, their ranking should be confirmed on new data.
-The variant originally selected on validation images, fine-tuned on the 574 cross-fitted pairs alone, gives 0.678.
+The MLP therefore adapts to the specific errors of the encoders it was trained on rather than a general property of EEG.
