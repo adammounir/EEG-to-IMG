@@ -147,6 +147,10 @@ python score.py --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
 # MindEye's 8 standard reconstruction metrics (-> benchmark.json)
 python score.py --benchmark --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
 
+# Brain share: EEG contribution between a shuffled-EEG floor and the true-embedding ceiling
+python score.py --data data/things-eeg2_clip-vit-h.pt --benchmark --floor 10 data/generated/<folder>
+python brain_share.py --benchmark --true data/generated/things-eeg2_clip-vit-h-true-test data/generated/<folder>
+
 # Rebuild the report figures (docs/report/fig/{pipeline,examples,pairs}.pdf)
 python docs/report/make_figures.py
 ```
@@ -174,14 +178,15 @@ python docs/report/make_figures.py
 | [crossfit.py](crossfit.py) | 5-fold cross-fitting on THINGS-EEG2 training images to produce 5× more out-of-sample pairs for correction training. |
 | [refine.py](refine.py) | Embedding-space correction networks (residual `MLP`, ridge regression, conditional diffusion prior). |
 | [mlp_study.py](mlp_study.py) | E16 study: scaling the MLP across pair counts (10k–162k), widths, depths, dropout, and loss weights. |
-| [generate.py](generate.py) | Image generation from true, EEG-predicted, snapped (`--snap`), or corrected (`--embeddings`) CLIP ViT-H/14 vectors via SDXL-Turbo + IP-Adapter. |
-| [score.py](score.py) | DINOv2-large 2-way/top-k evaluation with 95% bootstrap intervals, plus `--benchmark` for MindEye's 8 metrics. |
+| [generate.py](generate.py) | Image generation from true, EEG-predicted, snapped (`--snap`), or corrected (`--embeddings`) CLIP ViT-H/14 vectors via SDXL-Turbo + IP-Adapter (plus `--control shuffle\|mean`). |
+| [score.py](score.py) | DINOv2-large 2-way/top-k evaluation with 95% bootstrap intervals, `--benchmark` for MindEye's 8 metrics, and `--floor` for shuffled-EEG baselines. |
 
 ### Additional experiments & utilities
 
 | File | Role |
 |---|---|
 | [adapt.py](adapt.py) | Adapting and training the correction network on Alljoined-1 with cross-validated predictions (E8). |
+| [brain_share.py](brain_share.py) | Measures the EEG share of each image score between a shuffled-EEG floor and the true-embedding ceiling. |
 | [occlusion.py](occlusion.py) | Spatial (scalp region) and temporal (100 ms window) occlusion maps for encoder and generated images (E3, E4). |
 | [bridge.py](bridge.py) | Decode EEG into DINOv2, then translate DINOv2 → CLIP with an image-only mapper (E7). |
 | [invert.py](invert.py) | Generator-side correction via test-time optimization or a learned generator emulator (E10). |
