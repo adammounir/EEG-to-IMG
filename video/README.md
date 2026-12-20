@@ -1,18 +1,24 @@
-# Video: graphic charter
+# Presentation video
 
-The look of the project video, made with [Manim Community](https://docs.manim.community/): a theme,
-reusable pieces, and the scenes built with them. The boards in [`stills/`](stills) come from the
-code of the scenes, so the charter always matches the videos.
+**Watch the final video:** [YouTube](https://www.youtube.com/watch?v=oKtGLLAkAak)
 
-| Scene | Video | What it explains |
-|---|---|---|
-| [`pipeline_train_test.py`](scenes/pipeline_train_test.py) | [1 min 31](previews/pipeline_train_test.mp4) | training, then test: *z*, one *y* per test image, ranking, prediction, Top-1 and Top-5 |
-| [`eeg_timeline.py`](scenes/eeg_timeline.py) | [37 s](previews/eeg_timeline.mp4) | what happens in the brain during the second of EEG we use |
-| [`loss_landscapes.py`](scenes/loss_landscapes.py) | [24 s](previews/loss_landscapes.mp4) | MSE and CLIP as two landscapes, for a toy encoder |
-| [`losses_explained.py`](scenes/losses_explained.py) | [1 min 51](previews/losses_explained.mp4) | what MSE and CLIP read in a batch, the temperature, the same photo twice, and an ambiguous EEG |
-| [`inside_cnn.py`](scenes/inside_cnn.py) | [1 min 33](previews/inside_cnn.mp4) | why the CNN reads time, then space, then averages, and why it uses dropout |
+Code for the project presentation video, built with [Manim Community](https://docs.manim.community/):
 
-![Pipeline](stills/07_pipeline.png)
+- **[`final/`](final/README.md)** — the final video scenes (`b1`–`b9`), build script (`final/build.py`), voice-sync cues, and teaser figure script (`final/fig_teaser.py`).
+- **[`style/`](style/)** — reusable theme, 3-D brain/network/latent-space components, and animations.
+- **[`scenes/`](scenes/)** — standalone explainer scenes and graphic-charter boards (`style_guide.py`).
+- **[`assets/`](assets/CREDITS.md)** — images and `fsaverage5.npz` mesh used by the scenes.
+- **[`audio/`](audio/)** — Whisper word transcripts and cue-alignment utilities (`words2cues.py`, `remap_cues.py`, `assemble.py`).
+
+### Standalone explainer scenes
+
+| Scene | What it explains |
+|---|---|
+| [`pipeline_train_test.py`](scenes/pipeline_train_test.py) | training, then test: *z*, one *y* per test image, ranking, prediction, Top-1 and Top-5 |
+| [`eeg_timeline.py`](scenes/eeg_timeline.py) | what happens in the brain during the second of EEG we use |
+| [`loss_landscapes.py`](scenes/loss_landscapes.py) | MSE and CLIP as two landscapes, for a toy encoder |
+| [`losses_explained.py`](scenes/losses_explained.py) | what MSE and CLIP read in a batch, the temperature, the same photo twice, and an ambiguous EEG |
+| [`inside_cnn.py`](scenes/inside_cnn.py) | why the CNN reads time, then space, then averages, and why it uses dropout |
 
 ## Install
 
@@ -41,38 +47,7 @@ manim -qh --fps 30 scenes/pipeline_train_test.py PipelineTrainTest # 1080p
 manim -pql -s scenes/style_guide.py S04_Rhythm                    # a single board
 ```
 
-Outputs go to `media/`, which is not committed. To update the committed files:
-
-```bash
-# boards
-manim -s -qh -a scenes/style_guide.py
-for f in media/images/style_guide/S*.png; do
-  n=$(basename "$f"); n=${n%%_ManimCE*}
-  cp "$f" "stills/$(echo "${n#S}" | tr A-Z a-z).png"
-done
-
-# one video and its GIF (fps: 8 for the pipeline, 10 for the timeline, 12 for the landscapes, 8 at 720 px and 96 colours for the losses and the CNN)
-ffmpeg -y -i media/videos/eeg_timeline/1080p30/EEGTimeline.mp4 -c:v libx264 -crf 23 -preset slow -pix_fmt yuv420p -movflags +faststart previews/eeg_timeline.mp4
-ffmpeg -y -i previews/eeg_timeline.mp4 -vf "fps=10,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" previews/eeg_timeline.gif
-```
-
-## Next videos
-
-The goal: every training choice is explained and justified in the final video. Nothing below is started.
-
-| # | Scene | What it would show | Needs |
-|---|---|---|---|
-| 1 | Inside the Transformer | ten tokens of 0.1 s, attention between them, why we add the position | nothing |
-| 2 | Overfitting and early stopping | training and validation curves that split, and the epoch we keep | nothing for a toy version, real curves for the final one |
-| 3 | Results | CNN and Transformer with MSE and CLIP, next to chance and EEGNet, with real Top-5 examples | the final runs, with `--save-preds` |
-| 4 | Why DINOv2 | close vectors for photos that look alike, and why we freeze it | the choice of the target: DINOv2 or CLIP ViT-H/14 |
-| 5 | Split by image | why a photo seen in training must never be in the test set | nothing |
-| 6 | From *z* to a picture | the image generation of `generate.py` | a choice: do we show it? |
-
-Scenes 1, 2 and 3 come first. Scenes 4 and 5 can become still images if time is short.
-
-Still images with a voice-over are enough for the training setup (AdamW, weight decay, gradient
-clipping, three seeds) and for CNN vs Transformer side by side.
+Outputs go to `media/` and `final/out/` (not committed). To build the final video, see [`final/README.md`](final/README.md).
 
 ## Write a scene
 

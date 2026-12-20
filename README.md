@@ -2,7 +2,7 @@
 
 Deep Learning course project — CentraleSupélec, MSc AI (Julien Pigeon, Adam Mounir, Kenzo Dubreuil).
 
-**Report:** [docs/report/main.pdf](docs/report/main.pdf) (LaTeX source in [docs/report/](docs/report/)) · **Presentation video:** [YouTube](https://www.youtube.com/watch?v=oKtGLLAkAak) · **Results & experiment logs:** [results/README.md](results/README.md)
+**Report:** [docs/report/main.pdf](docs/report/main.pdf) (LaTeX source in [docs/report/](docs/report/)) · **Presentation video:** [YouTube](https://www.youtube.com/watch?v=oKtGLLAkAak) (Manim code in [video/](video/README.md)) · **Results & experiment logs:** [results/README.md](results/README.md)
 
 ![Pipeline overview: learning to correct the CLIP vector between frozen EEG encoder and SDXL-Turbo generator](docs/report/fig/pipeline.png)
 
@@ -218,6 +218,7 @@ python docs/report/make_figures.py
 ├── jobs/dce/                  <- SLURM batch scripts for CentraleSupélec's DCE cluster (see jobs/dce/README.md).
 ├── results/                   <- Committed metrics, CSV/MD summaries, and E1–E16 write-ups (see results/README.md).
 ├── docs/report/               <- Final CVPR-format LaTeX report (`main.tex`, `main.pdf`, `sec/`, `fig/`, `make_figures.py`).
+├── video/                     <- Manim code, voice-sync cues, and assets for the presentation video (see video/README.md).
 ├── data/                      <- Git-ignored: downloaded datasets, `.pt` files, and generated images.
 └── runs/                      <- Git-ignored: checkpoints (`model.pt`), `metrics.json`, and saved predictions.
 ```

@@ -1,2 +1,0 @@
- In conclusion, learning a shift in clip latent space between two frozen models reliably improves the reconstruction across two headsets and that with no test images.
- Next, encoders and latent interfaces should be designed together.

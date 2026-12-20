@@ -80,5 +80,5 @@ soundtrack and carry the cues over (below). The scene then slows down by itself.
 | seen image, true vector | white `C.correct` | `TRUE` |
 | other baselines | grey `C.frozen` | `OTHER` |
 
-Every number is from the report or from `results/experiments/E16-*` (branch `julien`). Clouds of
+Every number is from the report or from `results/experiments/E16-*`. Clouds of
 points, vector fans, the EEG and the similarity matrix are illustrations; the docstring of each scene says which (no label on screen).

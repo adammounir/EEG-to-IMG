@@ -1,5 +1,0 @@
- And now you may want to know, how do we compare with published work?
- ATM, a recent method that also generates image with SDXL, only reports one subject, the subject 8, and with a different protocol.
- So this is a rough comparison.
- With a simpler pipeline, a small CNN plus our MLP, we roughly match ATM on deep features.
- And we beat ATM when it uses the nice encoder, which is closer to ours.
