@@ -17,13 +17,13 @@ A=data/alljoined1_clip-vit-h.pt
 T=data/things-eeg2_clip-vit-h.pt
 CH=$($PY -c "
 import torch
-from combine_data import common_channels
+from experiments.combine_data import common_channels
 l = lambda p: torch.load(p, mmap=True, weights_only=False)['channels']
 print(' '.join(common_channels(l('$A'), l('$T'))))")
 echo "common channels: $(echo $CH | wc -w)"
 PRE=runs/transfer/things-eeg2-59ch
 if [[ ! -f $PRE/cnn-clip-seed0-59ch/model.pt ]]; then
-  /usr/bin/time -f "pre-train: %e s, max RSS %M kB" $PY train.py --data $T --channels $CH --stream --seed 0 --out $PRE || exit 1
+  /usr/bin/time -f "pre-train: %e s, max RSS %M kB" $PY src/train.py --data $T --channels $CH --stream --seed 0 --out $PRE || exit 1
 fi
-$PY train.py --data $A --channels $CH --init $PRE/cnn-clip-seed0-59ch/model.pt --seed 0 1 2 --save-preds --out runs/transfer/alljoined1-ft
+$PY src/train.py --data $A --channels $CH --init $PRE/cnn-clip-seed0-59ch/model.pt --seed 0 1 2 --save-preds --out runs/transfer/alljoined1-ft
 echo "done $(date +%T)"

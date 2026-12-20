@@ -23,7 +23,7 @@ for s in $SUBJECTS; do for k in 0 1 2 3 4; do
   mkdir $LOCKS/sub$s-fold$k 2>/dev/null || continue
   t0=$SECONDS; f=$TMPDIR/sub$s-fold$k.pt
   echo "== subject $s fold $k  $(date +%T)"
-  if $PY crossfit.py fold --subject $s --fold $k --out $f && $PY train.py --data $f --seed 0 --out $run; then
+  if $PY src/crossfit.py fold --subject $s --fold $k --out $f && $PY src/train.py --data $f --seed 0 --out $run; then
     echo "== subject $s fold $k done in $((SECONDS - t0)) s"
   else
     echo "== subject $s fold $k FAILED"; rmdir $LOCKS/sub$s-fold$k

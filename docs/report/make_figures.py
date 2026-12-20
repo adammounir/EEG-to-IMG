@@ -172,7 +172,7 @@ def vectors():
     import torch.nn.functional as F
     from safetensors import safe_open
 
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "src"))
     from generate import snap, to_clip_space
     from refine import Refiner, describe
 
@@ -302,7 +302,7 @@ def generator_cosines():
     import torch.nn.functional as F
     from transformers import AutoImageProcessor, AutoModel
 
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "src"))
     from score import DINO, dino_embeddings, score
 
     ids = sorted(int(p.stem) for p in TRUE.glob("*.png") if p.stem.isdigit())

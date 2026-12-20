@@ -14,14 +14,16 @@ run (THINGS-EEG2 and Alljoined, zero-shot): <run>/refined-e16.pt. Scores in <out
 """
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
 import torch
 
-from crossfit import N_FOLDS, make_fold
-from data import only_subject
-from refine import describe, run_embeddings, train_mlp
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from crossfit import N_FOLDS, make_fold  # noqa: E402
+from data import only_subject  # noqa: E402
+from refine import describe, run_embeddings, train_mlp  # noqa: E402
 
 DEFAULT = {"pairs": 1.0, "width": 2048, "depth": 2, "dropout": 0.1, "contrastive_weight": 1.0, "temperature": 0.05,
            "seed": 0}

@@ -21,13 +21,13 @@ T=data/things-eeg2_clip-vit-h.pt
 E=data/things-eeg1_clip-vit-h.pt
 CH=$($PY -c "
 import torch
-from combine_data import common_channels
+from experiments.combine_data import common_channels
 l = lambda p: torch.load(p, mmap=True, weights_only=False)['channels']
 print(' '.join(common_channels(common_channels(l('$A'), l('$T')), l('$E'))))")
 N=$(echo $CH | wc -w)
 echo "common channels: $N"
 model() { ls $1/cnn-clip-seed0*/model.pt | head -1; }
-run() { echo "== $* $(date +%T)"; /usr/bin/time -f "%e s, max RSS %M kB" $PY train.py "$@" || exit 1; }
+run() { echo "== $* $(date +%T)"; /usr/bin/time -f "%e s, max RSS %M kB" $PY src/train.py "$@" || exit 1; }
 P1=runs/transfer/things-eeg1-${N}ch
 P2=runs/transfer/things-eeg2-ft-eeg1
 S=${1:-all}; SEEDS=${2:-0 1 2}  # stages run as separate jobs: pre, then eeg2 and aj side by side, then aj2

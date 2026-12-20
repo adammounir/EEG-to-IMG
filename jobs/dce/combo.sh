@@ -13,17 +13,17 @@ RUNS=$1; SEEDS=$2
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 CH=$($PY -c "
 import torch
-from combine_data import common_channels
+from experiments.combine_data import common_channels
 l = lambda p: torch.load(p, mmap=True, weights_only=False)['channels']
 print(' '.join(common_channels(l('$A'), l('$T'))))")
 echo "common channels ($(echo $CH | wc -w)): $CH"
 if [[ $RUNS == *A* ]]; then
-  $PY train.py --data $A --channels $CH --seed $SEEDS --save-preds --out $OUT/alljoined1_clip-vit-h
+  $PY src/train.py --data $A --channels $CH --seed $SEEDS --save-preds --out $OUT/alljoined1_clip-vit-h
 fi
 if [[ $RUNS == *B* || $RUNS == *C* ]]; then
   C=${TMPDIR:-/tmp}/alljoined1+things-eeg2_clip-vit-h.pt
-  /usr/bin/time -f "combine: %e s, max RSS %M kB" $PY combine_data.py $A $T --out $C
-  [[ $RUNS == *B* ]] && $PY train.py --data $C --stream --seed $SEEDS --save-preds --out $OUT/alljoined1+things-eeg2_clip-vit-h
-  [[ $RUNS == *C* ]] && $PY train.py --data $C --stream --align --seed $SEEDS --save-preds --out $OUT/alljoined1+things-eeg2_clip-vit-h
+  /usr/bin/time -f "combine: %e s, max RSS %M kB" $PY experiments/combine_data.py $A $T --out $C
+  [[ $RUNS == *B* ]] && $PY src/train.py --data $C --stream --seed $SEEDS --save-preds --out $OUT/alljoined1+things-eeg2_clip-vit-h
+  [[ $RUNS == *C* ]] && $PY src/train.py --data $C --stream --align --seed $SEEDS --save-preds --out $OUT/alljoined1+things-eeg2_clip-vit-h
 fi
 echo done

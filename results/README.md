@@ -16,4 +16,4 @@ Committed metrics, summaries, and experiment write-ups used in the [final report
 | [crossfit/](crossfit/README.md) | Metrics from the 50 cross-fitted THINGS-EEG2 fold encoders (`crossfit/`) and refiner comparison on validation vs. cross-fitted pairs (`crossfit-refine/`). |
 | [combine-datasets/](combine-datasets/README.md) | Joint training and THINGS-EEG2 → Alljoined-1 transfer runs (`combo/`, `transfer/`). |
 | [transfer-eeg1/](transfer-eeg1/README.md) | Pre-training on THINGS-EEG1 (48 subjects) and fine-tuning on THINGS-EEG2 and Alljoined-1 (`transfer/`). |
-| `generated/` | Per-run `scores.json` and `benchmark.json` files collected by `collect_results.py` from `data/generated/`. |
+| `generated/` | Per-run `scores.json` and `benchmark.json` files collected by `tools/collect_results.py` from `data/generated/`. |

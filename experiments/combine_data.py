@@ -13,11 +13,13 @@ larger than the GPU, train with train.py --stream. Both files need the same targ
 rate and number of time samples.
 """
 import argparse
+import sys
 from pathlib import Path
 
 import torch
 
-from data import SPLITS, check_splits
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from data import SPLITS, check_splits  # noqa: E402
 
 
 def common_channels(a, b):

@@ -19,15 +19,17 @@ CLIP is the IP-Adapter image encoder, as prepare_data.py --clip.
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import torch
 import torch.nn.functional as F
 
-from generate import generate, load_pipeline
-from prepare_data import CLIP
-from refine import Refiner, contrastive, run_embeddings, train_mlp
-from score import two_way
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from generate import generate, load_pipeline  # noqa: E402
+from prepare_data import CLIP  # noqa: E402
+from refine import Refiner, contrastive, run_embeddings, train_mlp  # noqa: E402
+from score import two_way  # noqa: E402
 
 
 class Clip:

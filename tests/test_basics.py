@@ -8,7 +8,7 @@ import pytest
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "experiments")]
 
 from data import (SPLITS, check_splits, euclidean_align, hold_out_subject, make_synthetic, only_subject,  # noqa: E402
                   select_inputs, subtract_subject_mean, zscore_images)
@@ -51,7 +51,7 @@ def test_mixed_loss():
 
 
 def test_mixed_loss_training_run(tmp_path):
-    cmd = [sys.executable, str(ROOT / "train.py"), "--data", "synthetic", "--loss", "mix", "--clip-weight", "0.3",
+    cmd = [sys.executable, str(ROOT / "src" / "train.py"), "--data", "synthetic", "--loss", "mix", "--clip-weight", "0.3",
            "--epochs", "2", "--out", str(tmp_path), "--device", "cpu"]
     subprocess.run(cmd, check=True, capture_output=True)
     result = json.loads((tmp_path / "cnn-mix0.3-seed0" / "metrics.json").read_text())
@@ -358,7 +358,7 @@ def test_select_inputs():
 
 @pytest.mark.parametrize("encoder,loss", [("cnn", "clip"), ("transformer", "mse")])
 def test_training_beats_chance(tmp_path, encoder, loss):
-    cmd = [sys.executable, str(ROOT / "train.py"), "--data", "synthetic", "--encoder", encoder,
+    cmd = [sys.executable, str(ROOT / "src" / "train.py"), "--data", "synthetic", "--encoder", encoder,
            "--loss", loss, "--epochs", "4", "--out", str(tmp_path), "--device", "cpu"]
     subprocess.run(cmd, check=True, capture_output=True)
     result = json.loads((tmp_path / f"{encoder}-{loss}-seed0" / "metrics.json").read_text())
@@ -426,7 +426,7 @@ def test_mapcnn_training_saves_map_runs(tmp_path):
     data = make_synthetic(n_images=60, repeats=2, n_chans=6, n_times=120, dim=8)
     data["channels"] = channels
     torch.save(data, tmp_path / "syn.pt")
-    cmd = [sys.executable, str(ROOT / "train.py"), "--data", str(tmp_path / "syn.pt"), "--encoder", "mapcnn",
+    cmd = [sys.executable, str(ROOT / "src" / "train.py"), "--data", str(tmp_path / "syn.pt"), "--encoder", "mapcnn",
            "--map-runs", str(tmp_path / "map"), "--epochs", "1", "--out", str(tmp_path / "runs"), "--device", "cpu"]
     subprocess.run(cmd, check=True, capture_output=True)
     result = json.loads((tmp_path / "runs" / "mapcnn-clip-seed0-mapreal" / "metrics.json").read_text())
@@ -434,7 +434,7 @@ def test_mapcnn_training_saves_map_runs(tmp_path):
 
 
 def test_pooled_training_with_alignment(tmp_path):
-    cmd = [sys.executable, str(ROOT / "train.py"), "--data", "synthetic", "--encoder", "mapcnn", "--map-init", "equal",
+    cmd = [sys.executable, str(ROOT / "src" / "train.py"), "--data", "synthetic", "--encoder", "mapcnn", "--map-init", "equal",
            "--demean", "--align", "--subject-layer", "--epochs", "4", "--out", str(tmp_path), "--device", "cpu",
            "--save-preds"]
     subprocess.run(cmd, check=True, capture_output=True)

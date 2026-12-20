@@ -13,6 +13,7 @@ test images instead (runs/bridge/bridged-true.pt).
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import torch
@@ -20,10 +21,11 @@ import torch.nn.functional as F
 from PIL import Image
 from torch import nn
 
-from data import only_subject
-from generate import to_clip_space
-from metrics import average_repeats
-from score import two_way
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from data import only_subject  # noqa: E402
+from generate import to_clip_space  # noqa: E402
+from metrics import average_repeats  # noqa: E402
+from score import two_way  # noqa: E402
 
 DINO = "facebook/dinov2-large"
 

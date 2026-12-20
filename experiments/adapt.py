@@ -14,11 +14,13 @@ pair per training image; 10 % of the images stop training. Refiners: things-mlp 
 import argparse
 import copy
 import json
+import sys
 from pathlib import Path
 
 import torch
 
-from refine import Refiner, describe, fit_ridge, run_embeddings, train_mlp
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from refine import Refiner, describe, fit_ridge, run_embeddings, train_mlp  # noqa: E402
 
 
 def make_fold(data, k, n_folds=5, seed=0):

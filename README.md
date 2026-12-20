@@ -62,7 +62,7 @@ Run this first command in the foreground (`uv run ...` or `docker compose run --
 ```bash
 uv run neuralbench eeg image --dataset xu2024alljoined --download   # ~5 GB, no GPU needed
 uv run neuralbench eeg image --dataset xu2024alljoined --prepare
-uv run python prepare_data.py --clip --out data/alljoined1_clip-vit-h.pt
+uv run python src/prepare_data.py --clip --out data/alljoined1_clip-vit-h.pt
 ```
 
 **THINGS-EEG2** (with CLIP ViT-H/14 targets, the image embedding IP-Adapter reads):
@@ -70,7 +70,7 @@ uv run python prepare_data.py --clip --out data/alljoined1_clip-vit-h.pt
 ```bash
 mkdir -p data/neuralbench/data/THINGS-images    # skips the full THINGS archive (not needed for THINGS-EEG2)
 uv run neuralbench eeg image --dataset gifford2022 --download   # ~117 GB from Figshare
-docker compose run -d --name prep-things job python prepare_data.py --dataset gifford2022 --clip --out data/things-eeg2_clip-vit-h.pt
+docker compose run -d --name prep-things job python src/prepare_data.py --dataset gifford2022 --clip --out data/things-eeg2_clip-vit-h.pt
 ```
 
 `prepare_data.py` extracts in its own process with `--workers 6` within Docker's 50 GB RAM / 20 CPU cap (`compose.yaml`). All splits are by image (never by trial), so test images are never seen during training.
@@ -81,13 +81,13 @@ docker compose run -d --name prep-things job python prepare_data.py --dataset gi
 
 ```bash
 # Quick smoke test on synthetic data (no download required)
-python train.py --data synthetic --epochs 3
+python src/train.py --data synthetic --epochs 3
 
 # THINGS-EEG2: one ShallowCNN per subject, CLIP ViT-H/14 targets, save test predictions
-python train.py --data data/things-eeg2_clip-vit-h.pt --encoder cnn --loss clip --seed 0 --subject 0 1 2 3 4 5 6 7 8 9 --save-preds
+python src/train.py --data data/things-eeg2_clip-vit-h.pt --encoder cnn --loss clip --seed 0 --subject 0 1 2 3 4 5 6 7 8 9 --save-preds
 
 # Alljoined-1: 3 seeds
-python train.py --data data/alljoined1_clip-vit-h.pt --encoder cnn --loss clip --seed 0 1 2 --save-preds
+python src/train.py --data data/alljoined1_clip-vit-h.pt --encoder cnn --loss clip --seed 0 1 2 --save-preds
 ```
 
 Each run writes `runs/<dataset>/<encoder>-<loss>-seed<seed>[-sub<subject>]/` with `metrics.json`, `model.pt`, and `test_preds.pt` (when `--save-preds` is set).
@@ -97,7 +97,7 @@ Each run writes `runs/<dataset>/<encoder>-<loss>-seed<seed>[-sub<subject>]/` wit
 **Validation pairs only (~30k pairs, E6):**
 
 ```bash
-python refine.py \
+python src/refine.py \
   --things-runs runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub{0..9} \
   --alljoined-runs runs/alljoined1_clip-vit-h/cnn-clip-seed{0,1,2}
 ```
@@ -106,16 +106,16 @@ python refine.py \
 
 ```bash
 # For each subject s in 0..9 and fold k in 0..4 (parallelized on SLURM in jobs/dce/crossfit.sh):
-python crossfit.py fold --data data/things-eeg2_clip-vit-h.pt --subject 0 --fold 0 --out /tmp/sub0-fold0.pt
-python train.py --data /tmp/sub0-fold0.pt --seed 0 --out runs/crossfit/sub0/fold0
+python src/crossfit.py fold --data data/things-eeg2_clip-vit-h.pt --subject 0 --fold 0 --out /tmp/sub0-fold0.pt
+python src/train.py --data /tmp/sub0-fold0.pt --seed 0 --out runs/crossfit/sub0/fold0
 
 # Fit and evaluate refiners on validation vs. cross-fitted pairs, and run the E16 pair-count/architecture study:
-python crossfit.py fit --data data/things-eeg2_clip-vit-h.pt --runs runs/crossfit --out runs/crossfit-refine
-python mlp_study.py pairs --runs runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub{0..9} --crossfit runs/crossfit
-python mlp_study.py grid --alljoined-runs runs/alljoined1_clip-vit-h/cnn-clip-seed{0,1,2}
+python src/crossfit.py fit --data data/things-eeg2_clip-vit-h.pt --runs runs/crossfit --out runs/crossfit-refine
+python experiments/mlp_study.py pairs --runs runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub{0..9} --crossfit runs/crossfit
+python experiments/mlp_study.py grid --alljoined-runs runs/alljoined1_clip-vit-h/cnn-clip-seed{0,1,2}
 ```
 
-**Alljoined-1 from-scratch / adapted MLP (768 cross-fitted pairs, E8 & E16):** see `adapt.py` (`python adapt.py --help`).
+**Alljoined-1 from-scratch / adapted MLP (768 cross-fitted pairs, E8 & E16):** see `experiments/adapt.py` (`python experiments/adapt.py --help`).
 
 ### 3. Generate images
 
@@ -123,18 +123,18 @@ Frozen SDXL-Turbo (1 step, 512 px) with the ViT-H IP-Adapter, empty prompt, fixe
 
 ```bash
 # Ceiling: true CLIP embeddings of the test images
-python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200
+python src/generate.py --data data/things-eeg2_clip-vit-h.pt --n 200
 
 # Plain EEG predictions (averaged over test repeats)
-python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
+python src/generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
   --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --average
 
 # Snapping (K = 20 nearest training embeddings)
-python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
+python src/generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
   --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --average --snap 20
 
 # MLP-corrected embeddings (from refine.py or mlp_study.py)
-python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
+python src/generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
   --embeddings runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0/refined-e16.pt
 ```
 
@@ -142,14 +142,14 @@ python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
 
 ```bash
 # Independent DINOv2-large evaluation (2-way identification, top-1/5, 95% bootstrap CIs -> scores.json)
-python score.py --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
+python src/score.py --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
 
 # MindEye's 8 standard reconstruction metrics (-> benchmark.json)
-python score.py --benchmark --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
+python src/score.py --benchmark --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
 
 # Brain share: EEG contribution between a shuffled-EEG floor and the true-embedding ceiling
-python score.py --data data/things-eeg2_clip-vit-h.pt --benchmark --floor 10 data/generated/<folder>
-python brain_share.py --benchmark --true data/generated/things-eeg2_clip-vit-h-true-test data/generated/<folder>
+python src/score.py --data data/things-eeg2_clip-vit-h.pt --benchmark --floor 10 data/generated/<folder>
+python experiments/brain_share.py --benchmark --true data/generated/things-eeg2_clip-vit-h-true-test data/generated/<folder>
 
 # Rebuild the report figures (docs/report/fig/{pipeline,examples,pairs}.pdf)
 python docs/report/make_figures.py
@@ -165,34 +165,39 @@ python docs/report/make_figures.py
 
 ## Codebase structure
 
-### Core library & main pipeline
+### Core library & main pipeline (`src/`)
 
 | File | Role |
 |---|---|
-| [prepare_data.py](prepare_data.py) | Extracts NeuralBench datasets into a single `.pt` file (EEG, image IDs, subjects, CLIP or DINOv2 targets, channel names). |
-| [data.py](data.py) | `.pt` loader (with memory-mapping), split leakage checks, subject/channel/time selection, Euclidean alignment, target z-scoring, synthetic data. |
-| [models.py](models.py) | EEG encoders (`ShallowCNN`, `EEGTransformer`, `MapCNN`, optional `SubjectLayer`), registered in `MODELS`. |
-| [losses.py](losses.py) | `CosineMSE`, `ClipLoss` (learned temperature, duplicate-image masking), and `MixedLoss`, registered in `LOSSES`. |
-| [metrics.py](metrics.py) | Top-k and inverse-normalized-rank retrieval, repeat averaging. |
-| [train.py](train.py) | Training loop (`encoder × loss × seed × subject`) with AdamW, gradient clipping, early stopping on val top-5, `--stream`, and `--init`. |
-| [crossfit.py](crossfit.py) | 5-fold cross-fitting on THINGS-EEG2 training images to produce 5× more out-of-sample pairs for correction training. |
-| [refine.py](refine.py) | Embedding-space correction networks (residual `MLP`, ridge regression, conditional diffusion prior). |
-| [mlp_study.py](mlp_study.py) | E16 study: scaling the MLP across pair counts (10k–162k), widths, depths, dropout, and loss weights. |
-| [generate.py](generate.py) | Image generation from true, EEG-predicted, snapped (`--snap`), or corrected (`--embeddings`) CLIP ViT-H/14 vectors via SDXL-Turbo + IP-Adapter (plus `--control shuffle\|mean`). |
-| [score.py](score.py) | DINOv2-large 2-way/top-k evaluation with 95% bootstrap intervals, `--benchmark` for MindEye's 8 metrics, and `--floor` for shuffled-EEG baselines. |
+| [src/prepare_data.py](src/prepare_data.py) | Extracts NeuralBench datasets into a single `.pt` file (EEG, image IDs, subjects, CLIP or DINOv2 targets, channel names). |
+| [src/data.py](src/data.py) | `.pt` loader (with memory-mapping), split leakage checks, subject/channel/time selection, Euclidean alignment, target z-scoring, synthetic data. |
+| [src/models.py](src/models.py) | EEG encoders (`ShallowCNN`, `EEGTransformer`, `MapCNN`, optional `SubjectLayer`), registered in `MODELS`. |
+| [src/losses.py](src/losses.py) | `CosineMSE`, `ClipLoss` (learned temperature, duplicate-image masking), and `MixedLoss`, registered in `LOSSES`. |
+| [src/metrics.py](src/metrics.py) | Top-k and inverse-normalized-rank retrieval, repeat averaging. |
+| [src/occlusion.py](src/occlusion.py) | Spatial (scalp region) and temporal (100 ms window) occlusion maps and `map_weights` for `MapCNN` (E3, E4, E13). |
+| [src/train.py](src/train.py) | Training loop (`encoder × loss × seed × subject`) with AdamW, gradient clipping, early stopping on val top-5, `--stream`, and `--init`. |
+| [src/crossfit.py](src/crossfit.py) | 5-fold cross-fitting on THINGS-EEG2 training images to produce 5× more out-of-sample pairs for correction training. |
+| [src/refine.py](src/refine.py) | Embedding-space correction networks (residual `MLP`, ridge regression, conditional diffusion prior). |
+| [src/generate.py](src/generate.py) | Image generation from true, EEG-predicted, snapped (`--snap`), or corrected (`--embeddings`) CLIP ViT-H/14 vectors via SDXL-Turbo + IP-Adapter (plus `--control shuffle\|mean`). |
+| [src/score.py](src/score.py) | DINOv2-large 2-way/top-k evaluation with 95% bootstrap intervals, `--benchmark` for MindEye's 8 metrics, and `--floor` for shuffled-EEG baselines. |
 
-### Additional experiments & utilities
+### Experiments & ablations (`experiments/`)
 
 | File | Role |
 |---|---|
-| [adapt.py](adapt.py) | Adapting and training the correction network on Alljoined-1 with cross-validated predictions (E8). |
-| [brain_share.py](brain_share.py) | Measures the EEG share of each image score between a shuffled-EEG floor and the true-embedding ceiling. |
-| [occlusion.py](occlusion.py) | Spatial (scalp region) and temporal (100 ms window) occlusion maps for encoder and generated images (E3, E4). |
-| [bridge.py](bridge.py) | Decode EEG into DINOv2, then translate DINOv2 → CLIP with an image-only mapper (E7). |
-| [invert.py](invert.py) | Generator-side correction via test-time optimization or a learned generator emulator (E10). |
-| [combine_data.py](combine_data.py) | Merges two prepared datasets on their common electrodes for joint training / transfer experiments. |
-| [summarize.py](summarize.py) | Aggregates `runs/*/metrics.json` into mean ± SD summary tables across seeds. |
-| [collect_results.py](collect_results.py) | Collects run JSONs, image scores, and benchmark tables into `results/` (`runs.csv`, `images.csv`, `benchmark.csv/.md`). |
+| [experiments/mlp_study.py](experiments/mlp_study.py) | E16 study: scaling the MLP across pair counts (10k–162k), widths, depths, dropout, and loss weights. |
+| [experiments/adapt.py](experiments/adapt.py) | Adapting and training the correction network on Alljoined-1 with cross-validated predictions (E8). |
+| [experiments/brain_share.py](experiments/brain_share.py) | Measures the EEG share of each image score between a shuffled-EEG floor and the true-embedding ceiling. |
+| [experiments/bridge.py](experiments/bridge.py) | Decode EEG into DINOv2, then translate DINOv2 → CLIP with an image-only mapper (E7). |
+| [experiments/invert.py](experiments/invert.py) | Generator-side correction via test-time optimization or a learned generator emulator (E10). |
+| [experiments/combine_data.py](experiments/combine_data.py) | Merges two prepared datasets on their common electrodes for joint training / transfer experiments. |
+
+### Utilities (`tools/`)
+
+| File | Role |
+|---|---|
+| [tools/summarize.py](tools/summarize.py) | Aggregates `runs/*/metrics.json` into mean ± SD summary tables across seeds. |
+| [tools/collect_results.py](tools/collect_results.py) | Collects run JSONs, image scores, and benchmark tables into `results/` (`runs.csv`, `images.csv`, `benchmark.csv/.md`). |
 
 ### Repository layout
 
@@ -201,7 +206,9 @@ python docs/report/make_figures.py
 ├── pyproject.toml / uv.lock   <- Locked Python 3.12 + PyTorch 2.11 (cu130) + NeuralBench + Diffusers environment.
 ├── Dockerfile / compose.yaml  <- GPU container setup (`job` and `jupyter` services; 50 GB RAM, 20 CPUs).
 ├── .env.example               <- Template for UID, GID, REPO_DIR, and optional HF_TOKEN.
-├── *.py                       <- Pipeline, encoders, correction, generation, scoring, and ablation scripts (tables above).
+├── src/                       <- Core library & main pipeline (data, models, losses, train, crossfit, refine, generate, score).
+├── experiments/               <- Ablations, scaling studies, dataset transfer, and shuffled-EEG controls.
+├── tools/                     <- Result aggregation scripts (`summarize.py`, `collect_results.py`).
 ├── tests/
 │   └── test_basics.py         <- Unit and end-to-end synthetic tests (`pytest tests`).
 ├── jobs/dce/                  <- SLURM batch scripts for CentraleSupélec's DCE cluster (see jobs/dce/README.md).

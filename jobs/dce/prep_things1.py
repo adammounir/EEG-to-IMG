@@ -12,7 +12,7 @@ import torch
 
 from neuralfetch.studies.grootswagers2022human import Grootswagers2022Human
 
-sys.path.insert(0, str(Path.home() / "EEG-to-IMG"))  # prepare_data and data live in the repo
+sys.path.insert(0, str(Path.home() / "EEG-to-IMG" / "src"))  # prepare_data and data live in src/
 import prepare_data  # noqa: E402
 
 
