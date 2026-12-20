@@ -1,0 +1,6 @@
+ Today's best models turn brain signals into a clip vector.
+ It is a list of numbers that describes an image.
+ From that vector, they can pick the right photo out of 200, and that's almost two times
+ in three.
+ But when we ask them to draw it, we can get the right kind of thing, not the right object.
+ So where does the object get lost?

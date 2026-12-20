@@ -1,0 +1,208 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:03,560"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 3560
+			},
+			"text": " First, how do we score a drawing?"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:03,560",
+				"to": "00:00:04,560"
+			},
+			"offsets": {
+				"from": 3560,
+				"to": 4560
+			},
+			"text": " Not with clip."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:04,560",
+				"to": "00:00:07,780"
+			},
+			"offsets": {
+				"from": 4560,
+				"to": 7780
+			},
+			"text": " That would reward the generator's own input space."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:07,780",
+				"to": "00:00:11,820"
+			},
+			"offsets": {
+				"from": 7780,
+				"to": 11820
+			},
+			"text": " We use dyno v2, an image model our pipeline never uses."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,820",
+				"to": "00:00:17,520"
+			},
+			"offsets": {
+				"from": 11820,
+				"to": 17520
+			},
+			"text": " It sees the drawing in two foes, the one the person saw in another, which is closer."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,520",
+				"to": "00:00:20,280"
+			},
+			"offsets": {
+				"from": 17520,
+				"to": 20280
+			},
+			"text": " Guessing gets a 0.5."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,280",
+				"to": "00:00:22,460"
+			},
+			"offsets": {
+				"from": 20280,
+				"to": 22460
+			},
+			"text": " Is the generator up to it?"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,460",
+				"to": "00:00:24,680"
+			},
+			"offsets": {
+				"from": 22460,
+				"to": 24680
+			},
+			"text": " Given the true vectors, it doesn't copy."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:24,680",
+				"to": "00:00:28,020"
+			},
+			"offsets": {
+				"from": 24680,
+				"to": 28020
+			},
+			"text": " Its drawing is a cousin of the foe, not a tween."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:28,020",
+				"to": "00:00:34,500"
+			},
+			"offsets": {
+				"from": 28020,
+				"to": 34500
+			},
+			"text": " But it keeps the identity, 97.5% of the time, the drawing is closest to its own photo among"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:34,500",
+				"to": "00:00:35,500"
+			},
+			"offsets": {
+				"from": 34500,
+				"to": 35500
+			},
+			"text": " 200."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:35,500",
+				"to": "00:00:38,000"
+			},
+			"offsets": {
+				"from": 35500,
+				"to": 38000
+			},
+			"text": " That's a ceiling, 1."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:38,000",
+				"to": "00:00:41,860"
+			},
+			"offsets": {
+				"from": 38000,
+				"to": 41860
+			},
+			"text": " From the EEG, every subject is above chance."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:41,860",
+				"to": "00:00:50,220"
+			},
+			"offsets": {
+				"from": 41860,
+				"to": 50220
+			},
+			"text": " The average is 0.636 and 0.633 on all joints."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:50,220",
+				"to": "00:00:51,440"
+			},
+			"offsets": {
+				"from": 50220,
+				"to": 51440
+			},
+			"text": " Far from the ceiling."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:51,440",
+				"to": "00:00:54,620"
+			},
+			"offsets": {
+				"from": 51440,
+				"to": 54620
+			},
+			"text": " That gap is what this video is about."
+		}
+	]
+}

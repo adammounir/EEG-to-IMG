@@ -1,0 +1,1 @@
+ Next, we test the second headset, AltJ1. Zero shot, the SYNG-EG2 MLP drops to 0.612, and fine-tuning it on 768 pairs which is only 0.664, showing that the MLP adapts to its own encoder.

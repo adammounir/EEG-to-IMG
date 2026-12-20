@@ -1,0 +1,4 @@
+ Next, we tested our method on a second headset: Alt-Join 1.
+ Zero-shot, the SYNX EEG2 MLP drops Dyno V2 two-way to 0.61.
+ Fine-tuning on 768 pairs gives 0.66.
+ So, the MLP learns the errors of its own encoder.

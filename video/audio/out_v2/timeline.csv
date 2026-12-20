@@ -1,0 +1,96 @@
+section,clip,start_s,end_s,text
+1 · Introduction and problem statement,adam_1,0.61,6.85,"When someone looks at a photo, about 60-scalped electrodes record tiny brain signals."
+1 · Introduction and problem statement,adam_1,6.85,11.74,Can a model reconstruct that photo from EEG alone?
+1 · Introduction and problem statement,adam_1,11.74,15.32,Only partially.
+1 · Introduction and problem statement,adam_1,15.32,19.13,A flamingo becomes a blackbird.
+1 · Introduction and problem statement,adam_1,19.13,23.42,Jelly beans become colored teens.
+1 · Introduction and problem statement,adam_1,23.42,27.7,"The category survives, but the exact object rarely does."
+1 · Introduction and problem statement,adam_1,27.7,33.3,We want to understand why and how to improve it.
+1 · Introduction and problem statement,adam_1,33.3,35.2,We are three. I am Adam.
+1 · Introduction and problem statement,adam_1,35.2,39.2,I worked on EEG decoding in an internship and published a paper on it.
+1 · Introduction and problem statement,adam_1,39.2,43.28,Julian holds a PhD in neuroscience.
+1 · Introduction and problem statement,adam_1,43.28,48.31,And Kenzo came to EEG with fresh eyes and spirit.
+"2 · Context, datasets, latent-space correction",kenzo_2,50.71,74.4,"Why is EEG reconstruction so difficult? Compare it with fMRI. Scanners reconstruct images well with clip and diffusion, but they are slow, costly and non-mobile. EEG is cheap, portable and very fast. But the scroll filter is a signal, so the noise is high and we must average repeated trials."
+"2 · Context, datasets, latent-space correction",kenzo_2,74.4,99.65,"We use two datasets, SYNG's EEG2 with 10 subjects and 200 unseen concepts, and all join one from another 64-electrode headset. On both, an encoder feeds frozen SDXL Turbo with an IP adapter. We use one step, an empty prompt, and fixed noise, so the image depends only on the vector."
+"2 · Context, datasets, latent-space correction",kenzo_2,99.65,116.33,"This setup shows an interface problem. Standard encoders run retrieval, not generation. Ours get 60.1% top 1 in normalized space, but drop to 7.2 in raw clip space."
+"2 · Context, datasets, latent-space correction",kenzo_2,116.33,131.79,"Instead of a bigger encoder or fine-tuning the generator, we work directly in clip latent space. Inspired by a mask inversion, we keep both models frozen and train a small network to shift each vector before generation with no test targets."
+"3 · Encoder, evaluation, baseline gap",kenzo_3,134.19,140.45,"Before detailing this new approach, let's review the baseline encoder and evaluation."
+"3 · Encoder, evaluation, baseline gap",kenzo_3,140.45,146.89,"We use a 0.7 parameter shallow CNN with temporal and spatial convolutions, pooling and a linear"
+"3 · Encoder, evaluation, baseline gap",kenzo_3,146.89,149.24,head.
+"3 · Encoder, evaluation, baseline gap",kenzo_3,149.24,155.35,"We train it from scratch with clip contrastive loss on normalized VIT H14 targets, ignoring"
+"3 · Encoder, evaluation, baseline gap",kenzo_3,155.35,158.51,repeated images.
+"3 · Encoder, evaluation, baseline gap",kenzo_3,158.51,163.37,"At this time, we average trials, undo the normalization and rescale to the training mean"
+"3 · Encoder, evaluation, baseline gap",kenzo_3,163.37,166.37,norm.
+"3 · Encoder, evaluation, baseline gap",kenzo_3,166.37,170.17,This gives the plane vector.
+"3 · Encoder, evaluation, baseline gap",kenzo_3,170.17,177.04,We generate images from these vectors and score them with MindEyes 8 metrics plus an independent
+"3 · Encoder, evaluation, baseline gap",kenzo_3,177.04,186.74,"model, Dino V2 large, using two-way accuracy where chance is 0.5."
+"3 · Encoder, evaluation, baseline gap",kenzo_3,186.74,197.38,"Under this metric, ground truth clip set the ceiling at 1 for the two-way and 97.5 top 1."
+"3 · Encoder, evaluation, baseline gap",kenzo_3,197.38,204.74,"Plane EEG is above chance in every subject, but averages only 0.636 on things EEG2 and"
+"3 · Encoder, evaluation, baseline gap",kenzo_3,204.74,207.79,and 0.633 on all join 1.
+4 · Residual MLP and cross-fitting,julien_4,210.19,216.11,"To close part of this gap with both models frozen, we train a residual MLP in normalized clip space."
+4 · Residual MLP and cross-fitting,julien_4,216.11,223.24,It has two blocks of width 2048 and adds a shift to the plane vector.
+4 · Residual MLP and cross-fitting,julien_4,223.24,230.5,Its loss combines MSE with contrastive info NCE to separate images.
+4 · Residual MLP and cross-fitting,julien_4,230.5,238.42,Which pairs should train this MLP? Training set predictions do not work.
+4 · Residual MLP and cross-fitting,julien_4,238.42,244.44,"The encoder already saw those images, so its predictions look too good and hide real test errors."
+4 · Residual MLP and cross-fitting,julien_4,244.44,248.2,The MLP then learns almost the identity.
+4 · Residual MLP and cross-fitting,julien_4,248.2,253.68,"To get real errors, we use out-of-sample predictions in two ways."
+4 · Residual MLP and cross-fitting,julien_4,253.68,264.61,"Validation predictions from 10 subjects give almost 30,000 pairs, keeping 10% for early stopping."
+4 · Residual MLP and cross-fitting,julien_4,264.61,274.21,"Next, five-fold cross-fitting multiplies this by five with no new EEG."
+4 · Residual MLP and cross-fitting,julien_4,274.21,284.48,"We train five extra encoders per subject and each predicts a held-out fifth of training images giving almost 170,000 pairs in total."
+4 · Residual MLP and cross-fitting,julien_4,284.48,288.46,All choices were fixed before test generation.
+5 · THINGS-EEG2 results and latent geometry,julien_5,291.37,294.84,Now we test this MLP on Unseen Things EEG2 images.
+5 · THINGS-EEG2 results and latent geometry,julien_5,294.84,301.93,We found that it improves 6 of 8 metrics in all 10 subjects from AlexNet to Clip.
+5 · THINGS-EEG2 results and latent geometry,julien_5,301.93,307.2,Pixel correlation stays the same and SSCM decreases.
+5 · THINGS-EEG2 results and latent geometry,julien_5,307.2,312.71,Dinov2 large confirmed this in all 10 subjects.
+5 · THINGS-EEG2 results and latent geometry,julien_5,312.71,318.71,"Accuracy rises from 0.63 to 0.74, closing 28% of the gap"
+5 · THINGS-EEG2 results and latent geometry,julien_5,318.71,325.39,and top 1 doubles from 3.8 to 7.8%.
+5 · THINGS-EEG2 results and latent geometry,julien_5,325.39,326.73,We see this visually too.
+5 · THINGS-EEG2 results and latent geometry,julien_5,326.73,329.8,"On subject 4, jelly beans become fruit balls"
+5 · THINGS-EEG2 results and latent geometry,julien_5,329.8,333.67,and the orchid becomes yellow flowers in vases.
+5 · THINGS-EEG2 results and latent geometry,julien_5,333.67,336.63,The flamingo becomes an orange shape on thin legs
+5 · THINGS-EEG2 results and latent geometry,julien_5,336.63,341.89,while the aircraft carrier and a bullet stay missed.
+5 · THINGS-EEG2 results and latent geometry,julien_5,341.89,344.63,Why do images improve?
+5 · THINGS-EEG2 results and latent geometry,julien_5,344.63,348.89,Let's look in the latent space.
+5 · THINGS-EEG2 results and latent geometry,julien_5,348.89,359.08,Row Clip top 1 rises from 7.2 to 20% higher than the encoder's normalized pace at 16.1%.
+5 · THINGS-EEG2 results and latent geometry,julien_5,359.08,361.03,"At first, this looks strange."
+5 · THINGS-EEG2 results and latent geometry,julien_5,361.03,365.03,Normalized cosine rises from 0.08 to 0.15
+5 · THINGS-EEG2 results and latent geometry,julien_5,365.03,368.97,while row cosine drops from 0.4 to 0.25.
+5 · THINGS-EEG2 results and latent geometry,julien_5,368.97,371.96,The reason is simple.
+5 · THINGS-EEG2 results and latent geometry,julien_5,371.96,381.81,"The MLP removes the shared mean, lowering mean cosine from 0.52 to 0.16 and pushing vectors apart."
+5 · THINGS-EEG2 results and latent geometry,julien_5,381.81,386.73,Simple mean subtraction gets at most 11% eventued on test.
+5 · THINGS-EEG2 results and latent geometry,julien_5,386.73,391.0,This confirms a non-linear shift.
+6 · Baselines and scaling with training pairs,julien_6,393.4,396.89,Could a simple method work as well?
+6 · Baselines and scaling with training pairs,julien_6,396.89,398.72,"First, we test snapping."
+6 · Baselines and scaling with training pairs,julien_6,398.72,404.68,"With no training, it averages the 20-years training vectors in encoder space."
+6 · Baselines and scaling with training pairs,julien_6,404.68,411.87,This raises Dinov2 two-way to 0.71 and confirms the interface problem.
+6 · Baselines and scaling with training pairs,julien_6,411.87,417.85,"Still, our MLP scores higher than snapping in all 10 subjects on Dinov2 AlexNet and Clip,"
+6 · Baselines and scaling with training pairs,julien_6,417.85,423.1,while snapping leads on SSIM and EfficientNet.
+6 · Baselines and scaling with training pairs,julien_6,423.1,430.28,"In latent space, they do the opposite: snapping moves toward real vectors but blurs details."
+6 · Baselines and scaling with training pairs,julien_6,430.28,438.85,It drops Clip two-way to 0.74 versus 0.93 and only mixes training images.
+6 · Baselines and scaling with training pairs,julien_6,438.85,444.57,"Two learned baselines on the same pairs, rigid regression and conditional diffusion prior,"
+6 · Baselines and scaling with training pairs,julien_6,444.57,454.43,stay below plane vectors in Clip space and on held-out images.
+6 · Baselines and scaling with training pairs,julien_6,454.43,458.76,"Next, we check what drives the MLP: pair count, size and loss."
+6 · Baselines and scaling with training pairs,julien_6,458.76,467.51,"Doubling pairs from 10,000 to 162,000 raises test Clip two-way from 0.9 to 0.93,"
+6 · Baselines and scaling with training pairs,julien_6,467.51,471.47,while smaller validation gains show saturation.
+6 · Baselines and scaling with training pairs,julien_6,471.47,483.73,"On images, 162,000 versus 30,000 adds a small Dinov2 gain from 0.72 to 0.74,"
+6 · Baselines and scaling with training pairs,julien_6,483.73,488.55,with no significant change on mind-eye metrics.
+6 · Baselines and scaling with training pairs,julien_6,488.55,492.89,Bigger MLP cannot replace more pairs.
+6 · Baselines and scaling with training pairs,julien_6,492.89,498.49,Removing the contrastive loss drops accuracy to 0.65 below plane vectors.
+"7 · Alljoined-1, transfer, remaining gap",adam_7.1,500.89,522.05,"Next, we test the second headset, AltJ1. Zero shot, the SYNG-EG2 MLP drops to 0.612, and fine-tuning it on 768 pairs which is only 0.664, showing that the MLP adapts to its own encoder."
+"7 · Alljoined-1, transfer, remaining gap",adam_7.2,524.65,533.29,"Training our new MLP from scratch on those 768 pairs reaches 0.721, matching snapping"
+"7 · Alljoined-1, transfer, remaining gap",adam_7.2,533.29,541.61,"at 0.722, and improving 7 of 8 mind-high metrics across all tree seeds."
+"7 · Alljoined-1, transfer, remaining gap",adam_7.2,541.61,545.01,"Though, this ranking should be confirmed on fresh data."
+"7 · Alljoined-1, transfer, remaining gap",adam_7.3,547.41,552.51,"The encoder, by contrast, does gain from the Ledger dataset."
+"7 · Alljoined-1, transfer, remaining gap",adam_7.3,552.51,560.03,"Pre-trained on Things EEG2 and fine-tuned on AllJoin1, it raises top-1 retrieval among"
+"7 · Alljoined-1, transfer, remaining gap",adam_7.3,560.03,570.91,"192 test images from 1.9 to 2.7%, whereas training on both datasets mixed together stayed"
+"7 · Alljoined-1, transfer, remaining gap",adam_7.3,570.91,571.75,at chance.
+"7 · Alljoined-1, transfer, remaining gap",adam_7.4,572.75,581.98,"Still, most of the gap remains, top 1 is 20% and vectors drop from 0.93 in clip space"
+"7 · Alljoined-1, transfer, remaining gap",adam_7.4,581.98,590.88,"to 0.76 once rendered, likely because they stay off the real embedding manifold."
+"7 · Alljoined-1, transfer, remaining gap",adam_7.4,590.88,598.56,"For the same reason, a Dinov2 encoder doubles reachable to 34.2% without improving translated"
+"7 · Alljoined-1, transfer, remaining gap",adam_7.4,598.56,605.02,"images. Then, encoders must be evaluated on generated images too."
+8 · Perspectives and conclusion,adam_8.1,607.42,614.08,This points to clear next steps: jointly training the encoder and MLP with alternating cross-fitting
+8 · Perspectives and conclusion,adam_8.1,614.08,621.22,"folds to prevent overfitting, adding a linear contrastive baseline and testing other encoders"
+8 · Perspectives and conclusion,adam_8.1,621.22,624.05,and generators will show how general this is.
+8 · Perspectives and conclusion,adam_8.2,625.05,631.4,"In short, correcting the clip vector between two frozen models reliably improves the EEG"
+8 · Perspectives and conclusion,adam_8.2,631.4,637.98,"reconstruction across two headsets, and that without touching the test images."
+8 · Perspectives and conclusion,adam_8.2,637.98,642.27,"Next, encoder and interface should be designed together."

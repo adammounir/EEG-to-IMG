@@ -1,0 +1,79 @@
+{
+ "1": {
+  "title": "Introduction and problem statement",
+  "voice": "Adam",
+  "text": [
+   "When someone looks at a photo, about 60 scalp electrodes record tiny brain signals. (beat) Can a model reconstruct that photo from EEG alone?",
+   "Only partially. (beat) A flamingo becomes a black bird. Jelly beans become coloured tins.",
+   "The category survives, but the exact object rarely does. We want to understand why, and how to improve it.",
+   "We are three. (beat) I am Adam; I worked on EEG decoding in an internship and published a paper on it, Julien holds a PhD in neuroscience, and Kenzo came to EEG with fresh eyes and spirit."
+  ]
+ },
+ "2": {
+  "title": "Context, datasets, and latent-space correction",
+  "voice": "Kenzo",
+  "text": [
+   "Why is EEG reconstruction so difficult? Compare it with fMRI. Scanners reconstruct images well with CLIP and diffusion, but they are slow, costly, and not mobile. EEG is cheap, portable, and very fast. But the skull filters the signal, so noise is high and we must average repeated trials.",
+   "We use two datasets: THINGS-EEG2 with 10 subjects and 200 unseen concepts, and Alljoined-1 from another 64-electrode headset. (beat)",
+   "On both, an encoder feeds frozen SDXL-Turbo with an IP-Adapter. We use 1 step, an empty prompt, and fixed noise, so the image depends only on the vector. (beat)",
+   "This setup shows an interface problem. Standard encoders learn retrieval, not generation. Ours gets 16.1% top-1 in normalised space, but drops to 7.2% in raw CLIP space. (beat) Instead of a bigger encoder or fine-tuning the generator, we work directly in CLIP latent space. Inspired by MaskInversion, we keep both models frozen and train a small network to shift each vector before generation, with no test targets."
+  ]
+ },
+ "3": {
+  "title": "Encoder, evaluation, and baseline gap",
+  "voice": "Kenzo",
+  "text": [
+   "Before detailing this new approach, let's review the baseline encoder and evaluation. We use a 0.7M-parameter ShallowCNN with temporal and spatial convolutions, pooling, and a linear head.",
+   "We train it from scratch with CLIP contrastive loss on normalised ViT-H/14 targets, ignoring repeated images. At test time, we average trials, undo the normalisation, and rescale to the training mean norm. This gives the plain vector. (beat)",
+   "We generate images from these vectors and score them with MindEye's 8 metrics plus an independent model, DINOv2-Large, using 2-way accuracy where chance is 0.5. (beat)",
+   "Under this metric, ground-truth CLIP sets the ceiling at 1.000 for the 2-way and 97.5% top-1. (beat) Plain EEG is above chance in every subject, but averages only 0.636 on THINGS-EEG2 and 0.633 on Alljoined-1."
+  ]
+ },
+ "4": {
+  "title": "Residual MLP and cross-fitting",
+  "voice": "Julien",
+  "text": [
+   "To close part of this gap with both models frozen, we train a residual MLP in normalised CLIP space. It has 2 blocks of width 2048 and adds a shift to the plain vector. Its loss combines MSE with contrastive InfoNCE to separate images. (beat)",
+   "Which pairs should train this MLP? Training-set predictions do not work. The encoder already saw those images, so its predictions look too good and hide real test errors. The MLP then learns almost the identity. (beat)",
+   "To get real errors, we use out-of-sample predictions in two ways. Validation predictions from 10 subjects give 29,780 pairs, keeping 10% for early stopping. (beat) Next, 5-fold cross-fitting multiplies this by 5 with no new EEG. We train 5 extra encoders per subject, and each predicts a held-out fifth of training images, giving 162,100 pairs total. All choices were fixed before test generation."
+  ]
+ },
+ "5": {
+  "title": "THINGS-EEG2 results and latent geometry",
+  "voice": "Julien",
+  "text": [
+   "Now we test this MLP on unseen THINGS-EEG2 images. It improves 6 of MindEye's 8 metrics in all 10 subjects, from AlexNet to CLIP. Pixel correlation stays the same, and SSIM decreases. (beat)",
+   "DINOv2-Large confirms this in all 10 subjects. Accuracy rises from 0.636 to 0.738, closing 28% of the gap, and top-1 doubles from 3.8% to 7.8%.",
+   "We see this visually too. On subject 4, jelly beans become fruit bowls, and the orchid becomes yellow flowers in vases. The flamingo becomes an orange shape on thin legs, while the aircraft carrier and bullet stay missed. (beat)",
+   "Why do images improve? Let's look in the latent space. Raw CLIP top-1 rises from 7.2% to 20.0%, higher than the encoder's normalised space at 16.1%. (beat) At first, this looks strange: normalised cosine rises from 0.08 to 0.15, while raw cosine drops from 0.40 to 0.25. (beat) The reason is simple. The MLP removes the shared mean, lowering mean cosine from 0.52 to 0.16 and pushing vectors apart. Simple mean subtraction gets at most 11.0%, even tuned on test. This confirms a non-linear shift."
+  ]
+ },
+ "6": {
+  "title": "Baselines and scaling with training pairs",
+  "voice": "Julien",
+  "text": [
+   "Could a simpler method work as well? First, we test snapping. With no training, it averages the 20 nearest training vectors in encoder space. This raises DINOv2 2-way to 0.714 and confirms the interface problem. (beat)",
+   "Still, our MLP scores higher than snapping in all 10 subjects on DINOv2, AlexNet, and CLIP, while snapping leads on SSIM and EfficientNet. In latent space, they do the opposite. Snapping moves toward real vectors but blurs details. It drops CLIP 2-way to 0.743 versus 0.934, and only mixes training images.",
+   "Two learned baselines on the same pairs, ridge regression and a conditional diffusion prior, stay below plain vectors in CLIP space and on held-out images. (beat)",
+   "Next, we check what drives the MLP: pair count, size, and loss. Doubling pairs from 10k to 162k raises test CLIP 2-way from 0.905 to 0.934, while smaller validation gains show saturation. (beat) On images, 162k versus 30k adds a small DINOv2 gain from 0.724 to 0.738, with no significant change on MindEye metrics. Bigger MLPs cannot replace more pairs. Removing the contrastive loss drops accuracy to 0.653, below plain vectors."
+  ]
+ },
+ "7": {
+  "title": "Alljoined-1, ATM, and remaining gap",
+  "voice": "Adam",
+  "text": [
+   "Next, we test our method on a second headset, Alljoined-1. Zero-shot, the THINGS-EEG2 MLP drops DINOv2 2-way to 0.612. Fine-tuning on 768 pairs gives 0.664. So the MLP learns the errors of its own encoder. (beat)",
+   "However, a new MLP trained from scratch on those 768 pairs reaches 0.711, matching snapping at 0.712. It also improves 7 of 8 MindEye metrics in all 3 seeds. Because validation images entered training and this ran last, the gain over the 0.678 model needs confirmation on new data.",
+   "To compare with prior work, we look at THINGS-EEG2 subject 8, where protocols differ. ShallowCNN plus MLP matches ATM on deep features and scores higher than ATM with NICE. ATM leads on pixel metrics because its images are blurrier. (beat)",
+   "Still, most of the gap remains. Top-1 is 20.0%, and vectors score 0.93 in CLIP space versus 0.76 on images, likely because they stay off the real manifold. (beat) This bottleneck also explains why a DINOv2 encoder doubles retrieval to 34.2% without improving translated images. Encoders must be evaluated on images too."
+  ]
+ },
+ "8": {
+  "title": "Perspectives and conclusion",
+  "voice": "Adam",
+  "text": [
+   "These results open clear perspectives. First, because each correction fits its encoder and must help generation, the next step is joint training. We can train the encoder and MLP together, using alternating cross-fitting folds to avoid overfitting. (beat) Second, a linear contrastive baseline will separate the loss from non-linearity. Testing new encoders, generators, and single-trial EEG will show how general this is. (beat)",
+   "In conclusion, learning a shift in CLIP latent space between two frozen models reliably improves reconstruction across two headsets, with no test images. Next, encoders and latent interfaces should be designed together."
+  ]
+ }
+}

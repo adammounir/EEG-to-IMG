@@ -1,0 +1,120 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,880",
+				"to": "00:00:07,840"
+			},
+			"offsets": {
+				"from": 880,
+				"to": 7840
+			},
+			"text": " link for the generator first the gains of the correction network hold beyond our own judge"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,400",
+				"to": "00:00:14,080"
+			},
+			"offsets": {
+				"from": 8400,
+				"to": 14080
+			},
+			"text": " on the eight metrics used in the field risk out from chance at zero percent to images drawn from"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:14,080",
+				"to": "00:00:20,960"
+			},
+			"offsets": {
+				"from": 14080,
+				"to": 20960
+			},
+			"text": " the true embeddings at 100 percent it lifts the high level score from 21 to 32 percent on things"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,960",
+				"to": "00:00:31,040"
+			},
+			"offsets": {
+				"from": 20960,
+				"to": 31040
+			},
+			"text": " eeg2 and the low level score from 30 to 44 percent on all joint and there is more to gain in clip space"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:31,040",
+				"to": "00:00:40,640"
+			},
+			"offsets": {
+				"from": 31040,
+				"to": 40640
+			},
+			"text": " the corrected vectors identify their image at 0.93 once drawn the images reach 0.72 and a generated"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:40,640",
+				"to": "00:00:48,000"
+			},
+			"offsets": {
+				"from": 40640,
+				"to": 48000
+			},
+			"text": " image keeps a cosine of 0.39 with its vector the information is in the vector the generator does"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:48,000",
+				"to": "00:00:54,560"
+			},
+			"offsets": {
+				"from": 48000,
+				"to": 54560
+			},
+			"text": " not yet use all of it correcting from outside the generator did not capture it the next gain"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:54,560",
+				"to": "00:00:57,760"
+			},
+			"offsets": {
+				"from": 54560,
+				"to": 57760
+			},
+			"text": " will come from adapting the generator itself"
+		}
+	]
+}

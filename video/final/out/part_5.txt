@@ -1,0 +1,24 @@
+Part 5: THINGS-EEG2 results and latent geometry
+Voice: Julien  |  4:42.87 to 6:22.80 in the video (99.9 s)
+
+Time in part | in video | text
+
+ 0:00.10 |  4:42.97 | Now we test this MLP on unseen THINGS-EEG2 images.
+         |          |   heard: Now we test this MLP on Unseen Things EEG2 images. We found that
+ 0:05.66 |  4:48.53 | It improves 6 of MindEye's 8 metrics in all 10 subjects, from AlexNet to CLIP.
+         |          |   heard: it improves 6 of 8 metrics in all 10 subjects, from AlexNet to Q.
+ 0:10.80 |  4:53.67 | Pixel correlation stays the same, and SSIM decreases.
+ 0:18.39 |  5:01.26 | DINOv2-Large confirms this in all 10 subjects.
+         |          |   heard: large confirmed this in all 10 subjects.
+ 0:21.17 |  5:04.04 | Accuracy rises from 0.636 to 0.738, closing 28% of the gap, and top-1 doubles from 3.8% to 7.8%.
+ 0:33.50 |  5:16.37 | We see this visually too.
+ 0:34.85 |  5:17.72 | On subject 4, jelly beans become fruit bowls, and the orchid becomes yellow flowers in vases.
+ 0:40.50 |  5:23.37 | The flamingo becomes an orange shape on thin legs, while the aircraft carrier and bullet stay missed.
+ 0:48.02 |  5:30.89 | Why do images improve?
+ 0:51.39 |  5:34.26 | Let's look in the latent space.
+ 0:54.22 |  5:37.09 | Raw CLIP top-1 rises from 7.2% to 20.0%, higher than the encoder's normalised space at 16.1%.
+ 1:05.62 |  5:48.49 | At first, this looks strange: normalised cosine rises from 0.08 to 0.15, while raw cosine drops from 0.40 to 0.25.
+ 1:15.63 |  5:58.50 | The reason is simple.
+ 1:18.17 |  6:01.04 | The MLP removes the shared mean, lowering mean cosine from 0.52 to 0.16 and pushing vectors apart.
+ 1:26.44 |  6:09.31 | Simple mean subtraction gets at most 11.0%, even tuned on test.
+ 1:33.59 |  6:16.46 | This confirms a non-linear shift.

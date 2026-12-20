@@ -1,0 +1,76 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:09,380"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 9380
+			},
+			"text": " Still, most of the gap remains, top 1 is 20% and vectors drop from 0.93 in clip space"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:09,380",
+				"to": "00:00:17,000"
+			},
+			"offsets": {
+				"from": 9380,
+				"to": 17000
+			},
+			"text": " to 0.76 once rendered, likely because they stay off the real embedding manifold."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,000",
+				"to": "00:00:24,680"
+			},
+			"offsets": {
+				"from": 17000,
+				"to": 24680
+			},
+			"text": " For the same reason, a Dinov2 encoder doubles reachable to 34.2% without improving translated"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:24,680",
+				"to": "00:00:31,440"
+			},
+			"offsets": {
+				"from": 24680,
+				"to": 31440
+			},
+			"text": " images. Then, encoders must be evaluated on generated images too."
+		}
+	]
+}

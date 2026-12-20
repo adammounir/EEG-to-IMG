@@ -1,0 +1,76 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:06,320"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 6320
+			},
+			"text": " We also tried pre-training on things EEG1, but it did not help."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,320",
+				"to": "00:00:11,760"
+			},
+			"offsets": {
+				"from": 6320,
+				"to": 11760
+			},
+			"text": " There is four places where the input object can be lost."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,760",
+				"to": "00:00:19,120"
+			},
+			"offsets": {
+				"from": 11760,
+				"to": 19120
+			},
+			"text": " There is the signal, the encoder, the handoff to the generator, and the generator itself."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,120",
+				"to": "00:00:23,120"
+			},
+			"offsets": {
+				"from": 19120,
+				"to": 23120
+			},
+			"text": " We followed the information one link at a time."
+		}
+	]
+}

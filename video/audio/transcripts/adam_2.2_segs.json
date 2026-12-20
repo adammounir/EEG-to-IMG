@@ -1,0 +1,98 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:01,000",
+				"to": "00:00:06,580"
+			},
+			"offsets": {
+				"from": 1000,
+				"to": 6580
+			},
+			"text": " Today's best models turn brain signals into a clip vector."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,580",
+				"to": "00:00:10,240"
+			},
+			"offsets": {
+				"from": 6580,
+				"to": 10240
+			},
+			"text": " It is a list of numbers that describes an image."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:10,240",
+				"to": "00:00:15,660"
+			},
+			"offsets": {
+				"from": 10240,
+				"to": 15660
+			},
+			"text": " From that vector, they can pick the right photo out of 200, and that's almost two times"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:15,660",
+				"to": "00:00:17,540"
+			},
+			"offsets": {
+				"from": 15660,
+				"to": 17540
+			},
+			"text": " in three."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,540",
+				"to": "00:00:23,680"
+			},
+			"offsets": {
+				"from": 17540,
+				"to": 23680
+			},
+			"text": " But when we ask them to draw it, we can get the right kind of thing, not the right object."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:23,680",
+				"to": "00:00:26,160"
+			},
+			"offsets": {
+				"from": 23680,
+				"to": 26160
+			},
+			"text": " So where does the object get lost?"
+		}
+	]
+}

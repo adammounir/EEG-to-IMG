@@ -1,0 +1,307 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,960",
+				"to": "00:00:06,640"
+			},
+			"offsets": {
+				"from": 960,
+				"to": 6640
+			},
+			"text": " Link 3: The handoff where the encoder's vector becomes the image generator's input."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:07,440",
+				"to": "00:00:13,200"
+			},
+			"offsets": {
+				"from": 7440,
+				"to": 13200
+			},
+			"text": " Both models use clip, but not in the same form. Our encoder is trained on z-scored embeddings,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,200",
+				"to": "00:00:18,240"
+			},
+			"offsets": {
+				"from": 13200,
+				"to": 18240
+			},
+			"text": " where every dimension has the same weight. The generator reads raw embeddings,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:18,240",
+				"to": "00:00:23,520"
+			},
+			"offsets": {
+				"from": 18240,
+				"to": 23520
+			},
+			"text": " dominated by a component shared by all images. Trained directly on raw embeddings,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:23,520",
+				"to": "00:00:29,440"
+			},
+			"offsets": {
+				"from": 23520,
+				"to": 29440
+			},
+			"text": " the encoder shows the pattern Kenzo just described. Retrieval doubles, the images do not improve."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:30,400",
+				"to": "00:00:38,880"
+			},
+			"offsets": {
+				"from": 30400,
+				"to": 38880
+			},
+			"text": " Its prediction means the shared component, cosine of 0.07 with the mean image embedding against 0.62 for real ones."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:39,760",
+				"to": "00:00:45,200"
+			},
+			"offsets": {
+				"from": 39760,
+				"to": 45200
+			},
+			"text": " Thus, we hypothesize that the EEG prediction is a good pointer to a neighborhood of images,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:45,200",
+				"to": "00:00:51,120"
+			},
+			"offsets": {
+				"from": 45200,
+				"to": 51120
+			},
+			"text": " but a poor input for the generator on its own. We therefore correct the vector between the two"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:51,120",
+				"to": "00:00:57,840"
+			},
+			"offsets": {
+				"from": 51120,
+				"to": 57840
+			},
+			"text": " frozen models. This follows a technique developed by mask inversion, which optimizes an embedding"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:57,840",
+				"to": "00:01:04,800"
+			},
+			"offsets": {
+				"from": 57840,
+				"to": 64800
+			},
+			"text": " while the model stays frozen. But here, unlike mask inversion, we do not have target at test time,"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:04,800",
+				"to": "00:01:08,000"
+			},
+			"offsets": {
+				"from": 64800,
+				"to": 68000
+			},
+			"text": " so both corrections are learned from training images only."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:09,520",
+				"to": "00:01:14,000"
+			},
+			"offsets": {
+				"from": 69520,
+				"to": 74000
+			},
+			"text": " The first is training-free, snapping. The prediction is replaced by the mean"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:14,000",
+				"to": "00:01:23,680"
+			},
+			"offsets": {
+				"from": 74000,
+				"to": 83680
+			},
+			"text": " of the real embeddings of its 20 nearest training images. On Things EEG2, the score rises from 0.63 to 0.71"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:23,680",
+				"to": "00:01:30,720"
+			},
+			"offsets": {
+				"from": 83680,
+				"to": 90720
+			},
+			"text": " in all 10 subjects. But the limit is: the neighbors are related concepts, never the seen ones."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:32,480",
+				"to": "00:01:39,440"
+			},
+			"offsets": {
+				"from": 92480,
+				"to": 99440
+			},
+			"text": " The second is a correction network, a residual MLP trained to map each prediction to the true embedding of its image"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:40,000",
+				"to": "00:01:46,080"
+			},
+			"offsets": {
+				"from": 100000,
+				"to": 106080
+			},
+			"text": " on more than 33,000 predictions for validation images, which the encoder never trained on."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:46,880",
+				"to": "00:01:55,840"
+			},
+			"offsets": {
+				"from": 106880,
+				"to": 115840
+			},
+			"text": " It reaches 0.72 in all 10 subjects and doubles the top 1 identification from 3.7 to 7.8%."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:57,120",
+				"to": "00:02:05,280"
+			},
+			"offsets": {
+				"from": 117120,
+				"to": 125280
+			},
+			"text": " Its corrected vectors are further from their targets than the raw predictions: 0.25 against 0.40."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:05,840",
+				"to": "00:02:11,120"
+			},
+			"offsets": {
+				"from": 125840,
+				"to": 131120
+			},
+			"text": " It keeps the directions that distinguish images and removes those that misled the generator."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:11,840",
+				"to": "00:02:16,080"
+			},
+			"offsets": {
+				"from": 131840,
+				"to": 136080
+			},
+			"text": " A diffusion prior, trained on the same pairs, falls below no correction."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:17,120",
+				"to": "00:02:21,680"
+			},
+			"offsets": {
+				"from": 137120,
+				"to": 141680
+			},
+			"text": " On all joined, the network fails zero shot. 0.62."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:22,400",
+				"to": "00:02:28,880"
+			},
+			"offsets": {
+				"from": 142400,
+				"to": 148880
+			},
+			"text": " Fine-tuned on 574 cross-validated pairs, it reaches 0.68."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:29,760",
+				"to": "00:02:35,120"
+			},
+			"offsets": {
+				"from": 149760,
+				"to": 155120
+			},
+			"text": " Snapping needs no training and gives the best score, 0.63 to 0.71."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:35,760",
+				"to": "00:02:42,080"
+			},
+			"offsets": {
+				"from": 155760,
+				"to": 162080
+			},
+			"text": " Finally, the dyno v2 encoder followed by snapping reaches only 0.72."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:42,080",
+				"to": "00:02:46,880"
+			},
+			"offsets": {
+				"from": 162080,
+				"to": 166880
+			},
+			"text": " Once the handoff is corrected, a better encoder adds little."
+		}
+	]
+}

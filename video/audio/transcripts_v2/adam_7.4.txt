@@ -1,0 +1,4 @@
+ Still, most of the gap remains, top 1 is 20% and vectors drop from 0.93 in clip space
+ to 0.76 once rendered, likely because they stay off the real embedding manifold.
+ For the same reason, a Dinov2 encoder doubles reachable to 34.2% without improving translated
+ images. Then, encoders must be evaluated on generated images too.

@@ -1,0 +1,4 @@
+ We also tried pre-training on things EEG1, but it did not help.
+ There is four places where the input object can be lost.
+ There is the signal, the encoder, the handoff to the generator, and the generator itself.
+ We followed the information one link at a time.

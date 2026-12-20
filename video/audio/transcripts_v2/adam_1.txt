@@ -1,0 +1,11 @@
+ When someone looks at a photo, about 60-scalped electrodes record tiny brain signals.
+ Can a model reconstruct that photo from EEG alone?
+ Only partially.
+ A flamingo becomes a blackbird.
+ Jelly beans become colored teens.
+ The category survives, but the exact object rarely does.
+ We want to understand why and how to improve it.
+ We are three. I am Adam.
+ I worked on EEG decoding in an internship and published a paper on it.
+ Julian holds a PhD in neuroscience.
+ And Kenzo came to EEG with fresh eyes and spirit.

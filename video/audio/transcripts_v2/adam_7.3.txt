@@ -1,0 +1,4 @@
+ The encoder, by contrast, does gain from the Ledger dataset.
+ Pre-trained on Things EEG2 and fine-tuned on AllJoin1, it raises top-1 retrieval among
+ 192 test images from 1.9 to 2.7%, whereas training on both datasets mixed together stayed
+ at chance.

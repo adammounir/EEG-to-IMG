@@ -1,0 +1,25 @@
+ Link 3: The handoff where the encoder's vector becomes the image generator's input.
+ Both models use clip, but not in the same form. Our encoder is trained on z-scored embeddings,
+ where every dimension has the same weight. The generator reads raw embeddings,
+ dominated by a component shared by all images. Trained directly on raw embeddings,
+ the encoder shows the pattern Kenzo just described. Retrieval doubles, the images do not improve.
+ Its prediction means the shared component, cosine of 0.07 with the mean image embedding against 0.62 for real ones.
+ Thus, we hypothesize that the EEG prediction is a good pointer to a neighborhood of images,
+ but a poor input for the generator on its own. We therefore correct the vector between the two
+ frozen models. This follows a technique developed by mask inversion, which optimizes an embedding
+ while the model stays frozen. But here, unlike mask inversion, we do not have target at test time,
+ so both corrections are learned from training images only.
+ The first is training-free, snapping. The prediction is replaced by the mean
+ of the real embeddings of its 20 nearest training images. On Things EEG2, the score rises from 0.63 to 0.71
+ in all 10 subjects. But the limit is: the neighbors are related concepts, never the seen ones.
+ The second is a correction network, a residual MLP trained to map each prediction to the true embedding of its image
+ on more than 33,000 predictions for validation images, which the encoder never trained on.
+ It reaches 0.72 in all 10 subjects and doubles the top 1 identification from 3.7 to 7.8%.
+ Its corrected vectors are further from their targets than the raw predictions: 0.25 against 0.40.
+ It keeps the directions that distinguish images and removes those that misled the generator.
+ A diffusion prior, trained on the same pairs, falls below no correction.
+ On all joined, the network fails zero shot. 0.62.
+ Fine-tuned on 574 cross-validated pairs, it reaches 0.68.
+ Snapping needs no training and gives the best score, 0.63 to 0.71.
+ Finally, the dyno v2 encoder followed by snapping reaches only 0.72.
+ Once the handoff is corrected, a better encoder adds little.

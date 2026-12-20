@@ -1,0 +1,5 @@
+file '/Users/adammounir/Desktop/CentraleSupélec/Deep_Learning/EEG-to-IMG/video/audio/demo3_preset4_3voix/4_sans_ia_adam.wav'
+file '/Users/adammounir/Desktop/CentraleSupélec/Deep_Learning/EEG-to-IMG/video/audio/demo3_preset4_3voix/_intermediaires/sil.wav'
+file '/Users/adammounir/Desktop/CentraleSupélec/Deep_Learning/EEG-to-IMG/video/audio/demo3_preset4_3voix/4_sans_ia_kenzo.wav'
+file '/Users/adammounir/Desktop/CentraleSupélec/Deep_Learning/EEG-to-IMG/video/audio/demo3_preset4_3voix/_intermediaires/sil.wav'
+file '/Users/adammounir/Desktop/CentraleSupélec/Deep_Learning/EEG-to-IMG/video/audio/demo3_preset4_3voix/4_sans_ia_julien.wav'

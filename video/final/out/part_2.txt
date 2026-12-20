@@ -1,0 +1,20 @@
+Part 2: Context, datasets, and latent-space correction
+Voice: Kenzo  |  0:50.71 to 2:14.19 in the video (83.5 s)
+
+Not recorded yet: the times below are an estimate from the script at an even pace.
+
+Time in part | in video | text
+
+ 0:00.00 |  0:50.71 | Why is EEG reconstruction so difficult?
+ 0:03.86 |  0:54.57 | Compare it with fMRI.
+ 0:06.19 |  0:56.90 | Scanners reconstruct images well with CLIP and diffusion, but they are slow, costly, and not mobile.
+ 0:12.87 |  1:03.58 | EEG is cheap, portable, and very fast.
+ 0:15.29 |  1:06.00 | But the skull filters the signal, so noise is high and we must average repeated trials.
+ 0:23.69 |  1:14.40 | We use two datasets: THINGS-EEG2 with 10 subjects and 200 unseen concepts, and Alljoined-1 from another 64-electrode headset.
+ 0:35.71 |  1:26.42 | On both, an encoder feeds frozen SDXL-Turbo with an IP-Adapter.
+ 0:39.53 |  1:30.24 | We use 1 step, an empty prompt, and fixed noise, so the image depends only on the vector.
+ 0:48.94 |  1:39.65 | This setup shows an interface problem.
+ 0:52.76 |  1:43.47 | Standard encoders learn retrieval, not generation.
+ 0:56.58 |  1:47.29 | Ours gets 16.1% top-1 in normalised space, but drops to 7.2% in raw CLIP space.
+ 1:05.62 |  1:56.33 | Instead of a bigger encoder or fine-tuning the generator, we work directly in CLIP latent space.
+ 1:11.31 |  2:02.02 | Inspired by MaskInversion, we keep both models frozen and train a small network to shift each vector before generation, with no test targets.

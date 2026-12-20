@@ -1,0 +1,7 @@
+ So, where is the object lost? First, the signal is not the problem. The image relies on the same
+ brain activity as the encoder, the visual response at the back of the head. Second,
+ a better encoder is not enough. An encoder that finds the right photo more often still doesn't
+ draw better images. The real loss happens at the end of, where the EEG vector is passed to the
+ generator. So we corrected that vector in between, without touching either model and without using
+ any test image. That correction gave us our biggest gain. The score went from 0.6 to 0.7 on things
+ and from 0.6 to 0.7 on all join. What remains is the generator itself, and that is where the gains lies.

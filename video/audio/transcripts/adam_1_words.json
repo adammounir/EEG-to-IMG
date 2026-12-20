@@ -1,0 +1,1275 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:00,080"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 80
+			},
+			"text": ""
+		},
+		{
+			"timestamps": {
+				"from": "00:00:00,080",
+				"to": "00:00:00,420"
+			},
+			"offsets": {
+				"from": 80,
+				"to": 420
+			},
+			"text": " For"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:00,420",
+				"to": "00:00:01,230"
+			},
+			"offsets": {
+				"from": 420,
+				"to": 1230
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:01,230",
+				"to": "00:00:01,700"
+			},
+			"offsets": {
+				"from": 1230,
+				"to": 1700
+			},
+			"text": " fraction"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:01,700",
+				"to": "00:00:01,980"
+			},
+			"offsets": {
+				"from": 1700,
+				"to": 1980
+			},
+			"text": " of"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:01,980",
+				"to": "00:00:02,130"
+			},
+			"offsets": {
+				"from": 1980,
+				"to": 2130
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:02,130",
+				"to": "00:00:03,050"
+			},
+			"offsets": {
+				"from": 2130,
+				"to": 3050
+			},
+			"text": " second,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:03,050",
+				"to": "00:00:03,240"
+			},
+			"offsets": {
+				"from": 3050,
+				"to": 3240
+			},
+			"text": " someone"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:03,240",
+				"to": "00:00:03,500"
+			},
+			"offsets": {
+				"from": 3240,
+				"to": 3500
+			},
+			"text": " looks"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:03,500",
+				"to": "00:00:03,590"
+			},
+			"offsets": {
+				"from": 3500,
+				"to": 3590
+			},
+			"text": " at"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:03,590",
+				"to": "00:00:03,640"
+			},
+			"offsets": {
+				"from": 3590,
+				"to": 3640
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:03,640",
+				"to": "00:00:05,000"
+			},
+			"offsets": {
+				"from": 3640,
+				"to": 5000
+			},
+			"text": " picture."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,000",
+				"to": "00:00:05,380"
+			},
+			"offsets": {
+				"from": 5000,
+				"to": 5380
+			},
+			"text": " While"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,380",
+				"to": "00:00:05,680"
+			},
+			"offsets": {
+				"from": 5380,
+				"to": 5680
+			},
+			"text": " they"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,680",
+				"to": "00:00:06,230"
+			},
+			"offsets": {
+				"from": 5680,
+				"to": 6230
+			},
+			"text": " do,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,230",
+				"to": "00:00:06,470"
+			},
+			"offsets": {
+				"from": 6230,
+				"to": 6470
+			},
+			"text": " about"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,470",
+				"to": "00:00:07,040"
+			},
+			"offsets": {
+				"from": 6470,
+				"to": 7040
+			},
+			"text": " 60"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:07,040",
+				"to": "00:00:08,040"
+			},
+			"offsets": {
+				"from": 7040,
+				"to": 8040
+			},
+			"text": " electrodes"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,040",
+				"to": "00:00:08,160"
+			},
+			"offsets": {
+				"from": 8040,
+				"to": 8160
+			},
+			"text": " on"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,160",
+				"to": "00:00:08,560"
+			},
+			"offsets": {
+				"from": 8160,
+				"to": 8560
+			},
+			"text": " their"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,560",
+				"to": "00:00:09,000"
+			},
+			"offsets": {
+				"from": 8560,
+				"to": 9000
+			},
+			"text": " scalp"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:09,000",
+				"to": "00:00:09,570"
+			},
+			"offsets": {
+				"from": 9000,
+				"to": 9570
+			},
+			"text": " record"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:09,570",
+				"to": "00:00:09,660"
+			},
+			"offsets": {
+				"from": 9570,
+				"to": 9660
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:09,660",
+				"to": "00:00:10,180"
+			},
+			"offsets": {
+				"from": 9660,
+				"to": 10180
+			},
+			"text": " few"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:10,180",
+				"to": "00:00:10,320"
+			},
+			"offsets": {
+				"from": 10180,
+				"to": 10320
+			},
+			"text": " tiny"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:10,320",
+				"to": "00:00:11,070"
+			},
+			"offsets": {
+				"from": 10320,
+				"to": 11070
+			},
+			"text": " voltages"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,070",
+				"to": "00:00:12,040"
+			},
+			"offsets": {
+				"from": 11070,
+				"to": 12040
+			},
+			"text": " directly"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:12,040",
+				"to": "00:00:12,220"
+			},
+			"offsets": {
+				"from": 12040,
+				"to": 12220
+			},
+			"text": " from"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:12,220",
+				"to": "00:00:12,500"
+			},
+			"offsets": {
+				"from": 12220,
+				"to": 12500
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:12,500",
+				"to": "00:00:13,000"
+			},
+			"offsets": {
+				"from": 12500,
+				"to": 13000
+			},
+			"text": " brain."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,000",
+				"to": "00:00:14,230"
+			},
+			"offsets": {
+				"from": 13000,
+				"to": 14230
+			},
+			"text": " Our"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:14,230",
+				"to": "00:00:15,070"
+			},
+			"offsets": {
+				"from": 14230,
+				"to": 15070
+			},
+			"text": " question:"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:15,070",
+				"to": "00:00:15,390"
+			},
+			"offsets": {
+				"from": 15070,
+				"to": 15390
+			},
+			"text": " from"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:15,390",
+				"to": "00:00:16,040"
+			},
+			"offsets": {
+				"from": 15390,
+				"to": 16040
+			},
+			"text": " those"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:16,040",
+				"to": "00:00:16,420"
+			},
+			"offsets": {
+				"from": 16040,
+				"to": 16420
+			},
+			"text": " voltages"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:16,420",
+				"to": "00:00:17,000"
+			},
+			"offsets": {
+				"from": 16420,
+				"to": 17000
+			},
+			"text": " alone,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,000",
+				"to": "00:00:17,320"
+			},
+			"offsets": {
+				"from": 17000,
+				"to": 17320
+			},
+			"text": " can"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,320",
+				"to": "00:00:18,170"
+			},
+			"offsets": {
+				"from": 17320,
+				"to": 18170
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:18,170",
+				"to": "00:00:18,500"
+			},
+			"offsets": {
+				"from": 18170,
+				"to": 18500
+			},
+			"text": " computer"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:18,500",
+				"to": "00:00:18,930"
+			},
+			"offsets": {
+				"from": 18500,
+				"to": 18930
+			},
+			"text": " draw"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:18,930",
+				"to": "00:00:19,360"
+			},
+			"offsets": {
+				"from": 18930,
+				"to": 19360
+			},
+			"text": " what"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,360",
+				"to": "00:00:20,040"
+			},
+			"offsets": {
+				"from": 19360,
+				"to": 20040
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,040",
+				"to": "00:00:20,320"
+			},
+			"offsets": {
+				"from": 20040,
+				"to": 20320
+			},
+			"text": " person"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,320",
+				"to": "00:00:21,000"
+			},
+			"offsets": {
+				"from": 20320,
+				"to": 21000
+			},
+			"text": " saw?"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,000",
+				"to": "00:00:21,250"
+			},
+			"offsets": {
+				"from": 21000,
+				"to": 21250
+			},
+			"text": " It"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,250",
+				"to": "00:00:22,230"
+			},
+			"offsets": {
+				"from": 21250,
+				"to": 22230
+			},
+			"text": " can,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,230",
+				"to": "00:00:22,360"
+			},
+			"offsets": {
+				"from": 22230,
+				"to": 22360
+			},
+			"text": " kind"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,360",
+				"to": "00:00:23,000"
+			},
+			"offsets": {
+				"from": 22360,
+				"to": 23000
+			},
+			"text": " of."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:23,000",
+				"to": "00:00:23,420"
+			},
+			"offsets": {
+				"from": 23000,
+				"to": 23420
+			},
+			"text": " Show"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:23,420",
+				"to": "00:00:24,150"
+			},
+			"offsets": {
+				"from": 23420,
+				"to": 24150
+			},
+			"text": " someone"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:24,150",
+				"to": "00:00:24,310"
+			},
+			"offsets": {
+				"from": 24150,
+				"to": 24310
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:24,310",
+				"to": "00:00:25,130"
+			},
+			"offsets": {
+				"from": 24310,
+				"to": 25130
+			},
+			"text": " flamingo,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:25,130",
+				"to": "00:00:25,310"
+			},
+			"offsets": {
+				"from": 25130,
+				"to": 25310
+			},
+			"text": " and"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:25,310",
+				"to": "00:00:25,500"
+			},
+			"offsets": {
+				"from": 25310,
+				"to": 25500
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:25,500",
+				"to": "00:00:26,040"
+			},
+			"offsets": {
+				"from": 25500,
+				"to": 26040
+			},
+			"text": " computer"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:26,040",
+				"to": "00:00:26,330"
+			},
+			"offsets": {
+				"from": 26040,
+				"to": 26330
+			},
+			"text": " draws"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:26,330",
+				"to": "00:00:26,390"
+			},
+			"offsets": {
+				"from": 26330,
+				"to": 26390
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:26,390",
+				"to": "00:00:27,000"
+			},
+			"offsets": {
+				"from": 26390,
+				"to": 27000
+			},
+			"text": " blackbird."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:27,000",
+				"to": "00:00:27,080"
+			},
+			"offsets": {
+				"from": 27000,
+				"to": 27080
+			},
+			"text": ""
+		},
+		{
+			"timestamps": {
+				"from": "00:00:27,080",
+				"to": "00:00:27,400"
+			},
+			"offsets": {
+				"from": 27080,
+				"to": 27400
+			},
+			"text": " Show"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:27,400",
+				"to": "00:00:28,170"
+			},
+			"offsets": {
+				"from": 27400,
+				"to": 28170
+			},
+			"text": " them"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:28,170",
+				"to": "00:00:28,310"
+			},
+			"offsets": {
+				"from": 28170,
+				"to": 28310
+			},
+			"text": " jelly"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:28,310",
+				"to": "00:00:29,000"
+			},
+			"offsets": {
+				"from": 28310,
+				"to": 29000
+			},
+			"text": " beans,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:29,000",
+				"to": "00:00:29,410"
+			},
+			"offsets": {
+				"from": 29000,
+				"to": 29410
+			},
+			"text": " and"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:29,410",
+				"to": "00:00:30,040"
+			},
+			"offsets": {
+				"from": 29410,
+				"to": 30040
+			},
+			"text": " it"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:30,040",
+				"to": "00:00:30,360"
+			},
+			"offsets": {
+				"from": 30040,
+				"to": 30360
+			},
+			"text": " draws"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:30,360",
+				"to": "00:00:31,040"
+			},
+			"offsets": {
+				"from": 30360,
+				"to": 31040
+			},
+			"text": " round"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:31,040",
+				"to": "00:00:32,100"
+			},
+			"offsets": {
+				"from": 31040,
+				"to": 32100
+			},
+			"text": " colored"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:32,100",
+				"to": "00:00:33,000"
+			},
+			"offsets": {
+				"from": 32100,
+				"to": 33000
+			},
+			"text": " objects."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:33,000",
+				"to": "00:00:33,270"
+			},
+			"offsets": {
+				"from": 33000,
+				"to": 33270
+			},
+			"text": " The"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:33,270",
+				"to": "00:00:34,310"
+			},
+			"offsets": {
+				"from": 33270,
+				"to": 34310
+			},
+			"text": " category"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:34,310",
+				"to": "00:00:35,000"
+			},
+			"offsets": {
+				"from": 34310,
+				"to": 35000
+			},
+			"text": " survives."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:35,000",
+				"to": "00:00:35,370"
+			},
+			"offsets": {
+				"from": 35000,
+				"to": 35370
+			},
+			"text": " The"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:35,370",
+				"to": "00:00:36,310"
+			},
+			"offsets": {
+				"from": 35370,
+				"to": 36310
+			},
+			"text": " exact"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:36,310",
+				"to": "00:00:36,730"
+			},
+			"offsets": {
+				"from": 36310,
+				"to": 36730
+			},
+			"text": " object"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:36,730",
+				"to": "00:00:37,470"
+			},
+			"offsets": {
+				"from": 36730,
+				"to": 37470
+			},
+			"text": " rarely"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:37,470",
+				"to": "00:00:38,000"
+			},
+			"offsets": {
+				"from": 37470,
+				"to": 38000
+			},
+			"text": " does."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:38,000",
+				"to": "00:00:38,320"
+			},
+			"offsets": {
+				"from": 38000,
+				"to": 38320
+			},
+			"text": " We"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:38,320",
+				"to": "00:00:39,180"
+			},
+			"offsets": {
+				"from": 38320,
+				"to": 39180
+			},
+			"text": " are"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:39,180",
+				"to": "00:00:40,000"
+			},
+			"offsets": {
+				"from": 39180,
+				"to": 40000
+			},
+			"text": " three."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:40,000",
+				"to": "00:00:40,610"
+			},
+			"offsets": {
+				"from": 40000,
+				"to": 40610
+			},
+			"text": " Julien"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:40,610",
+				"to": "00:00:41,170"
+			},
+			"offsets": {
+				"from": 40610,
+				"to": 41170
+			},
+			"text": " holds"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:41,170",
+				"to": "00:00:41,310"
+			},
+			"offsets": {
+				"from": 41170,
+				"to": 41310
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:41,310",
+				"to": "00:00:41,640"
+			},
+			"offsets": {
+				"from": 41310,
+				"to": 41640
+			},
+			"text": " PhD"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:41,640",
+				"to": "00:00:41,730"
+			},
+			"offsets": {
+				"from": 41640,
+				"to": 41730
+			},
+			"text": " in"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:41,730",
+				"to": "00:00:43,000"
+			},
+			"offsets": {
+				"from": 41730,
+				"to": 43000
+			},
+			"text": " neuroscience."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:43,000",
+				"to": "00:00:43,330"
+			},
+			"offsets": {
+				"from": 43000,
+				"to": 43330
+			},
+			"text": " I'm"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:43,330",
+				"to": "00:00:44,100"
+			},
+			"offsets": {
+				"from": 43330,
+				"to": 44100
+			},
+			"text": " Adam,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:44,100",
+				"to": "00:00:44,310"
+			},
+			"offsets": {
+				"from": 44100,
+				"to": 44310
+			},
+			"text": " I"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:44,310",
+				"to": "00:00:44,810"
+			},
+			"offsets": {
+				"from": 44310,
+				"to": 44810
+			},
+			"text": " decoded"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:44,810",
+				"to": "00:00:45,130"
+			},
+			"offsets": {
+				"from": 44810,
+				"to": 45130
+			},
+			"text": " EEG"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:45,130",
+				"to": "00:00:45,930"
+			},
+			"offsets": {
+				"from": 45130,
+				"to": 45930
+			},
+			"text": " during"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:45,930",
+				"to": "00:00:46,040"
+			},
+			"offsets": {
+				"from": 45930,
+				"to": 46040
+			},
+			"text": " an"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:46,040",
+				"to": "00:00:47,000"
+			},
+			"offsets": {
+				"from": 46040,
+				"to": 47000
+			},
+			"text": " internship"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:47,000",
+				"to": "00:00:47,120"
+			},
+			"offsets": {
+				"from": 47000,
+				"to": 47120
+			},
+			"text": " and"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:47,120",
+				"to": "00:00:47,640"
+			},
+			"offsets": {
+				"from": 47120,
+				"to": 47640
+			},
+			"text": " published"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:47,640",
+				"to": "00:00:47,830"
+			},
+			"offsets": {
+				"from": 47640,
+				"to": 47830
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:47,830",
+				"to": "00:00:48,110"
+			},
+			"offsets": {
+				"from": 47830,
+				"to": 48110
+			},
+			"text": " paper"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:48,110",
+				"to": "00:00:48,500"
+			},
+			"offsets": {
+				"from": 48110,
+				"to": 48500
+			},
+			"text": " on"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:48,500",
+				"to": "00:00:49,000"
+			},
+			"offsets": {
+				"from": 48500,
+				"to": 49000
+			},
+			"text": " it."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:49,000",
+				"to": "00:00:49,320"
+			},
+			"offsets": {
+				"from": 49000,
+				"to": 49320
+			},
+			"text": " And"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:49,320",
+				"to": "00:00:49,790"
+			},
+			"offsets": {
+				"from": 49320,
+				"to": 49790
+			},
+			"text": " Kenzo"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:49,790",
+				"to": "00:00:50,310"
+			},
+			"offsets": {
+				"from": 49790,
+				"to": 50310
+			},
+			"text": " came"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:50,310",
+				"to": "00:00:50,380"
+			},
+			"offsets": {
+				"from": 50310,
+				"to": 50380
+			},
+			"text": " to"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:50,380",
+				"to": "00:00:50,670"
+			},
+			"offsets": {
+				"from": 50380,
+				"to": 50670
+			},
+			"text": " EEG"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:50,670",
+				"to": "00:00:51,060"
+			},
+			"offsets": {
+				"from": 50670,
+				"to": 51060
+			},
+			"text": " with"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:51,060",
+				"to": "00:00:51,550"
+			},
+			"offsets": {
+				"from": 51060,
+				"to": 51550
+			},
+			"text": " fresh"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:51,550",
+				"to": "00:00:52,040"
+			},
+			"offsets": {
+				"from": 51550,
+				"to": 52040
+			},
+			"text": " eyes"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:52,040",
+				"to": "00:00:52,330"
+			},
+			"offsets": {
+				"from": 52040,
+				"to": 52330
+			},
+			"text": " and"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:52,330",
+				"to": "00:00:52,870"
+			},
+			"offsets": {
+				"from": 52330,
+				"to": 52870
+			},
+			"text": " built"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:52,870",
+				"to": "00:00:53,200"
+			},
+			"offsets": {
+				"from": 52870,
+				"to": 53200
+			},
+			"text": " our"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:53,200",
+				"to": "00:00:54,090"
+			},
+			"offsets": {
+				"from": 53200,
+				"to": 54090
+			},
+			"text": " first"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:54,090",
+				"to": "00:00:55,000"
+			},
+			"offsets": {
+				"from": 54090,
+				"to": 55000
+			},
+			"text": " encoders."
+		}
+	]
+}

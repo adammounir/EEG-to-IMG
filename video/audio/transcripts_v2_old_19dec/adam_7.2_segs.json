@@ -1,0 +1,87 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:08,360"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 8360
+			},
+			"text": " However, a new MLP trained from scratch on the 7 and 68 pairs, which is 0.711, matching"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,360",
+				"to": "00:00:11,660"
+			},
+			"offsets": {
+				"from": 8360,
+				"to": 11660
+			},
+			"text": " snapping at 0.712."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,660",
+				"to": "00:00:17,960"
+			},
+			"offsets": {
+				"from": 11660,
+				"to": 17960
+			},
+			"text": " It also improves 7 of 8 mine-high metrics in all traces."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,960",
+				"to": "00:00:25,520"
+			},
+			"offsets": {
+				"from": 17960,
+				"to": 25520
+			},
+			"text": " Because validation images enter training and this run last, the gain over 0.678 model"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:25,520",
+				"to": "00:00:28,120"
+			},
+			"offsets": {
+				"from": 25520,
+				"to": 28120
+			},
+			"text": " needs confirmation on new data."
+		}
+	]
+}

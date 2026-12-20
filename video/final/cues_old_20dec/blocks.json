@@ -1,0 +1,42 @@
+{
+  "01_open_adam": {
+    "start": 0.6,
+    "scene_start": 0.0,
+    "scene_end": 50.71
+  },
+  "02_pipeline_kenzo": {
+    "start": 50.71,
+    "scene_start": 50.71,
+    "scene_end": 134.19
+  },
+  "03_encoder_gap_kenzo": {
+    "start": 134.19,
+    "scene_start": 134.19,
+    "scene_end": 205.59
+  },
+  "04_mlp_crossfit_julien": {
+    "start": 205.59,
+    "scene_start": 205.59,
+    "scene_end": 282.87
+  },
+  "05_things_mechanism_julien": {
+    "start": 282.87,
+    "scene_start": 282.87,
+    "scene_end": 382.8
+  },
+  "06_baselines_scaling_julien": {
+    "start": 382.8,
+    "scene_start": 382.8,
+    "scene_end": 484.78
+  },
+  "07_alljoined_gap_adam": {
+    "start": 484.78,
+    "scene_start": 484.78,
+    "scene_end": 585.21
+  },
+  "08_conclusion_adam": {
+    "start": 585.21,
+    "scene_start": 585.21,
+    "scene_end": 622.554583
+  }
+}

@@ -1,0 +1,6 @@
+ For a bit of context, with fMRI, brain scanners already rebuild scene images with striking fidelity.
+ But the scanner is slow, expensive, and you can't move. EEG is the exact opposite.
+ It is cheap, portable, and precise to the millisecond.
+ The catch is the following: each electrode sums huge population of neurons.
+ It is blurred by the schools, a few microvolts, it is mixed with the eyes, the muscles, and the rest of the brain.
+ The image is in there, but one trial is very noisy, so we average the repeats of each image.

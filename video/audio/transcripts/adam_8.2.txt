@@ -1,0 +1,5 @@
+ Two contributions are, as far as we know, new. Maps of what drives the generated images and
+ the correction that plugs into any pair where the generator reads what the encoder predicts.
+ Next, we want to train the encoder to output realistic vectors directly
+ with a regression term as ATM does. We also want to adapt the generator to EEG predictions
+ and test other encoders and generators, since we studied one of each.

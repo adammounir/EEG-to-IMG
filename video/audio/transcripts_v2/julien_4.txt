@@ -1,0 +1,11 @@
+ To close part of this gap with both models frozen, we train a residual MLP in normalized clip space.
+ It has two blocks of width 2048 and adds a shift to the plane vector.
+ Its loss combines MSE with contrastive info NCE to separate images.
+ Which pairs should train this MLP? Training set predictions do not work.
+ The encoder already saw those images, so its predictions look too good and hide real test errors.
+ The MLP then learns almost the identity.
+ To get real errors, we use out-of-sample predictions in two ways.
+ Validation predictions from 10 subjects give almost 30,000 pairs, keeping 10% for early stopping.
+ Next, five-fold cross-fitting multiplies this by five with no new EEG.
+ We train five extra encoders per subject and each predicts a held-out fifth of training images giving almost 170,000 pairs in total.
+ All choices were fixed before test generation.

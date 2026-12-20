@@ -1,0 +1,10 @@
+ link one the signal does the generated image rely on the same EEG as the encoder to find which part
+ of the signal matters we decided to hide it by replacing one scalp region or one-tenth of a
+ second with the EEG of another image and measure the loss once for the encoder's prediction and
+ once for the image generation you can see that both light up at the back of the head over the
+ visual neocortex between 100 and 400 milliseconds as expected from the visual response no region
+ and no window differs between the two maps suggesting that nothing is lost through a mismatch
+ our map picks exactly in your eclipse 17 posterior electrodes but keeping only them didn't help our
+ encoder on average EEG even on seven new subjects the other electrodes carry little on their own but
+ averaging the repeats recovers it your clip gains from the selection ATM lacquess does not whether to
+ select depends on the encoder

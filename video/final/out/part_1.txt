@@ -1,0 +1,14 @@
+Part 1: Introduction and problem statement
+Voice: Adam  |  0:00.00 to 0:50.71 in the video (50.7 s)
+
+Time in part | in video | text
+
+ 0:00.70 |  0:00.70 | When someone looks at a photo, about 60 scalp electrodes record tiny brain signals.
+ 0:08.62 |  0:08.62 | Can a model reconstruct that photo from EEG alone?
+ 0:13.19 |  0:13.19 | Only partially.
+ 0:15.36 |  0:15.36 | A flamingo becomes a black bird.
+ 0:17.43 |  0:17.43 | Jelly beans become coloured tins.
+ 0:23.44 |  0:23.44 | The category survives, but the exact object rarely does.
+ 0:29.02 |  0:29.02 | We want to understand why, and how to improve it.
+ 0:33.42 |  0:33.42 | We are three.
+ 0:34.32 |  0:34.32 | I am Adam; I worked on EEG decoding in an internship and published a paper on it, Julien holds a PhD in neuroscience, and Kenzo came to EEG with fresh eyes and spirit.

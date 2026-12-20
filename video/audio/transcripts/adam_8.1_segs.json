@@ -1,0 +1,109 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,960",
+				"to": "00:00:08,000"
+			},
+			"offsets": {
+				"from": 960,
+				"to": 8000
+			},
+			"text": " So, where is the object lost? First, the signal is not the problem. The image relies on the same"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,000",
+				"to": "00:00:14,960"
+			},
+			"offsets": {
+				"from": 8000,
+				"to": 14960
+			},
+			"text": " brain activity as the encoder, the visual response at the back of the head. Second,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:14,960",
+				"to": "00:00:21,360"
+			},
+			"offsets": {
+				"from": 14960,
+				"to": 21360
+			},
+			"text": " a better encoder is not enough. An encoder that finds the right photo more often still doesn't"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,360",
+				"to": "00:00:28,800"
+			},
+			"offsets": {
+				"from": 21360,
+				"to": 28800
+			},
+			"text": " draw better images. The real loss happens at the end of, where the EEG vector is passed to the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:28,800",
+				"to": "00:00:36,000"
+			},
+			"offsets": {
+				"from": 28800,
+				"to": 36000
+			},
+			"text": " generator. So we corrected that vector in between, without touching either model and without using"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:36,000",
+				"to": "00:00:46,160"
+			},
+			"offsets": {
+				"from": 36000,
+				"to": 46160
+			},
+			"text": " any test image. That correction gave us our biggest gain. The score went from 0.6 to 0.7 on things"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:46,160",
+				"to": "00:00:56,160"
+			},
+			"offsets": {
+				"from": 46160,
+				"to": 56160
+			},
+			"text": " and from 0.6 to 0.7 on all join. What remains is the generator itself, and that is where the gains lies."
+		}
+	]
+}

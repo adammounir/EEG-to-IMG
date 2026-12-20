@@ -1,0 +1,5 @@
+ However, a new MLP trained from scratch on the 7 and 68 pairs, which is 0.711, matching
+ snapping at 0.712.
+ It also improves 7 of 8 mine-high metrics in all traces.
+ Because validation images enter training and this run last, the gain over 0.678 model
+ needs confirmation on new data.
