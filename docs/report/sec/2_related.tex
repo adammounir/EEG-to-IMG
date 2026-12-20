@@ -10,4 +10,4 @@ ATM~\cite{li2024atm} also generates images, with SDXL and an IP-Adapter~\cite{ye
 \paragraph{Between the encoder and the generator.}
 MindEye~\cite{scotti2023mindeye} and ATM pass the decoded vector through a diffusion prior, introduced for text by DALL-E~2~\cite{ramesh2022dalle2}, which samples a plausible image embedding given the decoded one.
 MaskInversion~\cite{bousselham2024maskinversion} optimises an embedding towards a known target while the model stays frozen.
-We also change the vector, not the model, but the target is unknown at test time, so we learn the correction beforehand, from training images only.
+In this study, we also change the vector, not the model. However the target is unknown at test time, so we learn the correction beforehand from training images only.

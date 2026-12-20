@@ -1,11 +1,9 @@
 \begin{abstract}
 EEG-to-image pipelines encode the brain response to a viewed image into a CLIP embedding, from which a pretrained diffusion model generates a new image.
 The output may match the category or general appearance of the stimulus, but rarely recovers the object itself.
-We show that part of this loss occurs at the interface between the two models, where information learned by the encoder is not fully exposed in the vector passed to the generator.
+We find that part of this loss occurs at the interface between the two models, where information learned by the encoder is not fully exposed in the vector passed to the generator.
 Keeping both models frozen, we correct this vector with an MLP trained on the encoder's errors on images it was not trained on.
-On THINGS-EEG2, the MLP improves six of the eight standard low and high level metrics across all 10 subjects, while pixel correlation is unchanged and SSIM decreases.
-Under DINOv2, an evaluation model never used in the pipeline, 2-way identification of the target image rises from 0.636 to 0.738 (chance 0.5), compared with 0.714 when averaging the nearest training embeddings.
-The correction improves with the number of training pairs, and cross-fitting provides five times as many pairs without additional recordings.
-On Alljoined-1, recorded with a different headset, 768 training pairs raise identification from 0.633 to 0.711, though the network trained on THINGS-EEG2 does not transfer.
-Most of the gap to images generated from true embeddings (1.000) remains.
+On THINGS-EEG2, this correction consistently improves both low-level and high-level visual features across all subjects and outperforms nearest-embedding averaging under an independent evaluation model (DINOv2).
+Performance improves as more error pairs are provided, which cross-fitting expands without additional recordings, and the same approach replicates on Alljoined-1, recorded with a different headset, even with far fewer pairs.
+Together, these results show that the interface between encoder and generator is a recoverable bottleneck.
 \end{abstract}

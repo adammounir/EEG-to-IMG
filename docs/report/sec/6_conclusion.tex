@@ -1,7 +1,7 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-The vector that links an EEG encoder to an image generator can be corrected without changing either of them.
-An MLP that has learned the errors of the encoder improves the low-level and high-level features of the generated images on two datasets, without training on any test image, and it gets better as it sees more errors.
-However most of the gap to the true embeddings remains.
-Since the correction is tied to the encoder it corrects, the most promising direction is to design the two together, so that the encoder learns to extract from the EEG the image features that the generator can use.
+The embedding passed from an EEG encoder to an image generator can be corrected without modifying either model.
+Trained solely on out-of-sample encoder errors, a residual MLP improves both low-level and high-level visual features of the generated images across two datasets, and scales steadily as more training pairs are provided.
+However, most of the gap to images generated from true CLIP embeddings remains.
+Because the correction adapts to the errors of a specific encoder, the most promising next step is to train both networks jointly so that the encoder learns to extract EEG features directly suited to image generation.

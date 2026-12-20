@@ -2,25 +2,32 @@
 \label{sec:discussion}
 
 \paragraph{What is still lost.}
-Although the correction MLP improves reconstructions on THINGS-EEG2 (DINOv2 2-way from 0.636 to 0.738, top-1 from 3.8\% to 7.8\%), most of the gap to images generated from ground-truth embeddings (1.000 2-way and 97.5\% top-1; \cref{tab:main,fig:examples}) remains.
-Part of it lies in the corrected vector itself, which ranks the seen image first in only one case out of five (20.0\%): because the EEG signal is noisy and the frozen encoder discards fine-grained visual detail, the MLP cannot recover information absent from its input.
-Another part is lost during generation: corrected vectors reach 0.93 2-way identification directly in CLIP space, yet when rendered and re-encoded by CLIP (the CLIP 2-way metric in \cref{tab:main}), the score drops to 0.76.
-This suggests that corrected vectors remain out-of-distribution relative to ground-truth CLIP embeddings of presented stimulus images (mean cosine to the nearest training embedding: 0.36 vs.\ 0.72 for ground-truth test embeddings), so the frozen generator does not faithfully render all their information.
+Although the correction MLP improves reconstructions on THINGS-EEG2 (DINOv2 2-way from 0.636 to 0.738, top-1 from 3.8\% to 7.8\%), most of the gap to images generated from true image embeddings (1.000 2-way and 97.5\% top-1, \cref{tab:main,fig:examples}) remains.
+Part of this gap lies in the corrected vector itself, which ranks the seen image first in only 20.0\% of cases.
+Because the EEG signal is noisy and the frozen encoder discards fine-grained visual detail, the MLP cannot recover information absent from its input.
+Another part is lost during image generation.
+Corrected vectors reach 0.93 2-way identification directly in CLIP space, yet when rendered into images and re-encoded by CLIP (the CLIP 2-way metric in \cref{tab:main}), the score drops to 0.76.
+This suggests that corrected vectors remain out-of-distribution relative to real CLIP image embeddings (mean cosine similarity to the nearest training image is 0.36, compared with 0.72 for real test image embeddings), preventing the frozen generator from faithfully rendering all of their information.
 
 \paragraph{Better retrieval is not enough.}
 When trained to predict DINOv2 features, our encoder doubles its top-1 retrieval (34.2\% vs.\ 16.1\%), yet translating its predictions into CLIP vectors does not improve the generated images (Inception 0.632 vs.\ 0.645).
 High retrieval accuracy in an encoder's own feature space therefore does not guarantee better reconstructions once predictions are mapped into the generator's space and rendered.
 Consequently, EEG-to-image encoders should not be judged solely on retrieval metrics, but also evaluated directly on the resulting generated images.
 
+\paragraph{Cross-dataset encoder transfer.}
+While the correction MLP does not transfer across datasets (\cref{sec:alljoined}), pre-training the EEG encoder on a larger dataset and fine-tuning it on Alljoined-1 (using the 58--59 shared electrodes) helps across all three seeds.
+Averaged top-1 retrieval on Alljoined-1 rises from 1.89\% from scratch to 2.65\% after THINGS-EEG2 pre-training, 2.69\% after THINGS-EEG1~\cite{grootswagers2022things}, and 2.86\% after both in sequence, whereas simply pooling datasets during training remains at chance.
+By contrast, pre-training on THINGS-EEG1 (48 subjects, with THINGS-EEG2 test concepts excluded) brings no clear gain on THINGS-EEG2 itself (7.45\% vs.\ 7.20\% top-1, 25.65\% vs.\ 27.35\% top-5).
+Additional EEG pre-training data therefore helps smaller datasets catch up, but does not lift the ceiling of a retrieval-trained encoder once ample data are available.
+
 \paragraph{Designing the encoder and the correction together.}
 Because the MLP learns the errors of a specific encoder, the two act as a coupled pair, yet we train them sequentially.
 The encoder is optimised purely for retrieval, leaving the MLP limited to whatever information the encoder retains.
-A natural next step is joint training, letting gradients from the corrected vector flow back into the encoder so it preserves features useful for generation.
-The loss would combine the contrastive term with regression towards the true embedding, as ATM does for its encoder, with per-subject encoders sharing a single MLP.
-The main difficulty is overfitting, since the MLP relies on observing errors on images the encoder has not trained on. Alternating updates on separate folds, as in cross-fitting, could preserve this property.
-The appropriate test should compare joint training against the same two networks trained in sequence, on generated images as well as retrieval.
+Joint training would instead allow gradients from the corrected vector (using the combined contrastive and regression loss) to flow back into per-subject encoders sharing a single MLP, encouraging the encoders to preserve features useful for generation.
+Technically, this can be implemented by alternating updates across cross-validation folds (updating each encoder on its training folds and the shared MLP on the held-out fold), so that the MLP still learns from out-of-sample errors rather than overfit training predictions.
+A fair evaluation would compare this joint setup against sequential training of the same two networks on both generated images and retrieval.
 
 \paragraph{Limitations.}
-We studied one encoder architecture, one generator and one starting noise.
-The MLP must be retrained for each new encoder, and the effect of training set size on images was measured at two sizes only.
-Because we did not test a linear correction with the contrastive loss, the roles of this loss and of non-linearity remain coupled.
+We evaluated a single encoder architecture, one diffusion generator, and one fixed starting noise.
+The MLP must be retrained for each new encoder, and we measured the effect of training set size on generated images at only two sizes (30k and 162k pairs).
+Finally, because we did not evaluate a linear correction trained with the contrastive loss, we cannot separate the contribution of the contrastive objective from that of the MLP's non-linearity.

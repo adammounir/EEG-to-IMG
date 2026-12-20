@@ -1,19 +1,19 @@
 \section{Introduction}
 \label{sec:intro}
 
-With functional magnetic resonance imaging (fMRI), recent methods reconstruct the images that a person sees with striking precision~\cite{takagi2023high,scotti2023mindeye}, by mapping brain responses into the embedding space of a pretrained model such as CLIP~\cite{radford2021clip} and letting a diffusion model draw from it.
-Electroencephalography (EEG) is cheaper, portable and follows brain activity at the millisecond scale, which makes it a natural candidate for brain--computer interfaces.
+With functional magnetic resonance imaging (fMRI), recent methods reconstruct the images that a person sees with striking precision~\cite{takagi2023high,scotti2023mindeye}, by mapping brain responses into the embedding space of a pretrained model such as CLIP~\cite{radford2021clip} and letting a diffusion model generate images from it.
+Electroencephalography (EEG) is cheaper, portable, and captures fast changes in brain activity, which makes it a natural candidate for brain--computer interfaces.
 But its signal is much weaker: each electrode records a mixture of many cortical sources, smeared by the skull~\cite{buzsaki2012origin,nunez2006electric}, so the responses to repeated presentations are usually averaged~\cite{luck2014introduction}.
 
-On large natural-image datasets~\cite{gifford2022things,xu2024alljoined}, recent encoders map EEG onto the CLIP embedding of the stimulus with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip}, and a pretrained diffusion model generates an image from the predicted vector~\cite{li2024atm}.
+Inspired by these fMRI pipelines and enabled by large natural-image datasets~\cite{gifford2022things,xu2024alljoined}, recent EEG methods align brain responses to CLIP with a contrastive loss~\cite{song2024nice,li2024atm,wang2025neuroclip} to drive image generation~\cite{li2024atm}.
 At best, the output preserves the category of the stimulus but rarely shows the object itself.
-Noisy EEG measurements and a mismatch between the encoder's output and the distribution of true CLIP embeddings leave the predicted vector only roughly in the right semantic neighbourhood, missing the fine-grained detail needed to recover the specific object.
+Because EEG is noisy and the decoded EEG embeddings do not closely match real image embeddings, the generator receives a vector that lies only roughly in the right semantic neighbourhood, lacking the fine-grained detail needed to recover the specific object.
 
 In this study, we investigate how to improve image reconstruction directly from the predicted CLIP embedding.
 Rather than altering the data preprocessing, the encoder, or the diffusion generator, we focus on modifying the vector passed from the encoder to the generator.
 Because the encoder is trained for image retrieval rather than generation, part of what it learns is poorly reflected in that vector. Our encoder ranks the target image first for 16.1\% of test images in its own normalised space, but for only 7.2\% in the CLIP space read by the generator.
 We therefore keep both models frozen and insert an MLP to correct this vector (\cref{fig:pipeline}).
-Because an encoder's systematic errors can be observed on images it was not trained on, a separate network can learn to compensate for them.
+Rather than training it on the encoder's own training set, where predictions are artificially accurate, we train it on held-out images so it learns to compensate for genuine generalisation errors.
 Our contributions are the following:
 \begin{itemize}[nosep,leftmargin=*]
   \item \textbf{A learned correction between two frozen models.} On THINGS-EEG2, it improves six of the eight standard metrics in all 10 subjects, low-level and high-level, and identifies the seen image better than simpler corrections (\cref{sec:mlp,sec:baselines}).

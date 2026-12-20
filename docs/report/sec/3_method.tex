@@ -2,26 +2,30 @@
 \label{sec:method}
 
 \paragraph{Data.}
-THINGS-EEG2~\cite{gifford2022things} records 63-electrode EEG from 10 subjects viewing object photographs, from which we take the first second after image onset at 120\,Hz.
-For each subject, the 16,540 training images (at least 4 repeats) are split into 13,232 training and 3,308 validation images, while the 200 test images (at least 80 repeats) belong to unseen concepts.
-Alljoined-1~\cite{xu2024alljoined} uses a different 64-electrode headset across 8 pooled subjects (3 to 8 repeats per image), split into 574 training, 194 validation and 192 test images, with three encoder seeds.
-At test time, encoder predictions are averaged over all trials of an image, hence also across subjects on Alljoined-1.
+THINGS-EEG2~\cite{gifford2022things} records 63-electrode EEG from 10 subjects viewing object photographs.
+We use the first second after image onset, sampled at 120\,Hz.
+For each subject, we split the 16,540 original training images (at least 4 repeats) into 13,232 training and 3,308 validation images, while the 200 test images (at least 80 repeats) come from unseen concepts.
+Alljoined-1~\cite{xu2024alljoined} uses a different 64-electrode headset across 8 subjects whose recordings we pool together (3 to 8 repeats per image), split into 574 training, 194 validation, and 192 test images.
+At test time, we average encoder predictions over all repetitions of each image (and therefore across subjects on Alljoined-1).
 
 \paragraph{Pipeline.}
 The encoder is a ShallowCNN based on ShallowConvNet and NICE~\cite{schirrmeister2017deep,song2024nice} (0.7\,M parameters).
-It is trained from scratch, per subject on THINGS-EEG2 and pooled on Alljoined-1, to predict the per-dimension normalised 1024-d CLIP ViT-H/14 embedding with the CLIP contrastive loss, keeping the best validation epoch.
-To obtain the \emph{plain vector} $\hat x$ in raw CLIP space, we undo the normalisation and set the norm to the training mean.
+We train it from scratch with the CLIP contrastive loss to predict the 1024-d CLIP ViT-H/14 image embedding (normalised per dimension), keeping the best validation checkpoint.
+On THINGS-EEG2 we train one encoder per subject.
+On Alljoined-1 we pool all subjects and train three encoders with different random seeds.
+Because the contrastive loss only constrains direction, we convert each EEG prediction back to raw CLIP space by inverting the per-dimension normalisation and rescaling it to the average norm of the training image embeddings.
+We call this uncorrected EEG-predicted embedding the \emph{plain vector} $\hat x$.
 The generator is SDXL-Turbo~\cite{sauer2023add} with the ViT-H IP-Adapter~\cite{ye2023ipadapter}, run in one step at $512^2$ pixels with an empty prompt and fixed noise so that images differ only through their vectors.
 
 \paragraph{Learning the correction.}
 The correction $c_\theta$ is a residual MLP.
-Using the training-image embedding mean $\mu$ and standard deviation $\sigma$, it maps $\hat x$ to
+Using the per-dimension mean $\mu$ and standard deviation $\sigma$ of training image embeddings, it maps $\hat x$ to
 \begin{equation}
   c_\theta(\hat x) = \mu + \sigma \odot \bigl(z + f_\theta(z)\bigr), \quad z = (\hat x - \mu) / \sigma ,
   \label{eq:mlp}
 \end{equation}
 where $f_\theta$ has an input layer, two residual blocks of width 2048 and an output layer (21\,M parameters).
-It is trained on pairs $(\hat x_i, y_i)$ of a plain vector and its true embedding with a regression term and a contrastive term:
+It is trained on pairs $(\hat x_i, y_i)$ consisting of a plain EEG vector and the target image's CLIP embedding, combining a regression loss and a contrastive loss:
 \begin{equation}
 \begin{split}
   \mathcal{L} = \frac{1}{B}\sum_{i=1}^{B} \Bigl[ & \tfrac{1}{D} \bigl\| (c_i - y_i)/\sigma \bigr\|^2 \\
@@ -33,21 +37,23 @@ with $c_i = c_\theta(\hat x_i)$, $D=1024$, $B=256$ and $\tau=0.05$.
 
 \paragraph{Training pairs.}
 To match the error distribution at test time, the MLP must be trained on out-of-sample encoder predictions, since predictions on the encoder's own training images are artificially accurate and do not reflect generalisation errors.
-We combine two sources of out-of-sample pairs, averaged over repeats of each image.
-First, \emph{validation pairs} come from each subject's encoder predicting its 3,308 validation images; holding out 10\% for early stopping leaves 29,780 pairs across 10 subjects.
-Second, \emph{cross-fitted pairs} come from five additional encoders per subject, each omitting one fifth of the training images and predicting that held-out fold, adding 132,320 pairs.
-Pooling both sources gives 162,100 pairs for a single MLP.
-On Alljoined-1, combining 574 cross-fitted pairs and 194 validation pairs (768 in total, 10\% held out) trains a separate MLP from scratch, applied to all three encoders.
+We build these pairs from two sources, averaging encoder predictions over all repetitions of each image.
+First, \emph{validation pairs} come from each subject's encoder predicting its 3,308 validation images.
+Holding out 10\% for early stopping leaves 29,780 pairs across 10 subjects.
+Second, \emph{cross-fitted pairs} come from five additional encoders per subject, each trained on 4/5 of the training images and evaluated on the remaining 1/5, adding 132,320 pairs.
+Pooling both sources gives 162,100 pairs to train a single MLP shared across all 10 subjects.
+On Alljoined-1, we combine 574 cross-fitted pairs and 194 validation pairs (768 in total, 10\% held out for early stopping) to train a separate MLP from scratch, which we apply to all three encoders.
 No test image is used for training.
 
 \paragraph{Baselines.}
-\emph{Snapping} replaces each prediction with the mean embedding of its $K=20$ nearest training images in encoder space, without training.
+\emph{Snapping} is a training-free baseline that replaces each prediction with the average CLIP embedding of its $K=20$ nearest training images (matched in the encoder's normalised space).
 We also train ridge regression and a conditional diffusion prior~\cite{ramesh2022dalle2,scotti2023mindeye} on the same pairs as the MLP.
 
 \paragraph{Evaluation.}
 We report the eight metrics of MindEye~\cite{scotti2023mindeye}: four low-level (PixCorr, SSIM, and 2-way identification on AlexNet layers 2 and 5) and four high-level (2-way identification on Inception and CLIP, plus EfficientNet-B1 and SwAV feature distances, lower is better).
-For a generated image, the 2-way score is the proportion of other test stimuli less similar to it than its own target (chance 0.5).
-Because CLIP is also the pipeline's space, we add an independent backbone, DINOv2-L~\cite{oquab2024dinov2}.
+For a generated image, 2-way identification measures how often it is more similar to its true target image than to another test image (chance 0.5).
+Because our pipeline directly optimises CLIP embeddings, we also evaluate with an independent vision backbone, DINOv2-L~\cite{oquab2024dinov2}.
 We extract 1024-d DINOv2-L embeddings for both generated and ground-truth test images, compute pairwise cosine similarities, and report 2-way and top-1 identification (chance $1/200$ on THINGS-EEG2, $1/192$ on Alljoined-1).
-On THINGS-EEG2, we compare methods across the 10 subjects with Holm-corrected two-sided Wilcoxon signed-rank tests (minimum $p=0.002$), with the MLP recipe fixed on validation images before testing.
+On THINGS-EEG2, we compare methods across the 10 subjects using Holm-corrected two-sided Wilcoxon signed-rank tests (minimum $p=0.002$).
+All MLP hyperparameters were fixed on validation images before testing.
 On Alljoined-1, we count how many of the three seeds favour each method.
