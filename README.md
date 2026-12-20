@@ -2,7 +2,11 @@
 
 Deep Learning course project — CentraleSupélec, MSc AI (Julien Pigeon, Adam Mounir, Kenzo Dubreuil).
 
-**Report:** [docs/report/main.pdf](docs/report/main.pdf) (LaTeX source in [docs/report/](docs/report/)) · **Results & experiment logs:** [results/README.md](results/README.md)
+**Report:** [docs/report/main.pdf](docs/report/main.pdf) (LaTeX source in [docs/report/](docs/report/)) · **Presentation video:** [YouTube](https://www.youtube.com/watch?v=oKtGLLAkAak) · **Results & experiment logs:** [results/README.md](results/README.md)
+
+![Pipeline overview: learning to correct the CLIP vector between frozen EEG encoder and SDXL-Turbo generator](docs/report/fig/pipeline.png)
+
+*Figure 1 — An encoder (`ShallowCNN`) maps 1 s of EEG to a CLIP ViT-H/14 embedding (the plain vector), from which a frozen SDXL-Turbo + IP-Adapter generator produces an image. We insert a residual MLP trained on the encoder's out-of-sample errors between them. Right: THINGS-EEG2 test image (subject 4) generated from the plain vector vs. after MLP correction, with the same starting noise.*
 
 ## Overview
 
