@@ -1,6 +1,6 @@
 # Experiments
 
-One file per experiment: question, why, method, results, conclusion. Numbers come from `runs/` and `data/generated/`; the exact runs are in `../PROJECT.md` (Runs). Images are paths in `data/` (not in git).
+One file per experiment: question, why, method, results, conclusion. Numbers come from `runs/` and `data/generated/` (summarized in [runs.csv](../runs.csv), [images.csv](../images.csv), and [benchmark.md](../benchmark.md)). Raw generated images live in `data/` (git-ignored).
 
 | | Experiment | File |
 |---|---|---|

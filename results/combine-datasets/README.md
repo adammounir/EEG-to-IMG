@@ -1,4 +1,4 @@
-# Branch `combine-datasets`: does THINGS-EEG2 help the small dataset (Alljoined)?
+# Combining datasets: does THINGS-EEG2 help the small dataset (Alljoined)?
 
 **Question.** Alljoined has 574 training images (8 subjects pooled); THINGS-EEG2 has 13,232 per subject. Does the
 large dataset help a model of the small one, by training on both together, or by pre-training on THINGS-EEG2 and
@@ -32,4 +32,4 @@ images: top-1 3.06 % single trial, 7.20 % averaged, top-5 averaged 27.35 %.
 - **Training on both at once does not.** B and C are at chance, on validation as on test (best epochs 3 and 5).
   THINGS-EEG2 has far more trials than Alljoined, so the model may simply fit THINGS-EEG2; the cause was not
   investigated, and a bug is not excluded.
-- Next, on branch `transfer-eeg1`: pre-training on a larger dataset (THINGS-EEG1, 48 subjects).
+- Follow-up in [`results/transfer-eeg1/`](../transfer-eeg1/README.md): pre-training on a larger dataset (THINGS-EEG1, 48 subjects).

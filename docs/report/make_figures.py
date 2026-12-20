@@ -2,10 +2,10 @@
 
     python docs/report/make_figures.py      # the report's figures: fig/{pipeline,examples,pairs}.pdf (needs data/generated/e16-*)
     python docs/report/make_figures.py vectors   # E16: scores of the test vectors, read by pairs (CPU, needs runs/)
-    python docs/report/make_figures.py maps generator_cosines snap_k generator_check   # E3, E15: not in the report any more
+    python docs/report/make_figures.py maps generator_cosines snap_k generator_check   # E3, E15: experiment figures (not in main.tex)
 
-vectors writes docs/experiments/E16-vectors.json. generator_cosines embeds images with DINOv2 (GPU if any) and writes
-docs/experiments/E15-generator-cosines.json.
+vectors writes results/experiments/E16-vectors.json. generator_cosines embeds images with DINOv2 (GPU if any) and writes
+results/experiments/E15-generator-cosines.json.
 """
 import json
 import sys
@@ -158,11 +158,11 @@ def examples(n_things=6, n_allj=4):
 
 GEN = ROOT / "data/generated"  # git-ignored: the E15 figures need the images
 THINGS = ROOT / "data/things-eeg2_clip-vit-h.pt"
-COSINES = ROOT / "docs/experiments/E15-generator-cosines.json"
+COSINES = ROOT / "results/experiments/E15-generator-cosines.json"
 TRUE = GEN / "things-eeg2_clip-vit-h-true-test"
 
 
-VECTORS = ROOT / "docs/experiments/E16-vectors.json"
+VECTORS = ROOT / "results/experiments/E16-vectors.json"
 CURVE = ["pairs0.0625", "pairs0.125", "pairs0.25", "pairs0.5", "main"]  # random shares of all the pairs, then all
 
 
@@ -356,7 +356,7 @@ def snap_k(subject=4, n=6):
     rows = [[square(paths[i]) for i in picks]] + [[square(Path(f) / f"{i}.png") for i in picks] for f in folders]
     titles = [concept(paths[i]).replace(" ", "\n", 1) for i in picks]
     fig = grid(rows, ["seen", "plain", "K = 5", "K = 10", "K = 20"], titles, label_w=0.36)
-    fig.savefig(OUT / "snap_k.pdf", dpi=300)
+    fig.savefig(FIGS / "snap_k.pdf", dpi=300)
     plt.close(fig)
     print("snap_k: test images", picks, [concept(paths[i]) for i in picks])
 
@@ -372,7 +372,7 @@ def generator_check(percentiles=(10, 30, 50, 70, 90)):
     under = [f"{c['cos_own'][k]:.2f}" for k in picks]
     titles = [f"P{p}\n{c['concepts'][k]}" for p, k in zip(percentiles, picks)]
     fig = grid(rows, ["seen", "generated"], titles, label_w=0.55, under=under)
-    fig.savefig(OUT / "generator_check.pdf", dpi=300)
+    fig.savefig(FIGS / "generator_check.pdf", dpi=300)
     plt.close(fig)
     for p, k in zip(percentiles, picks):
         print(f"generator_check: P{p} test image {c['ids'][k]} ({c['concepts'][k]}) cos {c['cos_own'][k]:.4f}")

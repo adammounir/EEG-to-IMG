@@ -1,45 +1,52 @@
-# EEG-to-IMG
+# EEG-to-IMG: Learning to Correct EEG Embeddings for Image Generation
 
-An experimental project mapping EEG signals to the images participants were looking at. Two EEG encoders written from scratch, a CNN and a small Transformer, trained to map 1 s of EEG to the DINOv2 vector of the image being viewed, with an MSE or a CLIP loss. Data and reference score come from [NeuralBench](https://facebookresearch.github.io/neuroai/neuralbench/index.html) (Alljoined-1). Deep Learning course project, CentraleSupélec.
+Deep Learning course project — CentraleSupélec, MSc AI (Julien Pigeon, Adam Mounir, Kenzo Dubreuil).
+
+**Report:** [docs/report/main.pdf](docs/report/main.pdf) (LaTeX source in [docs/report/](docs/report/)) · **Results & experiment logs:** [results/README.md](results/README.md)
+
+## Overview
+
+EEG-to-image pipelines encode the brain response to a viewed image into a CLIP ViT-H/14 embedding and pass it to a frozen diffusion generator (SDXL-Turbo + IP-Adapter). We show that a substantial share of the reconstruction gap occurs at the interface between the two models: information learned by the EEG encoder (`ShallowCNN`) is not fully exposed in the vector read by the generator.
+
+Keeping both the encoder and generator frozen, we train a residual **MLP correction** on the encoder's out-of-sample errors `(plain vector, true CLIP embedding)` — first on validation pairs (~30k) and then on 5× more pairs (~162k) generated via 5-fold **cross-fitting** without new recordings.
+
+### Headline results
+
+Evaluation of generated test images against target stimuli (mean over 10 subjects on THINGS-EEG2, 200 test images; 3 seeds on Alljoined-1, 192 test images). Full tables and experiment write-ups (E1–E16) live in [results/](results/README.md) and [results/benchmark.md](results/benchmark.md).
+
+| Dataset & method | Alex(2) ↑ | Alex(5) ↑ | Incep ↑ | CLIP ↑ | Eff ↓ | SwAV ↓ | DINOv2 2-way ↑ | DINOv2 Top-1 (%) ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **THINGS-EEG2** — Plain vector | 0.716 | 0.783 | 0.645 | 0.666 | 0.942 | 0.624 | 0.636 | 3.8 |
+| **THINGS-EEG2** — Snapping (K=20) | 0.713 | 0.800 | 0.696 | 0.735 | **0.897** | **0.578** | 0.714 | 7.1 |
+| **THINGS-EEG2** — MLP, 30k pairs | **0.762** | 0.840 | 0.706 | 0.753 | 0.910 | 0.589 | 0.724 | **7.8** |
+| **THINGS-EEG2** — MLP, 162k pairs (cross-fit) | 0.753 | **0.843** | **0.715** | **0.758** | 0.908 | 0.584 | **0.738** | **7.8** |
+| *THINGS-EEG2 — True CLIP embedding (ceiling)* | *0.931* | *0.991* | *0.999* | *1.000* | *0.388* | *0.267* | *1.000* | *97.5* |
+| **Alljoined-1** — Plain vector | 0.641 | 0.701 | 0.623 | 0.647 | 0.946 | 0.567 | 0.633 | 2.6 |
+| **Alljoined-1** — Snapping (K=20) | 0.664 | 0.745 | 0.685 | 0.692 | **0.876** | **0.514** | **0.712** | **4.9** |
+| **Alljoined-1** — MLP, 768 pairs | **0.689** | **0.777** | **0.691** | **0.714** | 0.918 | 0.556 | 0.711 | 4.7 |
+| *Alljoined-1 — True CLIP embedding (ceiling)* | *0.920* | *0.981* | *0.996* | *0.999* | *0.425* | *0.244* | *0.999* | *84.9* |
 
 ## Setup
 
-Needs an NVIDIA GPU (tested on an RTX 5070 Ti), Linux or WSL, Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/), and [uv](https://docs.astral.sh/uv/). The image installs the environment of `uv.lock`: Python 3.12, PyTorch 2.11 with CUDA 13.0 (RTX 20xx to 50xx), NeuralBench.
+Needs an NVIDIA GPU (tested on RTX 5070 Ti locally and RTX 5080 / 2080 Ti / GTX 1080 Ti on CentraleSupélec's DCE cluster), Linux or WSL, Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/), and [uv](https://docs.astral.sh/uv/). The environment in `uv.lock` uses Python 3.12, PyTorch 2.11 (CUDA 13.0), NeuralBench, and Diffusers.
 
 Once per machine, from the repo root:
 
 ```bash
 printf 'UID=%s\nGID=%s\nREPO_DIR=%s\n' "$(id -u)" "$(id -g)" "$PWD" > .env   # your user and the repo path
 mkdir -p ~/.neuralbench ~/.cache/huggingface ~/.cache/neuralset              # shared with the containers
-uv sync                                                # local environment (.venv), for the notebook kernel
+uv sync                                                # local environment (.venv)
 docker compose build                                   # rebuild when pyproject.toml or uv.lock change
-docker compose run --rm job pytest tests               # ~1 min
+docker compose run --rm job pytest tests               # run the unit tests (~1 min)
 ```
 
-**Local and Docker see the same files at the same paths.** Containers mount the repo at its real path, and share your NeuralBench settings (`~/.neuralbench`) and model caches (`~/.cache/huggingface`, `~/.cache/neuralset`). So anything done with `uv run` on the host works in a container, and the reverse. Keep data, caches and results inside the repo's `data/` folder (git-ignored). A path outside the repo or these folders is not visible in the containers.
+**Local and Docker see the same files at the same paths.** Containers mount the repo at its host path and share `~/.neuralbench`, `~/.cache/huggingface`, and `~/.cache/neuralset`. Keep data, caches, and run outputs inside `data/` and `runs/` (both git-ignored).
 
-Jupyter: open [notebooks/explore.ipynb](notebooks/explore.ipynb) in VS Code with the `.venv` kernel, or run JupyterLab in a container:
-
-```bash
-docker compose up -d jupyter                           # http://localhost:8888, restarts with the machine
-docker compose logs jupyter | grep token               # the login link
-docker compose stop jupyter
-```
-
-Background jobs (they keep running when you close the terminal):
-
-```bash
-docker compose run -d --name cnn-clip job python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn --loss clip --seed 0
-docker logs -f cnn-clip                                # follow; Ctrl-C stops following, not the job
-docker ps                                              # running jobs
-docker rm cnn-clip                                     # once finished
-```
-
-Any command below runs either way: `uv run <command>` on the host, or `docker compose run --rm job <command>` in a container (add `-d --name <name>` for the background).
+Any command below runs either with `uv run <command>` on the host, or `docker compose run --rm job <command>` in a container (add `-d --name <name>` to run in the background). For SLURM cluster runs on DCE, see [jobs/dce/README.md](jobs/dce/README.md).
 
 ## Data
 
-Done once. The first NeuralBench command asks for three folders; answer with folders inside the repo, written with the full path:
+Done once. The first NeuralBench command prompts for three folders — answer with full paths inside the repo:
 
 ```
 CACHE_DIR: <repo>/data/neuralbench/cache
@@ -48,166 +55,153 @@ DATA_DIR:  <repo>/data/neuralbench/data
 WANDB_HOST: (leave empty)
 ```
 
-where `<repo>` is the output of `pwd` in the repo root. Do this first run in the foreground (`uv run ...`, or `docker compose run --rm -it job ...`): a background container cannot answer the questions. The answers are saved in `~/.neuralbench/config.json`.
+Run this first command in the foreground (`uv run ...` or `docker compose run --rm -it job ...`); answers are saved to `~/.neuralbench/config.json`.
+
+**Alljoined-1** (with CLIP ViT-H/14 or DINOv2-large targets):
 
 ```bash
 uv run neuralbench eeg image --dataset xu2024alljoined --download   # ~5 GB, no GPU needed
-uv run neuralbench eeg image --dataset xu2024alljoined --prepare    # computes the DINOv2 vectors on the GPU
-uv run python prepare_data.py --out data/alljoined1_dinov2-large.pt
+uv run neuralbench eeg image --dataset xu2024alljoined --prepare
+uv run python prepare_data.py --clip --out data/alljoined1_clip-vit-h.pt
 ```
 
-The `.pt` file is all `train.py` needs. It also holds the EEG channel names, for the scalp maps.
-
-THINGS-EEG2 with CLIP ViT-H/14 targets, the image embedding IP-Adapter takes (`--prepare` also computes DINOv2 vectors, which `--clip` replaces):
+**THINGS-EEG2** (with CLIP ViT-H/14 targets, the image embedding IP-Adapter reads):
 
 ```bash
-mkdir -p data/neuralbench/data/THINGS-images    # skips the full THINGS database: it needs a license password and isn't used here
-uv run neuralbench eeg image --dataset gifford2022 --download   # 117 GB from Figshare, more while unzipping
+mkdir -p data/neuralbench/data/THINGS-images    # skips the full THINGS archive (not needed for THINGS-EEG2)
+uv run neuralbench eeg image --dataset gifford2022 --download   # ~117 GB from Figshare
 docker compose run -d --name prep-things job python prepare_data.py --dataset gifford2022 --clip --out data/things-eeg2_clip-vit-h.pt
 ```
 
-No `neuralbench --prepare` here: `prepare_data.py` extracts in its own process. `--prepare` hands the work to background workers and returns at once, so chained with `&&` both extractions ran together and filled the 61 GB of RAM. In Docker, jobs are capped at 50 GB and 20 cores; `--workers 6` processes 6 recordings at once within that cap (`compose.yaml`).
+`prepare_data.py` extracts in its own process with `--workers 6` within Docker's 50 GB RAM / 20 CPU cap (`compose.yaml`). All splits are by image (never by trial), so test images are never seen during training.
 
-Reference score from the same cache: `neuralbench eeg image --dataset xu2024alljoined -m eegnet`.
+## Reproducing the main pipeline
 
-## Train
-
-```bash
-python train.py --data synthetic --epochs 3                                    # no download needed
-python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn --loss clip --seed 0
-python train.py --data data/alljoined1_dinov2-large.pt --encoder cnn transformer --loss mse clip --seed 0 1 2
-python train.py --data data/things-eeg2_clip-vit-h.pt --subject 0 1 2         # one model per subject
-python summarize.py --runs runs/alljoined1_dinov2-large                        # results table, mean ± sd over seeds
-```
-
-Each run writes `runs/<data file name>/<encoder>-<loss>-seed<seed>[-sub<subject>]/` with `metrics.json` (args, history, val and test scores) and `model.pt`. Add `--save-preds` to keep the test predictions for figures (retrieved images, errors).
-
-## Generate
-
-From the true CLIP embeddings of the seen images, the best case (needs a file made with `prepare_data.py --clip`):
+### 1. Train EEG encoders
 
 ```bash
-python generate.py --data data/things-eeg2_clip-vit-h.pt --n 32     # data/generated/<name>-true-test/: one PNG per image, grid.jpg (seen | generated)
+# Quick smoke test on synthetic data (no download required)
+python train.py --data synthetic --epochs 3
+
+# THINGS-EEG2: one ShallowCNN per subject, CLIP ViT-H/14 targets, save test predictions
+python train.py --data data/things-eeg2_clip-vit-h.pt --encoder cnn --loss clip --seed 0 --subject 0 1 2 3 4 5 6 7 8 9 --save-preds
+
+# Alljoined-1: 3 seeds
+python train.py --data data/alljoined1_clip-vit-h.pt --encoder cnn --loss clip --seed 0 1 2 --save-preds
 ```
 
-From the EEG predictions of a run trained on the same file with `--save-preds` (test images only):
+Each run writes `runs/<dataset>/<encoder>-<loss>-seed<seed>[-sub<subject>]/` with `metrics.json`, `model.pt`, and `test_preds.pt` (when `--save-preds` is set).
+
+### 2. Learn the MLP correction (validation pairs and cross-fitting)
+
+**Validation pairs only (~30k pairs, E6):**
 
 ```bash
-python train.py --data data/alljoined1_clip-vit-h.pt --encoder cnn --loss clip --seed 0 --save-preds
-python generate.py --data data/alljoined1_clip-vit-h.pt --n 32 --run runs/alljoined1_clip-vit-h/cnn-clip-seed0            # first test trial of each image
-python generate.py --data data/alljoined1_clip-vit-h.pt --n 32 --run runs/alljoined1_clip-vit-h/cnn-clip-seed0 --average  # mean of all its test trials
+python refine.py \
+  --things-runs runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub{0..9} \
+  --alljoined-runs runs/alljoined1_clip-vit-h/cnn-clip-seed{0,1,2}
 ```
 
-The losses only fix the direction of a prediction, so `generate.py` undoes the z-scoring and gives it the mean norm of the true embeddings. Output in `data/generated/<name>-<run name>[-avg]-test/`.
-
-Frozen SDXL-Turbo (1 step, 512 px) with the ViT-H IP-Adapter, empty prompt, the same starting noise for every image.
-
-## Score
-
-How close the generated images are to the seen ones, measured with DINOv2-large, which the pipeline doesn't use (CLIP would judge it with its own ruler):
+**5× more pairs via 5-fold cross-fitting (~162k pairs, E16):**
 
 ```bash
-python score.py --data data/things-eeg2_clip-vit-h.pt data/generated/things-eeg2_clip-vit-h-true-test data/generated/things-eeg2_clip-vit-h-cnn-clip-seed0-sub0-avg-test
+# For each subject s in 0..9 and fold k in 0..4 (parallelized on SLURM in jobs/dce/crossfit.sh):
+python crossfit.py fold --data data/things-eeg2_clip-vit-h.pt --subject 0 --fold 0 --out /tmp/sub0-fold0.pt
+python train.py --data /tmp/sub0-fold0.pt --seed 0 --out runs/crossfit/sub0/fold0
+
+# Fit and evaluate refiners on validation vs. cross-fitted pairs, and run the E16 pair-count/architecture study:
+python crossfit.py fit --data data/things-eeg2_clip-vit-h.pt --runs runs/crossfit --out runs/crossfit-refine
+python mlp_study.py pairs --runs runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub{0..9} --crossfit runs/crossfit
+python mlp_study.py grid --alljoined-runs runs/alljoined1_clip-vit-h/cnn-clip-seed{0,1,2}
 ```
 
-Per folder: `two_way`, the share of other seen images a generated image is less similar to than to its own (2-way identification over all pairs, chance 0.5); top-1 / top-5 among the folder's seen images; mean cosine with its own seen image and with the others. Written to `<folder>/scores.json`. Compare folders generated with the same `--n` only.
+**Alljoined-1 from-scratch / adapted MLP (768 cross-fitted pairs, E8 & E16):** see `adapt.py` (`python adapt.py --help`).
 
-Each score comes with a 95 % interval from resampling the images (bootstrap).
+### 3. Generate images
 
-## Occlusion maps
-
-Which parts of the EEG drive the prediction and the generated image: one scalp region or one 100 ms window at a time is replaced, in every test trial of the run's subject, by the same part of a trial of another image (`--fill swap`) or by zeros (`--fill zero`). The map is the drop in 2-way identification, for the CLIP prediction (encoder map) and for the generated image scored with DINOv2 (generation map).
+Frozen SDXL-Turbo (1 step, 512 px) with the ViT-H IP-Adapter, empty prompt, fixed starting noise:
 
 ```bash
-python occlusion.py --data data/things-eeg2_clip-vit-h.pt --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --encoder-only  # ~1 min on CPU
-python occlusion.py --data data/things-eeg2_clip-vit-h.pt --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0                 # + images: 21 × 200
+# Ceiling: true CLIP embeddings of the test images
+python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200
+
+# Plain EEG predictions (averaged over test repeats)
+python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
+  --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --average
+
+# Snapping (K = 20 nearest training embeddings)
+python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
+  --run runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0 --average --snap 20
+
+# MLP-corrected embeddings (from refine.py or mlp_study.py)
+python generate.py --data data/things-eeg2_clip-vit-h.pt --n 200 \
+  --embeddings runs/things-eeg2_clip-vit-h/cnn-clip-seed0-sub0/refined-e16.pt
 ```
 
-Results in `<run>/occlusion-<fill>.json` (means, drops, intervals) and `.pt` (per-image scores).
+### 4. Score generated images & rebuild report figures
 
-| File | Content |
+```bash
+# Independent DINOv2-large evaluation (2-way identification, top-1/5, 95% bootstrap CIs -> scores.json)
+python score.py --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
+
+# MindEye's 8 standard reconstruction metrics (-> benchmark.json)
+python score.py --benchmark --data data/things-eeg2_clip-vit-h.pt data/generated/<folder>
+
+# Rebuild the report figures (docs/report/fig/{pipeline,examples,pairs}.pdf)
+python docs/report/make_figures.py
+```
+
+## Protocol summary
+
+- **Input:** 63 electrodes (THINGS-EEG2) or 64 electrodes (Alljoined-1) × 120 samples (0–1 s post-onset at 120 Hz), with NeuralBench preprocessing (0.1–75 Hz band-pass, 50/60 Hz notch, robust scaling, clamp at 20).
+- **Targets:** CLIP ViT-H/14 (1024-d, `--clip`) for generation, or DINOv2-large (1024-d) for target-space comparisons. Standardized per dimension with train statistics (`--no-zscore` disables).
+- **Split:** Strictly by image (no image shared across train, val, and test).
+- **Contrastive loss (`ClipLoss`):** Learned temperature; duplicate images within a batch (repeats or other subjects) are masked out as negatives.
+- **Metrics:** Per-trial and repeat-averaged (`avg_repeats`) cosine retrieval, independent DINOv2-large 2-way / top-k identification on generated images, and MindEye's 8 metrics (PixCorr, SSIM, AlexNet(2), AlexNet(5), Inception, CLIP, EffNet-B, SwAV).
+
+## Codebase structure
+
+### Core library & main pipeline
+
+| File | Role |
 |---|---|
-| `models.py` | `ShallowCNN`, `EEGTransformer` |
-| `losses.py` | `CosineMSE`, `ClipLoss` (learned temperature) |
-| `metrics.py` | top-k retrieval among the test images, averaging of repeated trials |
-| `data.py` | dataset file format, synthetic data, target standardisation |
-| `train.py` | AdamW, gradient clipping, early stopping on val top-5 |
-| `prepare_data.py` | NeuralBench loaders to one `.pt` file |
-| `combine_data.py` | two prepared files in one (common channels, test split of the first only), to train on two datasets |
-| `summarize.py` | collects `runs/` into the table of the proposal |
-| `generate.py` | images from true or EEG-predicted CLIP ViT-H/14 embeddings, frozen SDXL-Turbo + IP-Adapter |
-| `score.py` | DINOv2 2-way identification of generated vs seen images, bootstrap intervals; `--benchmark`: MindEye's 8 metrics (PixCorr, SSIM, AlexNet(2/5), Inception, CLIP, EffNet-B, SwAV) |
-| `occlusion.py` | occlusion maps (scalp regions, 100 ms windows) for the CLIP prediction and the generated image |
-| `refine.py` | learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior), trained on THINGS-EEG2 validation predictions |
-| `bridge.py` | decode into DINOv2, then map DINOv2 → CLIP with a mapper learned on images only |
-| `adapt.py` | the correction adapted to Alljoined with cross-validated (out-of-sample) predictions |
-| `invert.py` | corrects the generator's input so the generated image's CLIP embedding matches the target (test-time loop, or learned through an emulator of the generator) |
-| `collect_results.py` | copies the result JSONs and experiment write-ups into `results/` (committed), with `runs.csv` and `images.csv` |
+| [prepare_data.py](prepare_data.py) | Extracts NeuralBench datasets into a single `.pt` file (EEG, image IDs, subjects, CLIP or DINOv2 targets, channel names). |
+| [data.py](data.py) | `.pt` loader (with memory-mapping), split leakage checks, subject/channel/time selection, Euclidean alignment, target z-scoring, synthetic data. |
+| [models.py](models.py) | EEG encoders (`ShallowCNN`, `EEGTransformer`, `MapCNN`, optional `SubjectLayer`), registered in `MODELS`. |
+| [losses.py](losses.py) | `CosineMSE`, `ClipLoss` (learned temperature, duplicate-image masking), and `MixedLoss`, registered in `LOSSES`. |
+| [metrics.py](metrics.py) | Top-k and inverse-normalized-rank retrieval, repeat averaging. |
+| [train.py](train.py) | Training loop (`encoder × loss × seed × subject`) with AdamW, gradient clipping, early stopping on val top-5, `--stream`, and `--init`. |
+| [crossfit.py](crossfit.py) | 5-fold cross-fitting on THINGS-EEG2 training images to produce 5× more out-of-sample pairs for correction training. |
+| [refine.py](refine.py) | Embedding-space correction networks (residual `MLP`, ridge regression, conditional diffusion prior). |
+| [mlp_study.py](mlp_study.py) | E16 study: scaling the MLP across pair counts (10k–162k), widths, depths, dropout, and loss weights. |
+| [generate.py](generate.py) | Image generation from true, EEG-predicted, snapped (`--snap`), or corrected (`--embeddings`) CLIP ViT-H/14 vectors via SDXL-Turbo + IP-Adapter. |
+| [score.py](score.py) | DINOv2-large 2-way/top-k evaluation with 95% bootstrap intervals, plus `--benchmark` for MindEye's 8 metrics. |
 
-## Protocol
+### Additional experiments & utilities
 
-- Input: 64 electrodes × 120 samples, from 0 to 1 s after image onset at 120 Hz. Preprocessing is NeuralBench's (0.1–75 Hz band-pass, 50/60 Hz notch, robust scaling, clamp at 20).
-- Target: DINOv2-large, 1024 dimensions, NeuralBench's current default. `prepare_data.py --dino giant` gives the 1536-dimension vectors named in the proposal.
-- Split by image, 60/20/20, so test images are never seen in training.
-- Targets are standardised per dimension with train statistics, as NeuralBench does (`--no-zscore` to turn it off).
-- CLIP loss: an image that appears twice in a batch (repeat, other subject) is not counted as a negative.
-- Each test trial is ranked among all test images by cosine similarity (`trial` scores). `avg_repeats` scores first average the trials of one image within one subject; NeuralBench's `top5_acc_subject-agg` is the matching number.
+| File | Role |
+|---|---|
+| [adapt.py](adapt.py) | Adapting and training the correction network on Alljoined-1 with cross-validated predictions (E8). |
+| [occlusion.py](occlusion.py) | Spatial (scalp region) and temporal (100 ms window) occlusion maps for encoder and generated images (E3, E4). |
+| [bridge.py](bridge.py) | Decode EEG into DINOv2, then translate DINOv2 → CLIP with an image-only mapper (E7). |
+| [invert.py](invert.py) | Generator-side correction via test-time optimization or a learned generator emulator (E10). |
+| [combine_data.py](combine_data.py) | Merges two prepared datasets on their common electrodes for joint training / transfer experiments. |
+| [summarize.py](summarize.py) | Aggregates `runs/*/metrics.json` into mean ± SD summary tables across seeds. |
+| [collect_results.py](collect_results.py) | Collects run JSONs, image scores, and benchmark tables into `results/` (`runs.csv`, `images.csv`, `benchmark.csv/.md`). |
 
-## Working on it
-
-`main` should always run end to end. Try ideas on a branch. A new encoder is one class in `models.py` added to `MODELS`; a new loss is one class in `losses.py` added to `LOSSES`.
-
-## Repository layout
-
-[![Code map](assets/code_diagram.png)](assets/code_diagram.png)
-
-Full resolution: [PNG](assets/code_diagram.png), [SVG](assets/code_diagram.svg) (vector, zoomable).
+### Repository layout
 
 ```
-├── README.md                <- Setup, data, commands and protocol.
-├── pyproject.toml           <- Dependencies (PyTorch 2.11 cu130, NeuralBench, diffusers), dev and notebook groups.
-├── uv.lock                  <- Locked environment, installed by `uv sync` and by the Docker image.
-├── Dockerfile               <- Image with the uv.lock environment, running as your host user.
-├── compose.yaml             <- Services `jupyter` (localhost:8888) and `job` (scripts in the background); 50 GB RAM, 20 CPUs.
-├── .env.example             <- UID, GID, REPO_DIR and optional HF_TOKEN, to copy to .env.
-├── .gitattributes           <- nbstripout: notebook outputs are never committed.
-│
-├── prepare_data.py          <- NeuralBench loaders to one .pt file: EEG, image ids, subjects, DINOv2 or CLIP targets, channel names.
-├── combine_data.py          <- Two prepared files in one: common channels, test of the first, train and val of both.
-├── data.py                  <- .pt format, split check, subject / channel / time-window selection, target z-scoring, synthetic data.
-├── models.py                <- EEG encoders ShallowCNN and EEGTransformer, registered in MODELS.
-├── losses.py                <- CosineMSE and ClipLoss (learned temperature, repeated images masked), registered in LOSSES.
-├── metrics.py               <- Top-k retrieval among the test images, averaging of repeated trials.
-├── train.py                 <- Training grid (encoder × loss × seed × subject): AdamW, early stopping on val top-5.
-├── summarize.py             <- runs/*/metrics.json to the results table, mean ± sd over seeds.
-├── generate.py              <- True or EEG-predicted CLIP embeddings to images, frozen SDXL-Turbo + IP-Adapter.
-├── score.py                 <- Generated vs seen images with DINOv2: 2-way identification, top-1/5, bootstrap intervals.
-├── occlusion.py             <- Occlusion maps (scalp regions, electrodes, 100 ms windows) for the prediction and the image.
-├── refine.py                <- Learned correction of EEG-predicted CLIP embeddings (ridge, MLP, diffusion prior).
-├── bridge.py                <- EEG → DINOv2 → CLIP: mapper between image spaces, learned on images only.
-├── adapt.py                 <- The correction adapted to Alljoined with cross-validated predictions.
-├── invert.py                <- Generator-side correction: test-time loop, or learned through an emulator of the generator.
-├── collect_results.py       <- Copies result JSONs and write-ups into results/: runs.csv, images.csv, experiments/.
-├── results/                 <- Committed results (from collect_results.py); runs/, data/ and docs/ are git-ignored.
-│
-├── notebooks
-│   └── explore.ipynb        <- Step-by-step walk-through with the repo's modules: data, models, training, results, averaging,
-│                               integrated gradients.
-├── tests
-│   └── test_basics.py       <- 15 pytest tests: shapes, losses, metrics, splits, generation and scoring helpers,
-│                               training beats chance on synthetic data.
-├── assets
-│   ├── code_diagram.png     <- The code map above.
-│   └── code_diagram.svg
-│
-├── data                     <- Git-ignored: inputs and generated images.
-│   ├── neuralbench          <- NeuralBench's cache, data and results folders (see Data).
-│   ├── <name>.pt            <- Files from prepare_data.py, e.g. alljoined1_dinov2-large.pt, things-eeg2_clip-vit-h.pt.
-│   └── generated
-│       └── <name>-<source>-<split>   <- From generate.py: <image id>.png, grid.jpg, and scores.json from score.py.
-│
-└── runs                     <- Git-ignored: one folder per training run.
-    └── <data file name>
-        └── <encoder>-<loss>-seed<seed>[-sub<subject>]   <- model.pt, metrics.json, test_preds.pt (--save-preds),
-                                                            occlusion-<fill>.json / .pt (occlusion.py).
+├── README.md                  <- Project overview, headline results, setup, and commands.
+├── pyproject.toml / uv.lock   <- Locked Python 3.12 + PyTorch 2.11 (cu130) + NeuralBench + Diffusers environment.
+├── Dockerfile / compose.yaml  <- GPU container setup (`job` and `jupyter` services; 50 GB RAM, 20 CPUs).
+├── .env.example               <- Template for UID, GID, REPO_DIR, and optional HF_TOKEN.
+├── *.py                       <- Pipeline, encoders, correction, generation, scoring, and ablation scripts (tables above).
+├── tests/
+│   └── test_basics.py         <- Unit and end-to-end synthetic tests (`pytest tests`).
+├── jobs/dce/                  <- SLURM batch scripts for CentraleSupélec's DCE cluster (see jobs/dce/README.md).
+├── results/                   <- Committed metrics, CSV/MD summaries, and E1–E16 write-ups (see results/README.md).
+├── docs/report/               <- Final CVPR-format LaTeX report (`main.tex`, `main.pdf`, `sec/`, `fig/`, `make_figures.py`).
+├── data/                      <- Git-ignored: downloaded datasets, `.pt` files, and generated images.
+└── runs/                      <- Git-ignored: checkpoints (`model.pt`), `metrics.json`, and saved predictions.
 ```

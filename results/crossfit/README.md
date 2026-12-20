@@ -1,4 +1,4 @@
-# Branch `crossfit`: does the learned correction (E6) improve with more training pairs?
+# Cross-fitting: does the learned correction (E6) improve with more training pairs?
 
 **Question.** E6's refiners correct the encoder's predicted CLIP embeddings. They are trained on validation
 predictions only (about 3.3k images per subject): the encoder has seen its training images, so its predictions of

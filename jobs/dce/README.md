@@ -1,6 +1,6 @@
 # SLURM jobs on the DCE cluster (CentraleSupélec)
 
-The scripts that produced the results of this branch, as they were run. They assume the repository at
+The SLURM scripts that produced the DCE cluster runs (`combine-datasets`, `transfer-eeg1`, and `crossfit`), as they were run. They assume the repository at
 `~/EEG-to-IMG`, the prepared data in `~/EEG-to-IMG/data/`, and a Python environment at `~/venvs/eeg`
 (`uv sync` environment: torch 2.11 + CUDA 13.0). Submit them from this folder.
 

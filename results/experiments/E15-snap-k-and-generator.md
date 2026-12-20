@@ -35,9 +35,9 @@ Paired comparisons over the 10 subjects (Wilcoxon signed-rank; better / worse; z
 | K = 5 vs K = 20 (for reference) | −0.017; 2 / 8; p = 0.010 | −0.70 pt; 4 / 6; p = 0.31 | −0.65 pt; 5 / 5; p = 0.61 |
 | K = 10 vs plain | +0.074; 10 / 0; p = 0.002 | +3.00 pt; 9 / 1; p = 0.004 | +7.90 pt; 10 / 0; p = 0.002 |
 
-![Subject 4: seen | plain | K = 5 | K = 10 | K = 20](../report/fig/snap_k.pdf)
+![Subject 4: seen | plain | K = 5 | K = 10 | K = 20](figures/snap_k.pdf)
 
-Figure `docs/report/fig/snap_k.pdf`: subject 4, test images 0, 40, 80, 119, 159, 199 (aircraft carrier, chime, fruit, mussel, scooter, wok), chosen by position only.
+Figure `results/experiments/figures/snap_k.pdf`: subject 4, test images 0, 40, 80, 119, 159, 199 (aircraft carrier, chime, fruit, mussel, scooter, wok), chosen by position only.
 
 *(B) The generator on its own* (200 test images, images generated from their true CLIP ViT-H/14 embeddings, DINOv2-large as in `score.py`).
 
@@ -59,9 +59,9 @@ Mean ± SD over the 200 test images; 95 % bootstrap intervals over images. The 2
 | 70th | 111, marijuana | 0.827 |
 | 90th | 49, cookie | 0.885 |
 
-![Seen | generated from the true embedding, at the 10th–90th percentiles of the cosine](../report/fig/generator_check.pdf)
+![Seen | generated from the true embedding, at the 10th–90th percentiles of the cosine](figures/generator_check.pdf)
 
-Figure `docs/report/fig/generator_check.pdf`.
+Figure `results/experiments/figures/generator_check.pdf`.
 
 **Conclusion.** (A) Most of the gain of snapping comes with few neighbours: K = 5 already gives +0.061 of the +0.078 2-way gain of K = 20. K = 10 lies between K = 5 and K = 20 on every score, and neither difference is significant over 10 subjects. Only K = 5 vs K = 20 differs in 2-way (−0.017, 8/10 subjects, p = 0.010, not corrected for the three comparisons). The gain thus grows slowly with K and flattens between 10 and 20; the images change little from K = 10 to K = 20 (figure). K = 20, fixed in advance in E5, stays the reference, and the E5 result does not depend on a tuned K. (B) The generator alone does not copy the seen image: the DINOv2 cosine between a seen image and the image generated from its true embedding is 0.71 on average, far from 1, and varies widely between images (0.07 to 0.95). It is still about 48 times the mean cosine with the other images' generations (0.015), so each generated image is clearly the closest to its own seen image (2-way 0.9996, top-1 97.5 %). By eye (figure), the generated image keeps the object and often its colours and pose, not the exact pixels. This is the ceiling of every EEG method in this project, which reach 2-way 0.636 (E2) to 0.724 (E6).
 

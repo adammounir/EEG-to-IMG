@@ -9,4 +9,3 @@ docs/*
 !docs/report/
 .ipynb_checkpoints/
 .env
-CLAUDE.local.md

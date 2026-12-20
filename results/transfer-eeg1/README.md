@@ -1,4 +1,4 @@
-# Branch `transfer-eeg1`: does a larger pre-training dataset (THINGS-EEG1) help more?
+# Transfer from THINGS-EEG1: does a larger pre-training dataset help more?
 
 **Question.** Pre-training on THINGS-EEG2 helps Alljoined ([`results/combine-datasets/`](../combine-datasets/README.md)).
 THINGS-EEG1 is much larger in subjects: 48 instead of 10. If the data were the limit, pre-training on it, or on
@@ -9,7 +9,7 @@ out), with the same NeuralBench preprocessing as THINGS-EEG2: 63 electrodes, 120
 THINGS-EEG2 test concept is removed from its training and validation sets, so no pre-trained model has seen these
 concepts: 756,861 training and 187,026 validation trials are left. Its own test set (200 images) is kept whole.
 
-**Setup.** ShallowCNN, CLIP loss, CLIP ViT-H/14 targets. All models of this branch use the 58 electrodes common to
+**Setup.** ShallowCNN, CLIP loss, CLIP ViT-H/14 targets. All models here use the 58 electrodes common to
 the three datasets; the THINGS-EEG2 pre-training of `combine-datasets` used 59 (one more, not in THINGS-EEG1).
 Jobs: [`jobs/dce/prep-things1.sh`, `jobs/dce/transfer-eeg1.sh`](../../jobs/dce/README.md). One `metrics.json` per run
 in this folder.
@@ -17,7 +17,7 @@ in this folder.
 ## Results
 
 Alljoined, 192 test images (chance: top-1 0.52 %, rank 0.5); "averaged": the predictions of an image's repeats are
-averaged first. The first two rows come from branch `combine-datasets`.
+averaged first. The first two rows come from [`results/combine-datasets/`](../combine-datasets/README.md).
 
 | Alljoined model | Channels | Seeds | Top-1 single trial (%) | Top-1 averaged (%) [min–max] | Top-5 averaged (%) | Rank averaged | Best epoch |
 |---|---|---|---|---|---|---|---|
