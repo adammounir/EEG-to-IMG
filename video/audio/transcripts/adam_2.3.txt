@@ -1,0 +1,2 @@
+ Our pipeline is plain. An encoder turns the EEG into 124 numbers. A frozen generator, SDXL Turbo, draws from them.
+ One step, no text, the same starting noise every time, so two images differ only through their vectors.

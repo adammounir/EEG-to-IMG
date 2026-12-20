@@ -1,0 +1,14 @@
+ For a fraction of a second, someone looks at a picture.
+ While they do, about 60 electrodes on their scalp
+ record a few tiny voltages directly from the brain.
+ Our question: from those voltages alone,
+ can the computer draw what the person saw?
+ It can, kind of.
+ Show someone a flamingo, and the computer draws a blackbird.
+ Show them jelly beans, and it draws round colored objects.
+ The category survives.
+ The exact object rarely does.
+ We are three.
+ Julien holds a PhD in neuroscience.
+ I'm Adam, I decoded EEG during an internship and published a paper on it.
+ And Kenzo came to EEG with fresh eyes and built our first encoders.

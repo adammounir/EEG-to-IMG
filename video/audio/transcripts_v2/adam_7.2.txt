@@ -1,0 +1,3 @@
+ Training our new MLP from scratch on those 768 pairs reaches 0.721, matching snapping
+ at 0.722, and improving 7 of 8 mind-high metrics across all tree seeds.
+ Though, this ranking should be confirmed on fresh data.

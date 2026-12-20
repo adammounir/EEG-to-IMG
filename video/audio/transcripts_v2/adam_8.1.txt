@@ -1,0 +1,3 @@
+ This points to clear next steps: jointly training the encoder and MLP with alternating cross-fitting
+ folds to prevent overfitting, adding a linear contrastive baseline and testing other encoders
+ and generators will show how general this is.

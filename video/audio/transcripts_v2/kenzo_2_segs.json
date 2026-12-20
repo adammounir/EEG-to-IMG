@@ -1,0 +1,76 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:19,000"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 19000
+			},
+			"text": " Why is EEG reconstruction so difficult? Compare it with fMRI. Scanners reconstruct images well with clip and diffusion, but they are slow, costly and non-mobile. EEG is cheap, portable and very fast. But the scroll filter is a signal, so the noise is high and we must average repeated trials."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,000",
+				"to": "00:00:40,000"
+			},
+			"offsets": {
+				"from": 19000,
+				"to": 40000
+			},
+			"text": " We use two datasets, SYNG's EEG2 with 10 subjects and 200 unseen concepts, and all join one from another 64-electrode headset. On both, an encoder feeds frozen SDXL Turbo with an IP adapter. We use one step, an empty prompt, and fixed noise, so the image depends only on the vector."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:40,000",
+				"to": "00:00:53,000"
+			},
+			"offsets": {
+				"from": 40000,
+				"to": 53000
+			},
+			"text": " This setup shows an interface problem. Standard encoders run retrieval, not generation. Ours get 60.1% top 1 in normalized space, but drop to 7.2 in raw clip space."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:53,000",
+				"to": "00:01:08,300"
+			},
+			"offsets": {
+				"from": 53000,
+				"to": 68300
+			},
+			"text": " Instead of a bigger encoder or fine-tuning the generator, we work directly in clip latent space. Inspired by a mask inversion, we keep both models frozen and train a small network to shift each vector before generation with no test targets."
+		}
+	]
+}

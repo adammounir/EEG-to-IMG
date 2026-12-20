@@ -1,0 +1,380 @@
+1
+00:00:00,610 --> 00:00:06,850
+When someone looks at a photo, about 60-scalped electrodes record tiny brain signals.
+
+2
+00:00:06,850 --> 00:00:11,740
+Can a model reconstruct that photo from EEG alone?
+
+3
+00:00:11,740 --> 00:00:15,320
+Only partially.
+
+4
+00:00:15,320 --> 00:00:19,130
+A flamingo becomes a blackbird.
+
+5
+00:00:19,130 --> 00:00:23,420
+Jelly beans become colored teens.
+
+6
+00:00:23,420 --> 00:00:27,700
+The category survives, but the exact object rarely does.
+
+7
+00:00:27,700 --> 00:00:33,300
+We want to understand why and how to improve it.
+
+8
+00:00:33,300 --> 00:00:35,200
+We are three. I am Adam.
+
+9
+00:00:35,200 --> 00:00:39,200
+I worked on EEG decoding in an internship and published a paper on it.
+
+10
+00:00:39,200 --> 00:00:43,280
+Julian holds a PhD in neuroscience.
+
+11
+00:00:43,280 --> 00:00:48,310
+And Kenzo came to EEG with fresh eyes and spirit.
+
+12
+00:00:50,710 --> 00:01:14,400
+Why is EEG reconstruction so difficult? Compare it with fMRI. Scanners reconstruct images well with clip and diffusion, but they are slow, costly and non-mobile. EEG is cheap, portable and very fast. But the scroll filter is a signal, so the noise is high and we must average repeated trials.
+
+13
+00:01:14,400 --> 00:01:39,650
+We use two datasets, SYNG's EEG2 with 10 subjects and 200 unseen concepts, and all join one from another 64-electrode headset. On both, an encoder feeds frozen SDXL Turbo with an IP adapter. We use one step, an empty prompt, and fixed noise, so the image depends only on the vector.
+
+14
+00:01:39,650 --> 00:01:56,330
+This setup shows an interface problem. Standard encoders run retrieval, not generation. Ours get 60.1% top 1 in normalized space, but drop to 7.2 in raw clip space.
+
+15
+00:01:56,330 --> 00:02:11,790
+Instead of a bigger encoder or fine-tuning the generator, we work directly in clip latent space. Inspired by a mask inversion, we keep both models frozen and train a small network to shift each vector before generation with no test targets.
+
+16
+00:02:14,190 --> 00:02:20,450
+Before detailing this new approach, let's review the baseline encoder and evaluation.
+
+17
+00:02:20,450 --> 00:02:26,890
+We use a 0.7 parameter shallow CNN with temporal and spatial convolutions, pooling and a linear
+
+18
+00:02:26,890 --> 00:02:29,240
+head.
+
+19
+00:02:29,240 --> 00:02:35,350
+We train it from scratch with clip contrastive loss on normalized VIT H14 targets, ignoring
+
+20
+00:02:35,350 --> 00:02:38,310
+repeated images.
+
+21
+00:02:38,310 --> 00:02:43,170
+At this time, we average trials, undo the normalization and rescale to the training mean
+
+22
+00:02:43,170 --> 00:02:45,570
+norm.
+
+23
+00:02:45,570 --> 00:02:48,970
+This gives the plane vector.
+
+24
+00:02:48,970 --> 00:02:55,840
+We generate images from these vectors and score them with MindEyes 8 metrics plus an independent
+
+25
+00:02:55,840 --> 00:03:02,740
+model, Dino V2 large, using two-way accuracy where chance is 0.5.
+
+26
+00:03:02,740 --> 00:03:12,780
+Under this metric, ground truth clip set the ceiling at 1 for the two-way and 97.5 top 1.
+
+27
+00:03:12,780 --> 00:03:20,140
+Plane EEG is above chance in every subject, but averages only 0.636 on things EEG2 and
+
+28
+00:03:20,140 --> 00:03:23,190
+and 0.633 on all join 1.
+
+29
+00:03:25,590 --> 00:03:31,510
+To close part of this gap with both models frozen, we train a residual MLP in normalized clip space.
+
+30
+00:03:31,510 --> 00:03:38,640
+It has two blocks of width 2048 and adds a shift to the plane vector.
+
+31
+00:03:38,640 --> 00:03:45,900
+Its loss combines MSE with contrastive info NCE to separate images.
+
+32
+00:03:45,900 --> 00:03:52,420
+Which pairs should train this MLP? Training set predictions do not work.
+
+33
+00:03:52,420 --> 00:03:58,440
+The encoder already saw those images, so its predictions look too good and hide real test errors.
+
+34
+00:03:58,440 --> 00:04:02,200
+The MLP then learns almost the identity.
+
+35
+00:04:02,200 --> 00:04:07,690
+To get real errors, we use out-of-sample predictions in two ways.
+
+36
+00:04:07,690 --> 00:04:16,110
+Validation predictions from 10 subjects give almost 30,000 pairs, keeping 10% for early stopping.
+
+37
+00:04:16,110 --> 00:04:25,710
+Next, five-fold cross-fitting multiplies this by five with no new EEG.
+
+38
+00:04:25,710 --> 00:04:35,990
+We train five extra encoders per subject and each predicts a held-out fifth of training images giving almost 170,000 pairs in total.
+
+39
+00:04:35,990 --> 00:04:39,970
+All choices were fixed before test generation.
+
+40
+00:04:42,870 --> 00:04:46,340
+Now we test this MLP on Unseen Things EEG2 images.
+
+41
+00:04:46,340 --> 00:04:53,430
+We found that it improves 6 of 8 metrics in all 10 subjects from AlexNet to Clip.
+
+42
+00:04:53,430 --> 00:04:58,700
+Pixel correlation stays the same and SSCM decreases.
+
+43
+00:04:58,700 --> 00:05:03,610
+Dinov2 large confirmed this in all 10 subjects.
+
+44
+00:05:03,610 --> 00:05:09,610
+Accuracy rises from 0.63 to 0.74, closing 28% of the gap
+
+45
+00:05:09,610 --> 00:05:16,290
+and top 1 doubles from 3.8 to 7.8%.
+
+46
+00:05:16,290 --> 00:05:17,630
+We see this visually too.
+
+47
+00:05:17,630 --> 00:05:20,700
+On subject 4, jelly beans become fruit balls
+
+48
+00:05:20,700 --> 00:05:24,570
+and the orchid becomes yellow flowers in vases.
+
+49
+00:05:24,570 --> 00:05:27,530
+The flamingo becomes an orange shape on thin legs
+
+50
+00:05:27,530 --> 00:05:32,790
+while the aircraft carrier and a bullet stay missed.
+
+51
+00:05:32,790 --> 00:05:35,530
+Why do images improve?
+
+52
+00:05:35,530 --> 00:05:38,290
+Let's look in the latent space.
+
+53
+00:05:38,290 --> 00:05:48,480
+Row Clip top 1 rises from 7.2 to 20% higher than the encoder's normalized pace at 16.1%.
+
+54
+00:05:48,480 --> 00:05:50,430
+At first, this looks strange.
+
+55
+00:05:50,430 --> 00:05:54,430
+Normalized cosine rises from 0.08 to 0.15
+
+56
+00:05:54,430 --> 00:05:58,370
+while row cosine drops from 0.4 to 0.25.
+
+57
+00:05:58,370 --> 00:06:01,360
+The reason is simple.
+
+58
+00:06:01,360 --> 00:06:11,210
+The MLP removes the shared mean, lowering mean cosine from 0.52 to 0.16 and pushing vectors apart.
+
+59
+00:06:11,210 --> 00:06:16,130
+Simple mean subtraction gets at most 11% eventued on test.
+
+60
+00:06:16,130 --> 00:06:20,400
+This confirms a non-linear shift.
+
+61
+00:06:22,800 --> 00:06:26,290
+Could a simple method work as well?
+
+62
+00:06:26,290 --> 00:06:28,120
+First, we test snapping.
+
+63
+00:06:28,120 --> 00:06:34,080
+With no training, it averages the 20-years training vectors in encoder space.
+
+64
+00:06:34,080 --> 00:06:41,270
+This raises Dinov2 two-way to 0.71 and confirms the interface problem.
+
+65
+00:06:41,270 --> 00:06:47,250
+Still, our MLP scores higher than snapping in all 10 subjects on Dinov2 AlexNet and Clip,
+
+66
+00:06:47,250 --> 00:06:51,900
+while snapping leads on SSIM and EfficientNet.
+
+67
+00:06:51,900 --> 00:06:59,080
+In latent space, they do the opposite: snapping moves toward real vectors but blurs details.
+
+68
+00:06:59,080 --> 00:07:07,650
+It drops Clip two-way to 0.74 versus 0.93 and only mixes training images.
+
+69
+00:07:07,650 --> 00:07:13,370
+Two learned baselines on the same pairs, rigid regression and conditional diffusion prior,
+
+70
+00:07:13,370 --> 00:07:19,710
+stay below plane vectors in Clip space and on held-out images.
+
+71
+00:07:19,710 --> 00:07:24,040
+Next, we check what drives the MLP: pair count, size and loss.
+
+72
+00:07:24,040 --> 00:07:32,790
+Doubling pairs from 10,000 to 162,000 raises test Clip two-way from 0.9 to 0.93,
+
+73
+00:07:32,790 --> 00:07:36,750
+while smaller validation gains show saturation.
+
+74
+00:07:36,750 --> 00:07:49,020
+On images, 162,000 versus 30,000 adds a small Dinov2 gain from 0.72 to 0.74,
+
+75
+00:07:49,020 --> 00:07:53,140
+with no significant change on mind-eye metrics.
+
+76
+00:07:53,140 --> 00:07:56,780
+Bigger MLP cannot replace more pairs.
+
+77
+00:07:56,780 --> 00:08:02,380
+Removing the contrastive loss drops accuracy to 0.65 below plane vectors.
+
+78
+00:08:04,780 --> 00:08:24,340
+Next, we test the second headset, AltJ1. Zero shot, the SYNG-EG2 MLP drops to 0.612, and fine-tuning it on 768 pairs which is only 0.664, showing that the MLP adapts to its own encoder.
+
+79
+00:08:25,340 --> 00:08:33,980
+Training our new MLP from scratch on those 768 pairs reaches 0.721, matching snapping
+
+80
+00:08:33,980 --> 00:08:41,990
+at 0.722, and improving 7 of 8 mind-high metrics across all tree seeds.
+
+81
+00:08:41,990 --> 00:08:45,390
+Though, this ranking should be confirmed on fresh data.
+
+82
+00:08:46,390 --> 00:08:51,490
+The encoder, by contrast, does gain from the Ledger dataset.
+
+83
+00:08:51,490 --> 00:08:59,010
+Pre-trained on Things EEG2 and fine-tuned on AllJoin1, it raises top-1 retrieval among
+
+84
+00:08:59,010 --> 00:09:09,890
+192 test images from 1.9 to 2.7%, whereas training on both datasets mixed together stayed
+
+85
+00:09:09,890 --> 00:09:10,730
+at chance.
+
+86
+00:09:11,730 --> 00:09:20,560
+Still, most of the gap remains, top 1 is 20% and vectors drop from 0.93 in clip space
+
+87
+00:09:20,560 --> 00:09:28,670
+to 0.76 once rendered, likely because they stay off the real embedding manifold.
+
+88
+00:09:28,670 --> 00:09:36,350
+For the same reason, a Dinov2 encoder doubles reachable to 34.2% without improving translated
+
+89
+00:09:36,350 --> 00:09:42,810
+images. Then, encoders must be evaluated on generated images too.
+
+90
+00:09:45,210 --> 00:09:51,860
+This points to clear next steps: jointly training the encoder and MLP with alternating cross-fitting
+
+91
+00:09:51,860 --> 00:09:59,000
+folds to prevent overfitting, adding a linear contrastive baseline and testing other encoders
+
+92
+00:09:59,000 --> 00:10:01,830
+and generators will show how general this is.
+
+93
+00:10:02,830 --> 00:10:09,190
+In short, correcting the clip vector between two frozen models reliably improves the EEG
+
+94
+00:10:09,190 --> 00:10:15,760
+reconstruction across two headsets, and that without touching the test images.
+
+95
+00:10:15,760 --> 00:10:20,050
+Next, encoder and interface should be designed together.
+

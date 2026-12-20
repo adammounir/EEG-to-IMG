@@ -1,0 +1,219 @@
+{
+ "systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+ "model": {
+  "type": "large",
+  "multilingual": true,
+  "vocab": 51866,
+  "audio": {
+   "ctx": 1500,
+   "state": 1280,
+   "head": 20,
+   "layer": 32
+  },
+  "text": {
+   "ctx": 448,
+   "state": 1280,
+   "head": 20,
+   "layer": 4
+  },
+  "mels": 128,
+  "ftype": 8
+ },
+ "params": {
+  "model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+  "language": "en",
+  "translate": false
+ },
+ "result": {
+  "language": "en"
+ },
+ "transcription": [
+  {
+   "timestamps": {
+    "from": "00:00:00,000",
+    "to": "00:00:04,000"
+   },
+   "offsets": {
+    "from": 0,
+    "to": 4000
+   },
+   "text": " Could a simple method work as well?"
+  },
+  {
+   "timestamps": {
+    "from": "00:00:04,000",
+    "to": "00:00:06,000"
+   },
+   "offsets": {
+    "from": 4000,
+    "to": 6000
+   },
+   "text": " First, we test snapping."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:06,000",
+    "to": "00:00:11,000"
+   },
+   "offsets": {
+    "from": 6000,
+    "to": 11000
+   },
+   "text": " With no training, it averages the 20-years training vectors in encoder space."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:11,000",
+    "to": "00:00:18,000"
+   },
+   "offsets": {
+    "from": 11000,
+    "to": 18000
+   },
+   "text": " This raises Dinov2 two-way to 0.71 and confirms the interface problem."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:18,000",
+    "to": "00:00:24,000"
+   },
+   "offsets": {
+    "from": 18000,
+    "to": 24000
+   },
+   "text": " Still, our MLP scores higher than snapping in all 10 subjects on Dinov2 AlexNet and Clip,"
+  },
+  {
+   "timestamps": {
+    "from": "00:00:24,000",
+    "to": "00:00:28,000"
+   },
+   "offsets": {
+    "from": 24000,
+    "to": 28000
+   },
+   "text": " while snapping leads on SSIM and EfficientNet."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:28,000",
+    "to": "00:00:34,000"
+   },
+   "offsets": {
+    "from": 28000,
+    "to": 34000
+   },
+   "text": " In latent space, they do the opposite: snapping moves toward real vectors but blurs details."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:34,000",
+    "to": "00:00:42,000"
+   },
+   "offsets": {
+    "from": 34000,
+    "to": 42000
+   },
+   "text": " It drops Clip two-way to 0.74 versus 0.93 and only mixes training images."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:42,000",
+    "to": "00:00:48,000"
+   },
+   "offsets": {
+    "from": 42000,
+    "to": 48000
+   },
+   "text": " Two learned baselines on the same pairs, rigid regression and conditional diffusion prior,"
+  },
+  {
+   "timestamps": {
+    "from": "00:00:48,000",
+    "to": "00:00:53,000"
+   },
+   "offsets": {
+    "from": 48000,
+    "to": 53000
+   },
+   "text": " stay below plane vectors in Clip space and on held-out images."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:53,000",
+    "to": "00:00:57,000"
+   },
+   "offsets": {
+    "from": 53000,
+    "to": 57000
+   },
+   "text": " Next, we check what drives the MLP: pair count, size and loss."
+  },
+  {
+   "timestamps": {
+    "from": "00:00:57,000",
+    "to": "00:01:05,000"
+   },
+   "offsets": {
+    "from": 57000,
+    "to": 65000
+   },
+   "text": " Doubling pairs from 10,000 to 162,000 raises test Clip two-way from 0.9 to 0.93,"
+  },
+  {
+   "timestamps": {
+    "from": "00:01:05,000",
+    "to": "00:01:09,000"
+   },
+   "offsets": {
+    "from": 65000,
+    "to": 69000
+   },
+   "text": " while smaller validation gains show saturation."
+  },
+  {
+   "timestamps": {
+    "from": "00:01:09,000",
+    "to": "00:01:21,000"
+   },
+   "offsets": {
+    "from": 69000,
+    "to": 81000
+   },
+   "text": " On images, 162,000 versus 30,000 adds a small Dinov2 gain from 0.72 to 0.74,"
+  },
+  {
+   "timestamps": {
+    "from": "00:01:21,000",
+    "to": "00:01:24,000"
+   },
+   "offsets": {
+    "from": 81000,
+    "to": 84000
+   },
+   "text": " with no significant change on mind-eye metrics."
+  },
+  {
+   "timestamps": {
+    "from": "00:01:24,000",
+    "to": "00:01:27,000"
+   },
+   "offsets": {
+    "from": 84000,
+    "to": 87000
+   },
+   "text": " Bigger MLP cannot replace more pairs."
+  },
+  {
+   "timestamps": {
+    "from": "00:01:27,000",
+    "to": "00:01:33,000"
+   },
+   "offsets": {
+    "from": 87000,
+    "to": 93000
+   },
+   "text": " Removing the contrastive loss drops accuracy to 0.65 below plane vectors."
+  }
+ ]
+}

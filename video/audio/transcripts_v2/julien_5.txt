@@ -1,0 +1,21 @@
+ Now we test this MLP on Unseen Things EEG2 images.
+ We found that it improves 6 of 8 metrics in all 10 subjects from AlexNet to Clip.
+ Pixel correlation stays the same and SSCM decreases.
+ Dinov2 large confirmed this in all 10 subjects.
+ Accuracy rises from 0.63 to 0.74, closing 28% of the gap
+ and top 1 doubles from 3.8 to 7.8%.
+ We see this visually too.
+ On subject 4, jelly beans become fruit balls
+ and the orchid becomes yellow flowers in vases.
+ The flamingo becomes an orange shape on thin legs
+ while the aircraft carrier and a bullet stay missed.
+ Why do images improve?
+ Let's look in the latent space.
+ Row Clip top 1 rises from 7.2 to 20% higher than the encoder's normalized pace at 16.1%.
+ At first, this looks strange.
+ Normalized cosine rises from 0.08 to 0.15
+ while row cosine drops from 0.4 to 0.25.
+ The reason is simple.
+ The MLP removes the shared mean, lowering mean cosine from 0.52 to 0.16 and pushing vectors apart.
+ Simple mean subtraction gets at most 11% eventued on test.
+ This confirms a non-linear shift.

@@ -1,0 +1,150 @@
+{
+  "lead_in": 0.6,
+  "tail": 2.5,
+  "gap_same_section": 0.8,
+  "gap_new_section": 1.6,
+  "clips": [
+    {
+      "clip": "adam_1",
+      "section": "1 · Hook & team",
+      "beats": [
+        ["what the person saw?", 0.9],
+        ["It can, kind of.", 0.7],
+        ["draws a blackbird.", 1.4],
+        ["round colored objects.", 1.4],
+        ["The category survives.", 0.5],
+        ["rarely does.", 1.5]
+      ]
+    },
+    {
+      "clip": "adam_2.1",
+      "section": "2 · Context, pipeline, data",
+      "beats": [
+        ["striking fidelity.", 1.0],
+        ["precise to the millisecond.", 0.8],
+        ["rest of the brain.", 1.0]
+      ]
+    },
+    {
+      "clip": "adam_2.2",
+      "section": "2 · Context, pipeline, data",
+      "beats": [
+        ["describes an image.", 0.6],
+        ["in three.", 1.0],
+        ["not the right object.", 0.7]
+      ]
+    },
+    {
+      "clip": "adam_2.3",
+      "section": "2 · Context, pipeline, data",
+      "beats": [
+        ["draws from them.", 1.2]
+      ]
+    },
+    {
+      "clip": "adam_2.4",
+      "section": "2 · Context, pipeline, data",
+      "beats": []
+    },
+    {
+      "clip": "adam_2.5",
+      "section": "2 · Context, pipeline, data",
+      "beats": [
+        ["did not help.", 0.6],
+        ["the generator itself.", 1.2]
+      ]
+    },
+    {
+      "clip": "kenzo_1",
+      "section": "3 · Scoring & ceiling",
+      "beats": [
+        ["score a drawing?", 0.7],
+        ["input space.", 0.5],
+        ["never uses.", 0.6],
+        ["which is closer.", 0.9],
+        ["gets a 0.5.", 1.1],
+        ["up to it?", 0.6],
+        ["not a tween.", 0.9],
+        ["among 200.", 0.7],
+        ["ceiling, 1.", 1.0],
+        ["above chance.", 0.6],
+        ["on all joints.", 0.9],
+        ["from the ceiling.", 0.8]
+      ]
+    },
+    {
+      "clip": "julien_1",
+      "section": "4 · Link 1, the signal",
+      "beats": [
+        ["the image generation", 0.8],
+        ["the visual response", 1.2],
+        ["through a mismatch", 0.9]
+      ]
+    },
+    {
+      "clip": "kenzo_2",
+      "section": "5 · Link 2, the encoder",
+      "beats": [
+        ["the encoder.", 0.9],
+        ["the visual response.", 0.6],
+        ["to the others.", 0.8],
+        ["weak link?", 0.8],
+        ["among 200.", 0.9],
+        ["reads a clip.", 0.5],
+        ["advantage is gone.", 0.7],
+        ["No, better.", 1.1],
+        ["for the field.", 0.6],
+        ["even read.", 0.8]
+      ]
+    },
+    {
+      "clip": "julien_2",
+      "section": "6 · Link 3, the hand-off",
+      "beats": [
+        ["generator's input.", 0.8],
+        ["do not improve.", 0.8],
+        ["for real ones.", 1.0],
+        ["on its own.", 0.8],
+        ["training images only.", 0.8],
+        ["never the seen ones.", 0.9],
+        ["3.7 to 7.8%.", 1.0],
+        ["misled the generator.", 0.8],
+        ["0.63 to 0.71.", 0.8]
+      ]
+    },
+    {
+      "clip": "julien_3",
+      "section": "7 · Link 4, the generator",
+      "beats": [
+        ["on all joint", 1.0],
+        ["with its vector", 0.8],
+        ["use all of it", 0.8]
+      ]
+    },
+    {
+      "clip": "adam_8.1",
+      "section": "8 · Conclusion",
+      "beats": [
+        ["is the object lost?", 0.8],
+        ["back of the head.", 0.6],
+        ["draw better images.", 0.7],
+        ["biggest gain.", 0.7],
+        ["on all join.", 0.9]
+      ]
+    },
+    {
+      "clip": "adam_8.2",
+      "section": "8 · Conclusion",
+      "beats": [
+        ["predicts.", 0.7]
+      ]
+    },
+    {
+      "clip": "adam_8.3",
+      "section": "8 · Conclusion",
+      "beats": [
+        ["The answer is yes.", 0.6]
+      ]
+    }
+  ]
+}

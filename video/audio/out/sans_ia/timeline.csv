@@ -1,0 +1,116 @@
+section,clip,start_s,end_s,text
+1 · Hook & team,adam_1,0.6,4.23,"For a fraction of a second, someone looks at a picture."
+1 · Hook & team,adam_1,4.23,8.43,"While they do, about 60 electrodes on their scalp"
+1 · Hook & team,adam_1,8.43,12.47,record a few tiny voltages directly from the brain.
+1 · Hook & team,adam_1,12.47,15.28,"Our question: from those voltages alone,"
+1 · Hook & team,adam_1,15.28,19.31,can the computer draw what the person saw?
+1 · Hook & team,adam_1,19.31,20.54,"It can, kind of."
+1 · Hook & team,adam_1,20.54,24.56,"Show someone a flamingo, and the computer draws a blackbird."
+1 · Hook & team,adam_1,24.56,31.23,"Show them jelly beans, and it draws round colored objects."
+1 · Hook & team,adam_1,31.23,32.71,The category survives.
+1 · Hook & team,adam_1,32.71,36.6,The exact object rarely does.
+1 · Hook & team,adam_1,36.6,37.78,We are three.
+1 · Hook & team,adam_1,37.78,40.39,Julien holds a PhD in neuroscience.
+1 · Hook & team,adam_1,40.39,46.06,"I'm Adam, I decoded EEG during an internship and published a paper on it."
+1 · Hook & team,adam_1,46.06,50.67,And Kenzo came to EEG with fresh eyes and built our first encoders.
+"2 · Context, pipeline, data",adam_2.1,52.26,59.37,"For a bit of context, with fMRI, brain scanners already rebuild scene images with striking fidelity."
+"2 · Context, pipeline, data",adam_2.1,59.37,66.17,"But the scanner is slow, expensive, and you can't move. EEG is the exact opposite."
+"2 · Context, pipeline, data",adam_2.1,66.17,70.13,"It is cheap, portable, and precise to the millisecond."
+"2 · Context, pipeline, data",adam_2.1,70.13,74.96,The catch is the following: each electrode sums huge population of neurons.
+"2 · Context, pipeline, data",adam_2.1,74.96,83.2,"It is blurred by the schools, a few microvolts, it is mixed with the eyes, the muscles, and the rest of the brain."
+"2 · Context, pipeline, data",adam_2.1,83.2,90.05,"The image is in there, but one trial is very noisy, so we average the repeats of each image."
+"2 · Context, pipeline, data",adam_2.2,90.85,96.1,Today's best models turn brain signals into a clip vector.
+"2 · Context, pipeline, data",adam_2.2,96.1,99.35,It is a list of numbers that describes an image.
+"2 · Context, pipeline, data",adam_2.2,99.35,104.71,"From that vector, they can pick the right photo out of 200, and that's almost two times"
+"2 · Context, pipeline, data",adam_2.2,104.71,106.16,in three.
+"2 · Context, pipeline, data",adam_2.2,106.16,112.17,"But when we ask them to draw it, we can get the right kind of thing, not the right object."
+"2 · Context, pipeline, data",adam_2.2,112.17,113.96,So where does the object get lost?
+"2 · Context, pipeline, data",adam_2.3,114.76,127.92,"Our pipeline is plain. An encoder turns the EEG into 124 numbers. A frozen generator, SDXL Turbo, draws from them."
+"2 · Context, pipeline, data",adam_2.3,127.92,136.85,"One step, no text, the same starting noise every time, so two images differ only through their vectors."
+"2 · Context, pipeline, data",adam_2.4,137.65,150.43,"For the data, we use Things EEG 2. It is 10 people. Each of them watched 16,000 images while their EEG was recorded, and AllJoin, which was recorded with another headset."
+"2 · Context, pipeline, data",adam_2.5,151.23,156.52,"We also tried pre-training on things EEG1, but it did not help."
+"2 · Context, pipeline, data",adam_2.5,156.52,160.49,There is four places where the input object can be lost.
+"2 · Context, pipeline, data",adam_2.5,160.49,167.94,"There is the signal, the encoder, the handoff to the generator, and the generator itself."
+"2 · Context, pipeline, data",adam_2.5,167.94,170.96,We followed the information one link at a time.
+3 · Scoring & ceiling,kenzo_1,172.56,174.94,"First, how do we score a drawing?"
+3 · Scoring & ceiling,kenzo_1,174.94,175.82,Not with clip.
+3 · Scoring & ceiling,kenzo_1,175.82,178.86,That would reward the generator's own input space.
+3 · Scoring & ceiling,kenzo_1,178.86,182.84,"We use dyno v2, an image model our pipeline never uses."
+3 · Scoring & ceiling,kenzo_1,182.84,188.77,"It sees the drawing in two foes, the one the person saw in another, which is closer."
+3 · Scoring & ceiling,kenzo_1,188.77,191.15,Guessing gets a 0.5.
+3 · Scoring & ceiling,kenzo_1,191.15,193.44,Is the generator up to it?
+3 · Scoring & ceiling,kenzo_1,193.44,195.58,"Given the true vectors, it doesn't copy."
+3 · Scoring & ceiling,kenzo_1,195.58,198.8,"Its drawing is a cousin of the foe, not a tween."
+3 · Scoring & ceiling,kenzo_1,198.8,205.26,"But it keeps the identity, 97.5% of the time, the drawing is closest to its own photo among"
+3 · Scoring & ceiling,kenzo_1,205.26,206.18,200.
+3 · Scoring & ceiling,kenzo_1,206.18,208.71,"That's a ceiling, 1."
+3 · Scoring & ceiling,kenzo_1,208.71,212.31,"From the EEG, every subject is above chance."
+3 · Scoring & ceiling,kenzo_1,212.31,220.11,The average is 0.636 and 0.633 on all joints.
+3 · Scoring & ceiling,kenzo_1,220.11,221.69,Far from the ceiling.
+3 · Scoring & ceiling,kenzo_1,221.69,223.68,That gap is what this video is about.
+"4 · Link 1, the signal",julien_1,225.28,232.54,link one the signal does the generated image rely on the same EEG as the encoder to find which part
+"4 · Link 1, the signal",julien_1,232.54,238.7,of the signal matters we decided to hide it by replacing one scalp region or one-tenth of a
+"4 · Link 1, the signal",julien_1,238.7,245.15,second with the EEG of another image and measure the loss once for the encoder's prediction and
+"4 · Link 1, the signal",julien_1,245.15,250.67,once for the image generation you can see that both light up at the back of the head over the
+"4 · Link 1, the signal",julien_1,250.67,258.65,visual neocortex between 100 and 400 milliseconds as expected from the visual response no region
+"4 · Link 1, the signal",julien_1,258.65,264.55,and no window differs between the two maps suggesting that nothing is lost through a mismatch
+"4 · Link 1, the signal",julien_1,265.56,272.37,our map picks exactly in your eclipse 17 posterior electrodes but keeping only them didn't help our
+"4 · Link 1, the signal",julien_1,272.37,279.97,encoder on average EEG even on seven new subjects the other electrodes carry little on their own but
+"4 · Link 1, the signal",julien_1,279.97,286.87,averaging the repeats recovers it your clip gains from the selection ATM lacquess does not whether to
+"4 · Link 1, the signal",julien_1,286.87,288.84,select depends on the encoder
+"5 · Link 2, the encoder",kenzo_2,290.44,298.22,"Link 2, the encoder. Ours is a small convolutional network, 0.7 million ways. Filters a long"
+"5 · Link 2, the encoder",kenzo_2,298.22,303.66,"time, then a mix of the electrodes that pulls out the visual response. It learns with a"
+"5 · Link 2, the encoder",kenzo_2,303.66,310.15,"contrastive loss at a clip. In a batch of 128, each EEG must be closer to its own photo"
+"5 · Link 2, the encoder",kenzo_2,310.15,316.04,"than to the others. Is it the weak link? We tried another target, Denovi 2. Retrieval"
+"5 · Link 2, the encoder",kenzo_2,316.04,323.9,"doubled in every subject, from 16% to 34% of test images found among 200. But the generator"
+"5 · Link 2, the encoder",kenzo_2,323.9,329.62,"only reads a clip. A mapper translates it, nearly perfect on true photos, but on EEG predictions,"
+"5 · Link 2, the encoder",kenzo_2,329.62,336.98,"the advantage is gone. The images? No, better. That's a message for the field. Neural clip"
+"5 · Link 2, the encoder",kenzo_2,336.98,343.91,reaches 63% retrieval in a clip space our generator can't even read. A retrieval gain has to cross
+"5 · Link 2, the encoder",kenzo_2,343.91,348.79,"the handoff before it reaches the image, so encoders should also be judged under images."
+"6 · Link 3, the hand-off",julien_2,350.71,356.36,Link 3: The handoff where the encoder's vector becomes the image generator's input.
+"6 · Link 3, the hand-off",julien_2,356.98,362.53,"Both models use clip, but not in the same form. Our encoder is trained on z-scored embeddings,"
+"6 · Link 3, the hand-off",julien_2,362.53,367.32,"where every dimension has the same weight. The generator reads raw embeddings,"
+"6 · Link 3, the hand-off",julien_2,367.32,372.35,"dominated by a component shared by all images. Trained directly on raw embeddings,"
+"6 · Link 3, the hand-off",julien_2,372.35,378.14,"the encoder shows the pattern Kenzo just described. Retrieval doubles, the images do not improve."
+"6 · Link 3, the hand-off",julien_2,378.9,387.24,"Its prediction means the shared component, cosine of 0.07 with the mean image embedding against 0.62 for real ones."
+"6 · Link 3, the hand-off",julien_2,388.26,393.64,"Thus, we hypothesize that the EEG prediction is a good pointer to a neighborhood of images,"
+"6 · Link 3, the hand-off",julien_2,393.64,399.19,but a poor input for the generator on its own. We therefore correct the vector between the two
+"6 · Link 3, the hand-off",julien_2,399.19,405.81,"frozen models. This follows a technique developed by mask inversion, which optimizes an embedding"
+"6 · Link 3, the hand-off",julien_2,405.81,412.69,"while the model stays frozen. But here, unlike mask inversion, we do not have target at test time,"
+"6 · Link 3, the hand-off",julien_2,412.69,415.78,so both corrections are learned from training images only.
+"6 · Link 3, the hand-off",julien_2,416.64,421.01,"The first is training-free, snapping. The prediction is replaced by the mean"
+"6 · Link 3, the hand-off",julien_2,421.01,430.36,"of the real embeddings of its 20 nearest training images. On Things EEG2, the score rises from 0.63 to 0.71"
+"6 · Link 3, the hand-off",julien_2,430.36,436.84,"in all 10 subjects. But the limit is: the neighbors are related concepts, never the seen ones."
+"6 · Link 3, the hand-off",julien_2,437.63,444.47,"The second is a correction network, a residual MLP trained to map each prediction to the true embedding of its image"
+"6 · Link 3, the hand-off",julien_2,445.05,451.04,"on more than 33,000 predictions for validation images, which the encoder never trained on."
+"6 · Link 3, the hand-off",julien_2,451.65,460.51,It reaches 0.72 in all 10 subjects and doubles the top 1 identification from 3.7 to 7.8%.
+"6 · Link 3, the hand-off",julien_2,461.78,469.75,Its corrected vectors are further from their targets than the raw predictions: 0.25 against 0.40.
+"6 · Link 3, the hand-off",julien_2,470.22,475.47,It keeps the directions that distinguish images and removes those that misled the generator.
+"6 · Link 3, the hand-off",julien_2,476.13,480.29,"A diffusion prior, trained on the same pairs, falls below no correction."
+"6 · Link 3, the hand-off",julien_2,481.06,485.3,"On all joined, the network fails zero shot. 0.62."
+"6 · Link 3, the hand-off",julien_2,485.79,492.27,"Fine-tuned on 574 cross-validated pairs, it reaches 0.68."
+"6 · Link 3, the hand-off",julien_2,492.85,498.21,"Snapping needs no training and gives the best score, 0.63 to 0.71."
+"6 · Link 3, the hand-off",julien_2,498.99,505.17,"Finally, the dyno v2 encoder followed by snapping reaches only 0.72."
+"6 · Link 3, the hand-off",julien_2,505.17,509.87,"Once the handoff is corrected, a better encoder adds little."
+"7 · Link 4, the generator",julien_3,511.63,518.35,link for the generator first the gains of the correction network hold beyond our own judge
+"7 · Link 4, the generator",julien_3,518.91,524.59,on the eight metrics used in the field risk out from chance at zero percent to images drawn from
+"7 · Link 4, the generator",julien_3,524.59,531.41,the true embeddings at 100 percent it lifts the high level score from 21 to 32 percent on things
+"7 · Link 4, the generator",julien_3,531.41,540.42,eeg2 and the low level score from 30 to 44 percent on all joint and there is more to gain in clip space
+"7 · Link 4, the generator",julien_3,540.42,549.84,the corrected vectors identify their image at 0.93 once drawn the images reach 0.72 and a generated
+"7 · Link 4, the generator",julien_3,549.84,557.49,image keeps a cosine of 0.39 with its vector the information is in the vector the generator does
+"7 · Link 4, the generator",julien_3,557.49,563.82,not yet use all of it correcting from outside the generator did not capture it the next gain
+"7 · Link 4, the generator",julien_3,563.82,566.76,will come from adapting the generator itself
+8 · Conclusion,adam_8.1,568.44,575.59,"So, where is the object lost? First, the signal is not the problem. The image relies on the same"
+8 · Conclusion,adam_8.1,575.59,582.04,"brain activity as the encoder, the visual response at the back of the head. Second,"
+8 · Conclusion,adam_8.1,582.04,588.33,a better encoder is not enough. An encoder that finds the right photo more often still doesn't
+8 · Conclusion,adam_8.1,588.33,595.64,"draw better images. The real loss happens at the end of, where the EEG vector is passed to the"
+8 · Conclusion,adam_8.1,595.64,602.54,"generator. So we corrected that vector in between, without touching either model and without using"
+8 · Conclusion,adam_8.1,602.54,612.73,any test image. That correction gave us our biggest gain. The score went from 0.6 to 0.7 on things
+8 · Conclusion,adam_8.1,612.73,622.03,"and from 0.6 to 0.7 on all join. What remains is the generator itself, and that is where the gains lies."
+8 · Conclusion,adam_8.2,622.83,629.85,"Two contributions are, as far as we know, new. Maps of what drives the generated images and"
+8 · Conclusion,adam_8.2,629.85,635.29,the correction that plugs into any pair where the generator reads what the encoder predicts.
+8 · Conclusion,adam_8.2,636.22,640.91,"Next, we want to train the encoder to output realistic vectors directly"
+8 · Conclusion,adam_8.2,640.91,646.9,with a regression term as ATM does. We also want to adapt the generator to EEG predictions
+8 · Conclusion,adam_8.2,647.47,652.06,"and test other encoders and generators, since we studied one of each."
+8 · Conclusion,adam_8.3,652.86,659.1,The answer is yes. EEG already carries the category of what we see.
+8 · Conclusion,adam_8.3,659.1,664.45,And following the information showed us where to work to reach the object itself.

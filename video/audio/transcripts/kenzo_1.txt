@@ -1,0 +1,16 @@
+ First, how do we score a drawing?
+ Not with clip.
+ That would reward the generator's own input space.
+ We use dyno v2, an image model our pipeline never uses.
+ It sees the drawing in two foes, the one the person saw in another, which is closer.
+ Guessing gets a 0.5.
+ Is the generator up to it?
+ Given the true vectors, it doesn't copy.
+ Its drawing is a cousin of the foe, not a tween.
+ But it keeps the identity, 97.5% of the time, the drawing is closest to its own photo among
+ 200.
+ That's a ceiling, 1.
+ From the EEG, every subject is above chance.
+ The average is 0.636 and 0.633 on all joints.
+ Far from the ceiling.
+ That gap is what this video is about.

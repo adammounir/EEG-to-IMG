@@ -1,0 +1,3 @@
+ In short, correcting the clip vector between two frozen models reliably improves the EEG
+ reconstruction across two headsets, and that without touching the test images.
+ Next, encoder and interface should be designed together.

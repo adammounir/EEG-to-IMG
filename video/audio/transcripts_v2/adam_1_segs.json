@@ -1,0 +1,153 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:01,000",
+				"to": "00:00:07,000"
+			},
+			"offsets": {
+				"from": 1000,
+				"to": 7000
+			},
+			"text": " When someone looks at a photo, about 60-scalped electrodes record tiny brain signals."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:07,000",
+				"to": "00:00:11,000"
+			},
+			"offsets": {
+				"from": 7000,
+				"to": 11000
+			},
+			"text": " Can a model reconstruct that photo from EEG alone?"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,000",
+				"to": "00:00:13,000"
+			},
+			"offsets": {
+				"from": 11000,
+				"to": 13000
+			},
+			"text": " Only partially."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,000",
+				"to": "00:00:16,000"
+			},
+			"offsets": {
+				"from": 13000,
+				"to": 16000
+			},
+			"text": " A flamingo becomes a blackbird."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:16,000",
+				"to": "00:00:19,000"
+			},
+			"offsets": {
+				"from": 16000,
+				"to": 19000
+			},
+			"text": " Jelly beans become colored teens."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,000",
+				"to": "00:00:24,000"
+			},
+			"offsets": {
+				"from": 19000,
+				"to": 24000
+			},
+			"text": " The category survives, but the exact object rarely does."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:24,000",
+				"to": "00:00:28,000"
+			},
+			"offsets": {
+				"from": 24000,
+				"to": 28000
+			},
+			"text": " We want to understand why and how to improve it."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:28,000",
+				"to": "00:00:30,000"
+			},
+			"offsets": {
+				"from": 28000,
+				"to": 30000
+			},
+			"text": " We are three. I am Adam."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:30,000",
+				"to": "00:00:34,000"
+			},
+			"offsets": {
+				"from": 30000,
+				"to": 34000
+			},
+			"text": " I worked on EEG decoding in an internship and published a paper on it."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:34,000",
+				"to": "00:00:37,000"
+			},
+			"offsets": {
+				"from": 34000,
+				"to": 37000
+			},
+			"text": " Julian holds a PhD in neuroscience."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:37,000",
+				"to": "00:00:41,000"
+			},
+			"offsets": {
+				"from": 37000,
+				"to": 41000
+			},
+			"text": " And Kenzo came to EEG with fresh eyes and spirit."
+		}
+	]
+}

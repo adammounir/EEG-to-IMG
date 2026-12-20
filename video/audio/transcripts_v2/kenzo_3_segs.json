@@ -1,0 +1,175 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:05,940"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 5940
+			},
+			"text": " Before detailing this new approach, let's review the baseline encoder and evaluation."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,940",
+				"to": "00:00:12,400"
+			},
+			"offsets": {
+				"from": 5940,
+				"to": 12400
+			},
+			"text": " We use a 0.7 parameter shallow CNN with temporal and spatial convolutions, pooling and a linear"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:12,400",
+				"to": "00:00:13,600"
+			},
+			"offsets": {
+				"from": 12400,
+				"to": 13600
+			},
+			"text": " head."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,600",
+				"to": "00:00:19,820"
+			},
+			"offsets": {
+				"from": 13600,
+				"to": 19820
+			},
+			"text": " We train it from scratch with clip contrastive loss on normalized VIT H14 targets, ignoring"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,820",
+				"to": "00:00:21,660"
+			},
+			"offsets": {
+				"from": 19820,
+				"to": 21660
+			},
+			"text": " repeated images."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,660",
+				"to": "00:00:26,420"
+			},
+			"offsets": {
+				"from": 21660,
+				"to": 26420
+			},
+			"text": " At this time, we average trials, undo the normalization and rescale to the training mean"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:26,420",
+				"to": "00:00:27,420"
+			},
+			"offsets": {
+				"from": 26420,
+				"to": 27420
+			},
+			"text": " norm."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:27,420",
+				"to": "00:00:29,520"
+			},
+			"offsets": {
+				"from": 27420,
+				"to": 29520
+			},
+			"text": " This gives the plane vector."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:29,520",
+				"to": "00:00:36,400"
+			},
+			"offsets": {
+				"from": 29520,
+				"to": 36400
+			},
+			"text": " We generate images from these vectors and score them with MindEyes 8 metrics plus an independent"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:36,400",
+				"to": "00:00:42,420"
+			},
+			"offsets": {
+				"from": 36400,
+				"to": 42420
+			},
+			"text": " model, Dino V2 large, using two-way accuracy where chance is 0.5."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:42,420",
+				"to": "00:00:51,620"
+			},
+			"offsets": {
+				"from": 42420,
+				"to": 51620
+			},
+			"text": " Under this metric, ground truth clip set the ceiling at 1 for the two-way and 97.5 top 1."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:51,620",
+				"to": "00:00:59,040"
+			},
+			"offsets": {
+				"from": 51620,
+				"to": 59040
+			},
+			"text": " Plane EEG is above chance in every subject, but averages only 0.636 on things EEG2 and"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:59,040",
+				"to": "00:01:02,920"
+			},
+			"offsets": {
+				"from": 59040,
+				"to": 62920
+			},
+			"text": " and 0.633 on all join 1."
+		}
+	]
+}

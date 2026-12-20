@@ -1,0 +1,437 @@
+{
+  "lead_in": 0.6,
+  "tail": 2.5,
+  "gap_same_section": 1.0,
+  "gap_new_section": 2.4,
+  "block_files": {
+    "1 · Introduction and problem statement": "01_open_adam.wav",
+    "2 · Context, datasets, latent-space correction": "02_pipeline_kenzo.wav",
+    "3 · Encoder, evaluation, baseline gap": "03_encoder_gap_kenzo.wav",
+    "4 · Residual MLP and cross-fitting": "04_mlp_crossfit_julien.wav",
+    "5 · THINGS-EEG2 results and latent geometry": "05_things_mechanism_julien.wav",
+    "6 · Baselines and scaling with training pairs": "06_baselines_scaling_julien.wav",
+    "7 · Alljoined-1, ATM, remaining gap": "07_alljoined_gap_adam.wav",
+    "8 · Perspectives and conclusion": "08_conclusion_adam.wav"
+  },
+  "clips": [
+    {
+      "clip": "adam_1",
+      "section": "1 · Introduction and problem statement",
+      "beats": [
+        [
+          "tiny brain signals.",
+          2.0
+        ],
+        [
+          "from EEG alone?",
+          1.6
+        ],
+        [
+          "Only partially.",
+          1.3
+        ],
+        [
+          "a blackbird.",
+          2.0
+        ],
+        [
+          "colored teens.",
+          2.0
+        ],
+        [
+          "rarely does.",
+          1.6
+        ],
+        [
+          "how to improve it.",
+          1.8
+        ],
+        [
+          "We are three.",
+          1.0
+        ],
+        [
+          "I am Adam.",
+          1.2
+        ],
+        [
+          "a paper on it.",
+          1.8
+        ],
+        [
+          "in neuroscience.",
+          1.5
+        ]
+      ]
+    },
+    {
+      "clip": "kenzo_2",
+      "section": "2 · Context, datasets, latent-space correction",
+      "beats": [
+        [
+          "so difficult?",
+          1.2
+        ],
+        [
+          "with fMRI.",
+          1.5
+        ],
+        [
+          "very fast.",
+          1.6
+        ],
+        [
+          "repeated trials.",
+          2.5
+        ],
+        [
+          "64-electrode headset.",
+          2.2
+        ],
+        [
+          "IP adapter.",
+          2.2
+        ],
+        [
+          "only on the vector.",
+          2.5
+        ],
+        [
+          "interface problem.",
+          1.5
+        ],
+        [
+          "not generation.",
+          1.5
+        ],
+        [
+          "raw clip space.",
+          2.5
+        ],
+        [
+          "latent space.",
+          1.8
+        ]
+      ]
+    },
+    {
+      "clip": "kenzo_3",
+      "section": "3 · Encoder, evaluation, baseline gap",
+      "beats": [
+        [
+          "and evaluation.",
+          1.6
+        ],
+        [
+          "linear head.",
+          2.0
+        ],
+        [
+          "repeated images.",
+          2.0
+        ],
+        [
+          "mean norm.",
+          2.0
+        ],
+        [
+          "plane vector.",
+          2.2
+        ],
+        [
+          "chance is 0.5.",
+          2.2
+        ],
+        [
+          "top 1.",
+          2.0
+        ]
+      ]
+    },
+    {
+      "clip": "julien_4",
+      "section": "4 · Residual MLP and cross-fitting",
+      "beats": [
+        [
+          "clip space.",
+          2.0
+        ],
+        [
+          "plane vector.",
+          2.0
+        ],
+        [
+          "separate images.",
+          2.2
+        ],
+        [
+          "do not work.",
+          1.5
+        ],
+        [
+          "test errors.",
+          1.8
+        ],
+        [
+          "almost the identity.",
+          2.0
+        ],
+        [
+          "in two ways.",
+          1.5
+        ],
+        [
+          "early stopping.",
+          2.0
+        ],
+        [
+          "no new EEG.",
+          2.0
+        ],
+        [
+          "pairs in total.",
+          2.0
+        ]
+      ]
+    },
+    {
+      "clip": "julien_5",
+      "section": "5 · THINGS-EEG2 results and latent geometry",
+      "beats": [
+        [
+          "EEG2 images.",
+          1.5
+        ],
+        [
+          "AlexNet to Clip.",
+          2.0
+        ],
+        [
+          "SSCM decreases.",
+          2.0
+        ],
+        [
+          "all 10 subjects.",
+          1.5
+        ],
+        [
+          "3.8 to 7.8%.",
+          2.2
+        ],
+        [
+          "visually too.",
+          1.2
+        ],
+        [
+          "in vases.",
+          1.5
+        ],
+        [
+          "stay missed.",
+          2.2
+        ],
+        [
+          "images improve?",
+          1.2
+        ],
+        [
+          "the latent space.",
+          1.5
+        ],
+        [
+          "at 16.1%.",
+          2.2
+        ],
+        [
+          "looks strange.",
+          1.2
+        ],
+        [
+          "0.4 to 0.25.",
+          1.8
+        ],
+        [
+          "is simple.",
+          1.0
+        ],
+        [
+          "vectors apart.",
+          2.2
+        ],
+        [
+          "on test.",
+          1.8
+        ]
+      ]
+    },
+    {
+      "clip": "julien_6",
+      "section": "6 · Baselines and scaling with training pairs",
+      "beats": [
+        [
+          "work as well?",
+          1.2
+        ],
+        [
+          "test snapping.",
+          1.2
+        ],
+        [
+          "encoder space.",
+          1.8
+        ],
+        [
+          "interface problem.",
+          1.8
+        ],
+        [
+          "EfficientNet.",
+          1.8
+        ],
+        [
+          "blurs details.",
+          1.8
+        ],
+        [
+          "training images.",
+          2.0
+        ],
+        [
+          "held-out images.",
+          2.0
+        ],
+        [
+          "size and loss.",
+          1.5
+        ],
+        [
+          "show saturation.",
+          1.8
+        ],
+        [
+          "mind-eye metrics.",
+          1.5
+        ],
+        [
+          "more pairs.",
+          1.5
+        ]
+      ]
+    },
+    {
+      "clip": "adam_7.1",
+      "section": "7 · Alljoined-1, ATM, remaining gap",
+      "beats": [
+        [
+          "Alt-Join 1.",
+          1.5
+        ],
+        [
+          "to 0.61.",
+          1.5
+        ],
+        [
+          "gives 0.66.",
+          1.5
+        ],
+        [
+          "its own encoder.",
+          2.0
+        ]
+      ]
+    },
+    {
+      "clip": "adam_7.2",
+      "section": "7 · Alljoined-1, ATM, remaining gap",
+      "beats": [
+        [
+          "snapping at 0.712.",
+          1.8
+        ],
+        [
+          "all traces.",
+          1.5
+        ]
+      ]
+    },
+    {
+      "clip": "adam_7.3",
+      "section": "7 · Alljoined-1, ATM, remaining gap",
+      "beats": [
+        [
+          "published work?",
+          1.2
+        ],
+        [
+          "different protocol.",
+          1.5
+        ],
+        [
+          "rough comparison.",
+          1.2
+        ],
+        [
+          "deep features.",
+          1.8
+        ],
+        [
+          "closer to ours.",
+          1.8
+        ]
+      ]
+    },
+    {
+      "clip": "adam_7.4",
+      "section": "7 · Alljoined-1, ATM, remaining gap",
+      "beats": []
+    },
+    {
+      "clip": "adam_7.5",
+      "section": "7 · Alljoined-1, ATM, remaining gap",
+      "beats": [
+        [
+          "gap remains.",
+          1.2
+        ],
+        [
+          "real manifold.",
+          2.0
+        ],
+        [
+          "translated images.",
+          1.8
+        ]
+      ]
+    },
+    {
+      "clip": "adam_8.1",
+      "section": "8 · Perspectives and conclusion",
+      "beats": [
+        [
+          "clear perspectives.",
+          1.2
+        ],
+        [
+          "avoid overfitting.",
+          1.8
+        ],
+        [
+          "the non-linearity.",
+          1.5
+        ]
+      ]
+    },
+    {
+      "clip": "adam_8.2",
+      "section": "8 · Perspectives and conclusion",
+      "beats": [
+        [
+          "no test images.",
+          2.0
+        ]
+      ]
+    }
+  ],
+  "sentence_pause": 1.3,
+  "comma_pause": 0.55
+}

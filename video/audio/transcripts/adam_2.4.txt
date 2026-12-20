@@ -1,0 +1,1 @@
+ For the data, we use Things EEG 2. It is 10 people. Each of them watched 16,000 images while their EEG was recorded, and AllJoin, which was recorded with another headset.

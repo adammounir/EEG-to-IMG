@@ -1,0 +1,87 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:07,380"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 7380
+			},
+			"text": " These results open clear perspectives. First, because each correction fits its encoder and"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:07,380",
+				"to": "00:00:13,760"
+			},
+			"offsets": {
+				"from": 7380,
+				"to": 13760
+			},
+			"text": " must help generation. The next step is joint training. We can train the encoder and MLP"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,760",
+				"to": "00:00:22,280"
+			},
+			"offsets": {
+				"from": 13760,
+				"to": 22280
+			},
+			"text": " together using alternating cross-fitting faults to avoid overfitting. Second, a linear contrastive"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,280",
+				"to": "00:00:29,080"
+			},
+			"offsets": {
+				"from": 22280,
+				"to": 29080
+			},
+			"text": " baseline will separate the loss from the non-linearity. Testing new encoders, generators"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:29,080",
+				"to": "00:00:33,840"
+			},
+			"offsets": {
+				"from": 29080,
+				"to": 33840
+			},
+			"text": " and single trial EEG will show how general this is."
+		}
+	]
+}

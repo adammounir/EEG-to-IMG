@@ -1,0 +1,460 @@
+1
+00:00:00,600 --> 00:00:04,230
+For a fraction of a second, someone looks at a picture.
+
+2
+00:00:04,230 --> 00:00:08,430
+While they do, about 60 electrodes on their scalp
+
+3
+00:00:08,430 --> 00:00:12,470
+record a few tiny voltages directly from the brain.
+
+4
+00:00:12,470 --> 00:00:15,280
+Our question: from those voltages alone,
+
+5
+00:00:15,280 --> 00:00:19,310
+can the computer draw what the person saw?
+
+6
+00:00:19,310 --> 00:00:20,540
+It can, kind of.
+
+7
+00:00:20,540 --> 00:00:24,560
+Show someone a flamingo, and the computer draws a blackbird.
+
+8
+00:00:24,560 --> 00:00:31,230
+Show them jelly beans, and it draws round colored objects.
+
+9
+00:00:31,230 --> 00:00:32,710
+The category survives.
+
+10
+00:00:32,710 --> 00:00:36,600
+The exact object rarely does.
+
+11
+00:00:36,600 --> 00:00:37,780
+We are three.
+
+12
+00:00:37,780 --> 00:00:40,390
+Julien holds a PhD in neuroscience.
+
+13
+00:00:40,390 --> 00:00:46,060
+I'm Adam, I decoded EEG during an internship and published a paper on it.
+
+14
+00:00:46,060 --> 00:00:50,670
+And Kenzo came to EEG with fresh eyes and built our first encoders.
+
+15
+00:00:52,260 --> 00:00:59,370
+For a bit of context, with fMRI, brain scanners already rebuild scene images with striking fidelity.
+
+16
+00:00:59,370 --> 00:01:06,170
+But the scanner is slow, expensive, and you can't move. EEG is the exact opposite.
+
+17
+00:01:06,170 --> 00:01:10,130
+It is cheap, portable, and precise to the millisecond.
+
+18
+00:01:10,130 --> 00:01:14,960
+The catch is the following: each electrode sums huge population of neurons.
+
+19
+00:01:14,960 --> 00:01:23,200
+It is blurred by the schools, a few microvolts, it is mixed with the eyes, the muscles, and the rest of the brain.
+
+20
+00:01:23,200 --> 00:01:30,050
+The image is in there, but one trial is very noisy, so we average the repeats of each image.
+
+21
+00:01:30,850 --> 00:01:36,100
+Today's best models turn brain signals into a clip vector.
+
+22
+00:01:36,100 --> 00:01:39,350
+It is a list of numbers that describes an image.
+
+23
+00:01:39,350 --> 00:01:44,710
+From that vector, they can pick the right photo out of 200, and that's almost two times
+
+24
+00:01:44,710 --> 00:01:46,160
+in three.
+
+25
+00:01:46,160 --> 00:01:52,170
+But when we ask them to draw it, we can get the right kind of thing, not the right object.
+
+26
+00:01:52,170 --> 00:01:53,960
+So where does the object get lost?
+
+27
+00:01:54,760 --> 00:02:07,920
+Our pipeline is plain. An encoder turns the EEG into 124 numbers. A frozen generator, SDXL Turbo, draws from them.
+
+28
+00:02:07,920 --> 00:02:16,850
+One step, no text, the same starting noise every time, so two images differ only through their vectors.
+
+29
+00:02:17,650 --> 00:02:30,430
+For the data, we use Things EEG 2. It is 10 people. Each of them watched 16,000 images while their EEG was recorded, and AllJoin, which was recorded with another headset.
+
+30
+00:02:31,230 --> 00:02:36,520
+We also tried pre-training on things EEG1, but it did not help.
+
+31
+00:02:36,520 --> 00:02:40,490
+There is four places where the input object can be lost.
+
+32
+00:02:40,490 --> 00:02:47,940
+There is the signal, the encoder, the handoff to the generator, and the generator itself.
+
+33
+00:02:47,940 --> 00:02:50,960
+We followed the information one link at a time.
+
+34
+00:02:52,560 --> 00:02:54,940
+First, how do we score a drawing?
+
+35
+00:02:54,940 --> 00:02:55,820
+Not with clip.
+
+36
+00:02:55,820 --> 00:02:58,860
+That would reward the generator's own input space.
+
+37
+00:02:58,860 --> 00:03:02,840
+We use dyno v2, an image model our pipeline never uses.
+
+38
+00:03:02,840 --> 00:03:08,770
+It sees the drawing in two foes, the one the person saw in another, which is closer.
+
+39
+00:03:08,770 --> 00:03:11,150
+Guessing gets a 0.5.
+
+40
+00:03:11,150 --> 00:03:13,440
+Is the generator up to it?
+
+41
+00:03:13,440 --> 00:03:15,580
+Given the true vectors, it doesn't copy.
+
+42
+00:03:15,580 --> 00:03:18,800
+Its drawing is a cousin of the foe, not a tween.
+
+43
+00:03:18,800 --> 00:03:25,260
+But it keeps the identity, 97.5% of the time, the drawing is closest to its own photo among
+
+44
+00:03:25,260 --> 00:03:26,180
+200.
+
+45
+00:03:26,180 --> 00:03:28,710
+That's a ceiling, 1.
+
+46
+00:03:28,710 --> 00:03:32,310
+From the EEG, every subject is above chance.
+
+47
+00:03:32,310 --> 00:03:40,110
+The average is 0.636 and 0.633 on all joints.
+
+48
+00:03:40,110 --> 00:03:41,690
+Far from the ceiling.
+
+49
+00:03:41,690 --> 00:03:43,680
+That gap is what this video is about.
+
+50
+00:03:45,280 --> 00:03:52,540
+link one the signal does the generated image rely on the same EEG as the encoder to find which part
+
+51
+00:03:52,540 --> 00:03:58,700
+of the signal matters we decided to hide it by replacing one scalp region or one-tenth of a
+
+52
+00:03:58,700 --> 00:04:05,150
+second with the EEG of another image and measure the loss once for the encoder's prediction and
+
+53
+00:04:05,150 --> 00:04:10,670
+once for the image generation you can see that both light up at the back of the head over the
+
+54
+00:04:10,670 --> 00:04:18,650
+visual neocortex between 100 and 400 milliseconds as expected from the visual response no region
+
+55
+00:04:18,650 --> 00:04:24,550
+and no window differs between the two maps suggesting that nothing is lost through a mismatch
+
+56
+00:04:25,560 --> 00:04:32,370
+our map picks exactly in your eclipse 17 posterior electrodes but keeping only them didn't help our
+
+57
+00:04:32,370 --> 00:04:39,970
+encoder on average EEG even on seven new subjects the other electrodes carry little on their own but
+
+58
+00:04:39,970 --> 00:04:46,870
+averaging the repeats recovers it your clip gains from the selection ATM lacquess does not whether to
+
+59
+00:04:46,870 --> 00:04:48,840
+select depends on the encoder
+
+60
+00:04:50,440 --> 00:04:58,220
+Link 2, the encoder. Ours is a small convolutional network, 0.7 million ways. Filters a long
+
+61
+00:04:58,220 --> 00:05:03,660
+time, then a mix of the electrodes that pulls out the visual response. It learns with a
+
+62
+00:05:03,660 --> 00:05:10,150
+contrastive loss at a clip. In a batch of 128, each EEG must be closer to its own photo
+
+63
+00:05:10,150 --> 00:05:16,040
+than to the others. Is it the weak link? We tried another target, Denovi 2. Retrieval
+
+64
+00:05:16,040 --> 00:05:23,900
+doubled in every subject, from 16% to 34% of test images found among 200. But the generator
+
+65
+00:05:23,900 --> 00:05:29,620
+only reads a clip. A mapper translates it, nearly perfect on true photos, but on EEG predictions,
+
+66
+00:05:29,620 --> 00:05:36,980
+the advantage is gone. The images? No, better. That's a message for the field. Neural clip
+
+67
+00:05:36,980 --> 00:05:43,910
+reaches 63% retrieval in a clip space our generator can't even read. A retrieval gain has to cross
+
+68
+00:05:43,910 --> 00:05:48,790
+the handoff before it reaches the image, so encoders should also be judged under images.
+
+69
+00:05:50,710 --> 00:05:56,360
+Link 3: The handoff where the encoder's vector becomes the image generator's input.
+
+70
+00:05:56,980 --> 00:06:02,530
+Both models use clip, but not in the same form. Our encoder is trained on z-scored embeddings,
+
+71
+00:06:02,530 --> 00:06:07,320
+where every dimension has the same weight. The generator reads raw embeddings,
+
+72
+00:06:07,320 --> 00:06:12,350
+dominated by a component shared by all images. Trained directly on raw embeddings,
+
+73
+00:06:12,350 --> 00:06:18,140
+the encoder shows the pattern Kenzo just described. Retrieval doubles, the images do not improve.
+
+74
+00:06:18,900 --> 00:06:27,240
+Its prediction means the shared component, cosine of 0.07 with the mean image embedding against 0.62 for real ones.
+
+75
+00:06:28,260 --> 00:06:33,640
+Thus, we hypothesize that the EEG prediction is a good pointer to a neighborhood of images,
+
+76
+00:06:33,640 --> 00:06:39,190
+but a poor input for the generator on its own. We therefore correct the vector between the two
+
+77
+00:06:39,190 --> 00:06:45,810
+frozen models. This follows a technique developed by mask inversion, which optimizes an embedding
+
+78
+00:06:45,810 --> 00:06:52,690
+while the model stays frozen. But here, unlike mask inversion, we do not have target at test time,
+
+79
+00:06:52,690 --> 00:06:55,780
+so both corrections are learned from training images only.
+
+80
+00:06:56,640 --> 00:07:01,010
+The first is training-free, snapping. The prediction is replaced by the mean
+
+81
+00:07:01,010 --> 00:07:10,360
+of the real embeddings of its 20 nearest training images. On Things EEG2, the score rises from 0.63 to 0.71
+
+82
+00:07:10,360 --> 00:07:16,840
+in all 10 subjects. But the limit is: the neighbors are related concepts, never the seen ones.
+
+83
+00:07:17,630 --> 00:07:24,470
+The second is a correction network, a residual MLP trained to map each prediction to the true embedding of its image
+
+84
+00:07:25,050 --> 00:07:31,040
+on more than 33,000 predictions for validation images, which the encoder never trained on.
+
+85
+00:07:31,650 --> 00:07:40,510
+It reaches 0.72 in all 10 subjects and doubles the top 1 identification from 3.7 to 7.8%.
+
+86
+00:07:41,780 --> 00:07:49,750
+Its corrected vectors are further from their targets than the raw predictions: 0.25 against 0.40.
+
+87
+00:07:50,220 --> 00:07:55,470
+It keeps the directions that distinguish images and removes those that misled the generator.
+
+88
+00:07:56,130 --> 00:08:00,290
+A diffusion prior, trained on the same pairs, falls below no correction.
+
+89
+00:08:01,060 --> 00:08:05,300
+On all joined, the network fails zero shot. 0.62.
+
+90
+00:08:05,790 --> 00:08:12,270
+Fine-tuned on 574 cross-validated pairs, it reaches 0.68.
+
+91
+00:08:12,850 --> 00:08:18,210
+Snapping needs no training and gives the best score, 0.63 to 0.71.
+
+92
+00:08:18,990 --> 00:08:25,170
+Finally, the dyno v2 encoder followed by snapping reaches only 0.72.
+
+93
+00:08:25,170 --> 00:08:29,870
+Once the handoff is corrected, a better encoder adds little.
+
+94
+00:08:31,630 --> 00:08:38,350
+link for the generator first the gains of the correction network hold beyond our own judge
+
+95
+00:08:38,910 --> 00:08:44,590
+on the eight metrics used in the field risk out from chance at zero percent to images drawn from
+
+96
+00:08:44,590 --> 00:08:51,410
+the true embeddings at 100 percent it lifts the high level score from 21 to 32 percent on things
+
+97
+00:08:51,410 --> 00:09:00,420
+eeg2 and the low level score from 30 to 44 percent on all joint and there is more to gain in clip space
+
+98
+00:09:00,420 --> 00:09:09,840
+the corrected vectors identify their image at 0.93 once drawn the images reach 0.72 and a generated
+
+99
+00:09:09,840 --> 00:09:17,490
+image keeps a cosine of 0.39 with its vector the information is in the vector the generator does
+
+100
+00:09:17,490 --> 00:09:23,820
+not yet use all of it correcting from outside the generator did not capture it the next gain
+
+101
+00:09:23,820 --> 00:09:26,760
+will come from adapting the generator itself
+
+102
+00:09:28,440 --> 00:09:35,590
+So, where is the object lost? First, the signal is not the problem. The image relies on the same
+
+103
+00:09:35,590 --> 00:09:42,040
+brain activity as the encoder, the visual response at the back of the head. Second,
+
+104
+00:09:42,040 --> 00:09:48,330
+a better encoder is not enough. An encoder that finds the right photo more often still doesn't
+
+105
+00:09:48,330 --> 00:09:55,640
+draw better images. The real loss happens at the end of, where the EEG vector is passed to the
+
+106
+00:09:55,640 --> 00:10:02,540
+generator. So we corrected that vector in between, without touching either model and without using
+
+107
+00:10:02,540 --> 00:10:12,730
+any test image. That correction gave us our biggest gain. The score went from 0.6 to 0.7 on things
+
+108
+00:10:12,730 --> 00:10:22,030
+and from 0.6 to 0.7 on all join. What remains is the generator itself, and that is where the gains lies.
+
+109
+00:10:22,830 --> 00:10:29,850
+Two contributions are, as far as we know, new. Maps of what drives the generated images and
+
+110
+00:10:29,850 --> 00:10:35,290
+the correction that plugs into any pair where the generator reads what the encoder predicts.
+
+111
+00:10:36,220 --> 00:10:40,910
+Next, we want to train the encoder to output realistic vectors directly
+
+112
+00:10:40,910 --> 00:10:46,900
+with a regression term as ATM does. We also want to adapt the generator to EEG predictions
+
+113
+00:10:47,470 --> 00:10:52,060
+and test other encoders and generators, since we studied one of each.
+
+114
+00:10:52,860 --> 00:10:59,100
+The answer is yes. EEG already carries the category of what we see.
+
+115
+00:10:59,100 --> 00:11:04,450
+And following the information showed us where to work to reach the object itself.
+

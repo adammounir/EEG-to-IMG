@@ -1,0 +1,3 @@
+ Still, most of the gap remains. Top 1 is 20%, and vectors score 0.93 in clip space versus 0.76 on images, likely because they stay off the real manifold.
+ This bottleneck also explains why a Dyno V2 encoder doubles retrieval to 34.2% without improving translated images.
+ Encoders must be evaluated on images too.

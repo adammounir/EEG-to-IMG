@@ -1,0 +1,26 @@
+Part 7: Alljoined-1, ATM, and remaining gap
+Voice: Adam  |  8:04.78 to 10:17.83 in the video (133.1 s)
+
+Time in part | in video | text
+
+ 0:00.10 |  8:04.88 | Next, we test our method on a second headset, Alljoined-1.
+         |          |   heard: Next we tested our method on a second headset, older in one. Zero
+ 0:05.42 |  8:10.20 | Zero-shot, the THINGS-EEG2 MLP drops DINOv2 2-way to 0.612.
+         |          |   heard: shot, the SYNX EEG2 MLP drops Dyno V2 two-way to 0.61. Fine
+ 0:11.89 |  8:16.67 | Fine-tuning on 768 pairs gives 0.664.
+ 0:18.79 |  8:23.57 | So the MLP learns the errors of its own encoder.
+ 0:22.48 |  8:27.26 | However, a new MLP trained from scratch on those 768 pairs reaches 0.711, matching snapping at 0.712.
+ 0:34.07 |  8:38.85 | It also improves 7 of 8 MindEye metrics in all 3 seeds.
+         |          |   heard: It also improves seven of eight mine-high metrics in all traces.
+ 0:41.47 |  8:46.25 | Because validation images entered training and this ran last, the gain over the 0.678 model needs confirmation on new data.
+         |          |   heard: Because validation images enter training and this run last, the gain over 0.678 model needs confirmation on new data. And now you may want
+ 0:52.77 |  8:57.55 | To compare with prior work, we look at THINGS-EEG2 subject 8, where protocols differ.
+         |          |   heard: to know how do we compare with published work. ATM, a recent method that also generates image with SDXL, only reports one subject, the subject 8 and with a different protocol. So, this is a rough comparison. With a simpler pipeline, a small
+ 1:14.90 |  9:19.68 | ShallowCNN plus MLP matches ATM on deep features and scores higher than ATM with NICE.
+         |          |   heard: CNN plus our MLP, we roughly match ATM on deep features. And we beat ATM when it uses the nice encoder, which is closer to ours.
+ 1:29.15 |  9:33.93 | ATM leads on pixel metrics because its images are blurrier.
+         |          |   heard: ATM stays ahead on pixel metrics because it also decodes a blurry image from the EEG to guide the layout.
+ 1:38.53 |  9:43.31 | Still, most of the gap remains.
+ 1:42.13 |  9:46.91 | Top-1 is 20.0%, and vectors score 0.93 in CLIP space versus 0.76 on images, likely because they stay off the real manifold.
+ 1:55.59 | 10:00.37 | This bottleneck also explains why a DINOv2 encoder doubles retrieval to 34.2% without improving translated images.
+ 2:07.54 | 10:12.32 | Encoders must be evaluated on images too.

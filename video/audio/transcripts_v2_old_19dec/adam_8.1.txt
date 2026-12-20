@@ -1,0 +1,5 @@
+ These results open clear perspectives. First, because each correction fits its encoder and
+ must help generation. The next step is joint training. We can train the encoder and MLP
+ together using alternating cross-fitting faults to avoid overfitting. Second, a linear contrastive
+ baseline will separate the loss from the non-linearity. Testing new encoders, generators
+ and single trial EEG will show how general this is.

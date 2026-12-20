@@ -1,0 +1,19 @@
+Part 6: Baselines and scaling with training pairs
+Voice: Julien  |  6:22.80 to 8:04.78 in the video (102.0 s)
+
+Time in part | in video | text
+
+ 0:00.10 |  6:22.90 | Could a simpler method work as well?
+ 0:02.49 |  6:25.29 | First, we test snapping.
+ 0:05.09 |  6:27.89 | With no training, it averages the 20 nearest training vectors in encoder space.
+ 0:09.78 |  6:32.58 | This raises DINOv2 2-way to 0.714 and confirms the interface problem.
+ 0:16.97 |  6:39.77 | Still, our MLP scores higher than snapping in all 10 subjects on DINOv2, AlexNet, and CLIP, while snapping leads on SSIM and EfficientNet.
+ 0:27.59 |  6:50.39 | In latent space, they do the opposite.
+ 0:31.50 |  6:54.30 | Snapping moves toward real vectors but blurs details.
+ 0:34.77 |  6:57.57 | It drops CLIP 2-way to 0.743 versus 0.934, and only mixes training images.
+ 0:43.14 |  7:05.94 | Two learned baselines on the same pairs, ridge regression and a conditional diffusion prior, stay below plain vectors in CLIP space and on held-out images.
+ 0:55.21 |  7:18.01 | Next, we check what drives the MLP: pair count, size, and loss.
+ 1:02.72 |  7:25.52 | Doubling pairs from 10k to 162k raises test CLIP 2-way from 0.905 to 0.934, while smaller validation gains show saturation.
+ 1:14.32 |  7:37.12 | On images, 162k versus 30k adds a small DINOv2 gain from 0.724 to 0.738, with no significant change on MindEye metrics.
+ 1:29.13 |  7:51.93 | Bigger MLPs cannot replace more pairs.
+ 1:32.63 |  7:55.43 | Removing the contrastive loss drops accuracy to 0.653, below plain vectors.

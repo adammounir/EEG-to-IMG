@@ -1,0 +1,15 @@
+Part 3: Encoder, evaluation, and baseline gap
+Voice: Kenzo  |  2:14.19 to 3:25.59 in the video (71.4 s)
+
+Not recorded yet: the times below are an estimate from the script at an even pace.
+
+Time in part | in video | text
+
+ 0:00.00 |  2:14.19 | Before detailing this new approach, let's review the baseline encoder and evaluation.
+ 0:06.26 |  2:20.45 | We use a 0.7M-parameter ShallowCNN with temporal and spatial convolutions, pooling, and a linear head.
+ 0:15.05 |  2:29.24 | We train it from scratch with CLIP contrastive loss on normalised ViT-H/14 targets, ignoring repeated images.
+ 0:24.12 |  2:38.31 | At test time, we average trials, undo the normalisation, and rescale to the training mean norm.
+ 0:31.38 |  2:45.57 | This gives the plain vector.
+ 0:34.78 |  2:48.97 | We generate images from these vectors and score them with MindEye's 8 metrics plus an independent model, DINOv2-Large, using 2-way accuracy where chance is 0.5.
+ 0:48.55 |  3:02.74 | Under this metric, ground-truth CLIP sets the ceiling at 1.000 for the 2-way and 97.5% top-1.
+ 0:58.59 |  3:12.78 | Plain EEG is above chance in every subject, but averages only 0.636 on THINGS-EEG2 and 0.633 on Alljoined-1.

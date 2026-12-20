@@ -1,0 +1,9 @@
+ Link 2, the encoder. Ours is a small convolutional network, 0.7 million ways. Filters a long
+ time, then a mix of the electrodes that pulls out the visual response. It learns with a
+ contrastive loss at a clip. In a batch of 128, each EEG must be closer to its own photo
+ than to the others. Is it the weak link? We tried another target, Denovi 2. Retrieval
+ doubled in every subject, from 16% to 34% of test images found among 200. But the generator
+ only reads a clip. A mapper translates it, nearly perfect on true photos, but on EEG predictions,
+ the advantage is gone. The images? No, better. That's a message for the field. Neural clip
+ reaches 63% retrieval in a clip space our generator can't even read. A retrieval gain has to cross
+ the handoff before it reaches the image, so encoders should also be judged under images.

@@ -1,0 +1,13 @@
+ Before detailing this new approach, let's review the baseline encoder and evaluation.
+ We use a 0.7 parameter shallow CNN with temporal and spatial convolutions, pooling and a linear
+ head.
+ We train it from scratch with clip contrastive loss on normalized VIT H14 targets, ignoring
+ repeated images.
+ At this time, we average trials, undo the normalization and rescale to the training mean
+ norm.
+ This gives the plane vector.
+ We generate images from these vectors and score them with MindEyes 8 metrics plus an independent
+ model, Dino V2 large, using two-way accuracy where chance is 0.5.
+ Under this metric, ground truth clip set the ceiling at 1 for the two-way and 97.5 top 1.
+ Plane EEG is above chance in every subject, but averages only 0.636 on things EEG2 and
+ and 0.633 on all join 1.

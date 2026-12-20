@@ -1,0 +1,560 @@
+{
+	"systeminfo": "WHISPER : COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "large",
+		"multilingual": true,
+		"vocab": 51866,
+		"audio": {
+			"ctx": 1500,
+			"state": 1280,
+			"head": 20,
+			"layer": 32
+		},
+		"text": {
+			"ctx": 448,
+			"state": 1280,
+			"head": 20,
+			"layer": 4
+		},
+		"mels": 128,
+		"ftype": 8
+	},
+	"params": {
+		"model": "models/whisper/ggml-large-v3-turbo-q5_0.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:00,070"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 70
+			},
+			"text": ""
+		},
+		{
+			"timestamps": {
+				"from": "00:00:00,070",
+				"to": "00:00:00,210"
+			},
+			"offsets": {
+				"from": 70,
+				"to": 210
+			},
+			"text": " We"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:00,210",
+				"to": "00:00:00,640"
+			},
+			"offsets": {
+				"from": 210,
+				"to": 640
+			},
+			"text": " also"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:00,640",
+				"to": "00:00:01,330"
+			},
+			"offsets": {
+				"from": 640,
+				"to": 1330
+			},
+			"text": " tried"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:01,330",
+				"to": "00:00:02,450"
+			},
+			"offsets": {
+				"from": 1330,
+				"to": 2450
+			},
+			"text": " pre-training"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:02,450",
+				"to": "00:00:02,660"
+			},
+			"offsets": {
+				"from": 2450,
+				"to": 2660
+			},
+			"text": " on"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:02,660",
+				"to": "00:00:03,300"
+			},
+			"offsets": {
+				"from": 2660,
+				"to": 3300
+			},
+			"text": " things"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:03,300",
+				"to": "00:00:04,850"
+			},
+			"offsets": {
+				"from": 3300,
+				"to": 4850
+			},
+			"text": " EEG1,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:04,850",
+				"to": "00:00:04,920"
+			},
+			"offsets": {
+				"from": 4850,
+				"to": 4920
+			},
+			"text": " but"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:04,920",
+				"to": "00:00:05,040"
+			},
+			"offsets": {
+				"from": 4920,
+				"to": 5040
+			},
+			"text": " it"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,040",
+				"to": "00:00:05,330"
+			},
+			"offsets": {
+				"from": 5040,
+				"to": 5330
+			},
+			"text": " did"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,330",
+				"to": "00:00:05,620"
+			},
+			"offsets": {
+				"from": 5330,
+				"to": 5620
+			},
+			"text": " not"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:05,620",
+				"to": "00:00:06,320"
+			},
+			"offsets": {
+				"from": 5620,
+				"to": 6320
+			},
+			"text": " help."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,320",
+				"to": "00:00:06,880"
+			},
+			"offsets": {
+				"from": 6320,
+				"to": 6880
+			},
+			"text": " There"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,880",
+				"to": "00:00:07,420"
+			},
+			"offsets": {
+				"from": 6880,
+				"to": 7420
+			},
+			"text": " is"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:07,420",
+				"to": "00:00:07,650"
+			},
+			"offsets": {
+				"from": 7420,
+				"to": 7650
+			},
+			"text": " four"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:07,650",
+				"to": "00:00:08,220"
+			},
+			"offsets": {
+				"from": 7650,
+				"to": 8220
+			},
+			"text": " places"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,220",
+				"to": "00:00:08,780"
+			},
+			"offsets": {
+				"from": 8220,
+				"to": 8780
+			},
+			"text": " where"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:08,780",
+				"to": "00:00:09,170"
+			},
+			"offsets": {
+				"from": 8780,
+				"to": 9170
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:09,170",
+				"to": "00:00:09,680"
+			},
+			"offsets": {
+				"from": 9170,
+				"to": 9680
+			},
+			"text": " input"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:09,680",
+				"to": "00:00:10,350"
+			},
+			"offsets": {
+				"from": 9680,
+				"to": 10350
+			},
+			"text": " object"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:10,350",
+				"to": "00:00:10,680"
+			},
+			"offsets": {
+				"from": 10350,
+				"to": 10680
+			},
+			"text": " can"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:10,680",
+				"to": "00:00:11,220"
+			},
+			"offsets": {
+				"from": 10680,
+				"to": 11220
+			},
+			"text": " be"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,220",
+				"to": "00:00:11,760"
+			},
+			"offsets": {
+				"from": 11220,
+				"to": 11760
+			},
+			"text": " lost."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,760",
+				"to": "00:00:12,240"
+			},
+			"offsets": {
+				"from": 11760,
+				"to": 12240
+			},
+			"text": " There"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:12,240",
+				"to": "00:00:12,430"
+			},
+			"offsets": {
+				"from": 12240,
+				"to": 12430
+			},
+			"text": " is"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:12,430",
+				"to": "00:00:13,090"
+			},
+			"offsets": {
+				"from": 12430,
+				"to": 13090
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,090",
+				"to": "00:00:13,520"
+			},
+			"offsets": {
+				"from": 13090,
+				"to": 13520
+			},
+			"text": " signal,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,520",
+				"to": "00:00:13,820"
+			},
+			"offsets": {
+				"from": 13520,
+				"to": 13820
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,820",
+				"to": "00:00:14,720"
+			},
+			"offsets": {
+				"from": 13820,
+				"to": 14720
+			},
+			"text": " encoder,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:14,720",
+				"to": "00:00:15,000"
+			},
+			"offsets": {
+				"from": 14720,
+				"to": 15000
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:15,000",
+				"to": "00:00:15,640"
+			},
+			"offsets": {
+				"from": 15000,
+				"to": 15640
+			},
+			"text": " handoff"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:15,640",
+				"to": "00:00:15,820"
+			},
+			"offsets": {
+				"from": 15640,
+				"to": 15820
+			},
+			"text": " to"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:15,820",
+				"to": "00:00:16,660"
+			},
+			"offsets": {
+				"from": 15820,
+				"to": 16660
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:16,660",
+				"to": "00:00:17,120"
+			},
+			"offsets": {
+				"from": 16660,
+				"to": 17120
+			},
+			"text": " generator,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,120",
+				"to": "00:00:17,360"
+			},
+			"offsets": {
+				"from": 17120,
+				"to": 17360
+			},
+			"text": " and"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,360",
+				"to": "00:00:17,600"
+			},
+			"offsets": {
+				"from": 17360,
+				"to": 17600
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:17,600",
+				"to": "00:00:18,330"
+			},
+			"offsets": {
+				"from": 17600,
+				"to": 18330
+			},
+			"text": " generator"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:18,330",
+				"to": "00:00:19,120"
+			},
+			"offsets": {
+				"from": 18330,
+				"to": 19120
+			},
+			"text": " itself."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,120",
+				"to": "00:00:19,330"
+			},
+			"offsets": {
+				"from": 19120,
+				"to": 19330
+			},
+			"text": " We"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,330",
+				"to": "00:00:20,450"
+			},
+			"offsets": {
+				"from": 19330,
+				"to": 20450
+			},
+			"text": " followed"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,450",
+				"to": "00:00:20,480"
+			},
+			"offsets": {
+				"from": 20450,
+				"to": 20480
+			},
+			"text": " the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,480",
+				"to": "00:00:21,630"
+			},
+			"offsets": {
+				"from": 20480,
+				"to": 21630
+			},
+			"text": " information"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,630",
+				"to": "00:00:21,970"
+			},
+			"offsets": {
+				"from": 21630,
+				"to": 21970
+			},
+			"text": " one"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,970",
+				"to": "00:00:22,360"
+			},
+			"offsets": {
+				"from": 21970,
+				"to": 22360
+			},
+			"text": " link"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,360",
+				"to": "00:00:22,590"
+			},
+			"offsets": {
+				"from": 22360,
+				"to": 22590
+			},
+			"text": " at"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,590",
+				"to": "00:00:22,670"
+			},
+			"offsets": {
+				"from": 22590,
+				"to": 22670
+			},
+			"text": " a"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,670",
+				"to": "00:00:23,120"
+			},
+			"offsets": {
+				"from": 22670,
+				"to": 23120
+			},
+			"text": " time."
+		}
+	]
+}

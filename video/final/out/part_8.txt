@@ -1,0 +1,12 @@
+Part 8: Perspectives and conclusion
+Voice: Adam  |  10:17.83 to 11:13.66 in the video (55.8 s)
+
+Time in part | in video | text
+
+ 0:00.11 | 10:17.94 | These results open clear perspectives.
+ 0:03.50 | 10:21.33 | First, because each correction fits its encoder and must help generation, the next step is joint training.
+ 0:11.42 | 10:29.25 | We can train the encoder and MLP together, using alternating cross-fitting folds to avoid overfitting.
+ 0:19.41 | 10:37.24 | Second, a linear contrastive baseline will separate the loss from non-linearity.
+ 0:26.52 | 10:44.35 | Testing new encoders, generators, and single-trial EEG will show how general this is.
+ 0:33.72 | 10:51.55 | In conclusion, learning a shift in CLIP latent space between two frozen models reliably improves reconstruction across two headsets, with no test images.
+ 0:47.92 | 11:05.75 | Next, encoders and latent interfaces should be designed together.
